@@ -52,6 +52,23 @@ COMPRESS_BACKENDS = {
 in order. You can also write your own backend by subclassing
 `dj_assets.backends.base.BaseCompressorBackend`.
 
+## Safer `CompilerFilter`
+
+`dj_assets.filters.base.CompilerFilter` now executes external precompilers with
+`shell=False` by default. Arguments are built as a list and placeholders such as
+`{infile}` and `{outfile}` are replaced with their raw values, so filenames
+containing shell metacharacters cannot inject commands.
+
+If your precompiler genuinely needs shell features (pipes, redirection, etc.),
+opt back in by setting `shell = True` on a subclass::
+
+    class ShellCompiler(CompilerFilter):
+        shell = True
+        command = "cat {infile} > {outfile}"
+
+When `shell=True` is enabled, `infile` and `outfile` are still quoted before
+being interpolated into the command string.
+
 ## Removed bundled filters and parsers
 
 dj-assets removes the external-tool filters and optional parser backends that

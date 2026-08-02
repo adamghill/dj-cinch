@@ -1,6 +1,7 @@
 import io
 import os
 import sys
+import tempfile
 from collections import defaultdict
 from unittest import mock
 
@@ -10,6 +11,7 @@ from django.utils.encoding import smart_str
 
 from dj_assets.cache import cache, get_hashed_content, get_hashed_mtime
 from dj_assets.css import CssCompressor
+from dj_assets.exceptions import FilterError
 from dj_assets.filters import CachedCompilerFilter, CompilerFilter
 from dj_assets.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
 from dj_assets.tests.test_base import test_dir
@@ -182,6 +184,63 @@ class PrecompilerTestCase(TestCase):
         cache.set(compiler.get_cache_key(), "")
         compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("", compiler.input())
+
+
+class CompilerFilterSecurityTests(TestCase):
+    def test_shell_false_prevents_command_injection_from_filename(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix="; touch pwned", delete=False
+        ) as infile:
+            infile.write("body { background: red; }")
+            infile_name = infile.name
+
+        command = "%s %s -f {infile}" % (
+            sys.executable,
+            os.path.join(test_dir, "precompiler.py"),
+        )
+        try:
+            compiler = CompilerFilter(
+                content="",
+                filename=infile_name,
+                charset="utf-8",
+                command=command,
+            )
+            self.assertEqual("body { color: red; }%s" % os.linesep, compiler.input())
+            self.assertFalse(os.path.exists("pwned"))
+        finally:
+            os.unlink(infile_name)
+
+    def test_shell_false_rejects_embedded_placeholders(self):
+        compiler = CompilerFilter(
+            content="",
+            filename=None,
+            charset="utf-8",
+            command="echo {infile}.bak",
+        )
+        with self.assertRaises(FilterError):
+            compiler.input()
+
+    @mock.patch.object(CompilerFilter, "shell", True)
+    def test_shell_true_still_executes_command(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", suffix=".css", delete=False
+        ) as infile:
+            infile.write("body { background: red; }")
+            infile_name = infile.name
+
+        outfile = tempfile.NamedTemporaryFile(mode="w", delete=False)
+        outfile.close()
+        try:
+            compiler = CompilerFilter(
+                content="",
+                filename=infile_name,
+                charset="utf-8",
+                command="cat {infile} > {outfile}",
+            )
+            self.assertEqual("body { background: red; }", compiler.input())
+        finally:
+            os.unlink(infile_name)
+            os.unlink(outfile.name)
 
 
 @override_settings(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+import shlex
 import subprocess
 
 from importlib import import_module
@@ -129,6 +130,10 @@ class CompilerFilter(FilterBase):
     """
     A filter subclass that is able to filter content via
     external commands.
+
+    By default commands are executed without a shell (``shell=False``).
+    Set ``shell = True`` on a subclass if your command genuinely needs shell
+    features such as pipes or redirection.
     """
 
     command: str | None = None
@@ -136,6 +141,7 @@ class CompilerFilter(FilterBase):
     default_encoding: str = (
         settings.FILE_CHARSET if settings.is_overridden("FILE_CHARSET") else "utf-8"
     )
+    shell: bool = False
 
     def __init__(self, content: str, command: str | None = None, **kwargs: Any) -> None:
         super().__init__(content, **kwargs)
@@ -163,6 +169,36 @@ class CompilerFilter(FilterBase):
         self.infile: NamedTemporaryFile | io.TextIOWrapper | None = None
         self.outfile: NamedTemporaryFile | None = None
 
+    def _build_argv(self, options: dict[str, Any]) -> list[str]:
+        """
+        Split the command string into an argument list and replace standalone
+        ``{placeholder}`` tokens with their values.
+
+        This avoids ``shell=True`` and prevents shell metacharacters in
+        filenames/options from being interpreted.
+        """
+        posix = system() != "Windows"
+        tokens = shlex.split(self.command, posix=posix)
+        argv: list[str] = []
+        for token in tokens:
+            replaced = False
+            for key, value in options.items():
+                placeholder = "{%s}" % key
+                if token == placeholder:
+                    argv.append(str(value))
+                    replaced = True
+                    break
+                elif placeholder in token:
+                    raise FilterError(
+                        "Placeholder '%s' must be a separate argument when "
+                        "shell=False. Either restructure the command so "
+                        "'%s' is its own argument, or set shell=True on the "
+                        "filter class. Command: %s" % (key, placeholder, self.command)
+                    )
+            if not replaced:
+                argv.append(token)
+        return argv
+
     def input(self, **kwargs: Any) -> str:
         encoding = self.default_encoding
         options = dict(self.options)
@@ -189,22 +225,32 @@ class CompilerFilter(FilterBase):
             self.outfile = NamedTemporaryFile(mode="r+", suffix=ext)
             options["outfile"] = self.outfile.name
 
-        # Quote infile and outfile for spaces etc.
-        if "infile" in options:
-            options["infile"] = shell_quote(options["infile"])
-        if "outfile" in options:
-            options["outfile"] = shell_quote(options["outfile"])
-
         try:
-            command = self.command.format(**options)
-            proc = subprocess.Popen(
-                command,
-                shell=True,
-                cwd=self.cwd,
-                stdout=self.stdout,
-                stdin=self.stdin,
-                stderr=self.stderr,
-            )
+            if self.shell:
+                # Quote infile and outfile for spaces etc. before formatting.
+                shell_options = options.copy()
+                if "infile" in shell_options:
+                    shell_options["infile"] = shell_quote(shell_options["infile"])
+                if "outfile" in shell_options:
+                    shell_options["outfile"] = shell_quote(shell_options["outfile"])
+                command = self.command.format(**shell_options)
+                proc = subprocess.Popen(
+                    command,
+                    shell=True,
+                    cwd=self.cwd,
+                    stdout=self.stdout,
+                    stdin=self.stdin,
+                    stderr=self.stderr,
+                )
+            else:
+                command = self._build_argv(options)
+                proc = subprocess.Popen(
+                    command,
+                    cwd=self.cwd,
+                    stdout=self.stdout,
+                    stdin=self.stdin,
+                    stderr=self.stderr,
+                )
             if self.infile is None:
                 # if infile is None then send content to process' stdin
                 filtered, err = proc.communicate(self.content.encode(encoding))
