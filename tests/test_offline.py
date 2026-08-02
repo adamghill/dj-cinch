@@ -117,7 +117,7 @@ class OfflineTestCaseMixin:
         TEMPLATES = copy.deepcopy(settings.TEMPLATES)
 
         # Fix recursive path issue by using absolute paths based on test_dir
-        from dj_assets.tests.test_base import test_dir
+        from tests.test_base import test_dir
 
         django_template_dir = os.path.join(
             test_dir, "test_templates", self.templates_dir
@@ -420,9 +420,7 @@ class OfflineCompressTestCaseWithContextGenerator(OfflineTestCaseMixin, TestCase
     templates_dir = "test_with_context"
     expected_hash = ["914a53745325", "c18e41a3ed8e", "8c84dfbb6035"]
     additional_test_settings = {
-        "ASSETS": {
-            "OFFLINE_CONTEXT": "dj_assets.tests.test_offline.offline_context_generator"
-        }
+        "ASSETS": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
     }
 
     def _prepare_contexts(self):
@@ -437,9 +435,7 @@ class OfflineCompressTestCaseWithContextGeneratorSuper(
     templates_dir = "test_with_context_super"
     expected_hash = ["14329bbeef90", "fe7f8d3e6758", "7d6b709724b8"]
     additional_test_settings = {
-        "ASSETS": {
-            "OFFLINE_CONTEXT": "dj_assets.tests.test_offline.offline_context_generator"
-        }
+        "ASSETS": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
     }
 
 
@@ -458,9 +454,7 @@ class OfflineCompressStaticUrlIndependenceTestCase(
         "ASSETS": {
             # We use ``OFFLINE_CONTEXT`` generator to make sure that
             # ``STATIC_URL`` is not cached when rendering the template.
-            "OFFLINE_CONTEXT": (
-                "dj_assets.tests.test_offline.static_url_context_generator"
-            ),
+            "OFFLINE_CONTEXT": ("tests.test_offline.static_url_context_generator"),
         },
     }
 
@@ -545,19 +539,19 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
         with self.settings(
             ASSETS={
                 **base_assets,
-                "OFFLINE_CONTEXT": "dj_assets.tests.invalid_function",
+                "OFFLINE_CONTEXT": "tests.invalid_function",
             }
         ):
             # Path with invalid function name -- AttributeError:
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(
-            ASSETS={**base_assets, "OFFLINE_CONTEXT": "dj_assets.tests.test_offline"}
+            ASSETS={**base_assets, "OFFLINE_CONTEXT": "tests.test_offline"}
         ):
             # Path without function attempts call on module -- TypeError:
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
-        valid_path = "dj_assets.tests.test_offline.offline_context_generator"
+        valid_path = "tests.test_offline.offline_context_generator"
         with self.settings(ASSETS={**base_assets, "OFFLINE_CONTEXT": valid_path}):
             # Valid path to generator function -- no ImportError:
 
@@ -798,9 +792,7 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
             # We use ``OFFLINE_CONTEXT`` generator to make sure that
             # ``STATIC_URL`` is not cached when rendering the template.
             "URL": LazyScriptNamePrefixedUrl("/static/"),
-            "OFFLINE_CONTEXT": (
-                "dj_assets.tests.test_offline.static_url_context_generator"
-            ),
+            "OFFLINE_CONTEXT": ("tests.test_offline.static_url_context_generator"),
         },
     }
     expected_hash = "e808c1d98fbe"

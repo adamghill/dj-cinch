@@ -7,7 +7,7 @@ from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 
 from dj_assets.signals import post_compress
-from dj_assets.tests.test_base import css_tag, test_dir
+from tests.test_base import css_tag, test_dir
 
 COFFEESCRIPT_PRECOMPILERS = (
     (

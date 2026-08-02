@@ -40,6 +40,9 @@ minify = [
 ]
 test = [
   "coverage",
+  "pytest",
+  "pytest-cov",
+  "pytest-django",
   "ruff",
   "rcssmin>=1.1.0",
   "rjsmin>=1.2.0",
@@ -55,7 +58,6 @@ version = { attr = "dj_assets.__version__" }
 
 [tool.setuptools.packages.find]
 include = [ "dj_assets*" ]
-exclude = [ "dj_assets.tests*", "dj_assets.test_settings" ]
 
 [tool.setuptools]
 include-package-data = true
@@ -100,6 +102,11 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["dj_assets"]
+
+[tool.pytest]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
 
 [build-system]
 build-backend = "setuptools.build_meta"

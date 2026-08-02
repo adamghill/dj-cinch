@@ -109,7 +109,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
 
     def helper(self, enabled, use_precompiler, use_absolute_filter, expected_output):
         precompiler = (
-            (("text/css", "dj_assets.tests.test_base.PassthroughPrecompiler"),)
+            (("text/css", "tests.test_base.PassthroughPrecompiler"),)
             if use_precompiler
             else ()
         )
@@ -393,9 +393,7 @@ class CompressorTestCase(SimpleTestCase):
 
     @override_settings(
         ASSETS={
-            "PRECOMPILERS": (
-                ("text/foobar", "dj_assets.tests.test_base.TestPrecompiler"),
-            ),
+            "PRECOMPILERS": (("text/foobar", "tests.test_base.TestPrecompiler"),),
             "ENABLED": True,
         }
     )
@@ -407,9 +405,7 @@ class CompressorTestCase(SimpleTestCase):
 
     @override_settings(
         ASSETS={
-            "PRECOMPILERS": (
-                ("text/foobar", "dj_assets.tests.test_base.NonexistentFilter"),
-            ),
+            "PRECOMPILERS": (("text/foobar", "tests.test_base.NonexistentFilter"),),
             "ENABLED": True,
         }
     )

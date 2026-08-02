@@ -12,8 +12,8 @@ from django.utils.functional import LazyObject
 from dj_assets import storage
 from dj_assets.conf import settings
 from dj_assets.css import CssCompressor
-from dj_assets.tests.test_base import css_tag
-from dj_assets.tests.test_templatetags import render
+from tests.test_base import css_tag
+from tests.test_templatetags import render
 
 
 class GzipStorage(LazyObject):
@@ -107,7 +107,7 @@ class CompressorFileNameTestCase(TestCase):
         DEBUG=False,
         ASSETS={
             "ENABLED": True,
-            "STORAGE": ("dj_assets.tests.test_storages.DummyPathNotImplementedStorage"),
+            "STORAGE": ("tests.test_storages.DummyPathNotImplementedStorage"),
         },
     )
     def test_storage_without_path_fallback(self):

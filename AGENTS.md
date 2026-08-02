@@ -18,8 +18,9 @@
   - `filters/` — Built-in filters (CSS URL normalization, etc.).
   - `parser/` — HTML/Django/Jinja2 template parsing.
   - `offline/` — Offline compression support (`compress` management command).
-  - `tests/` — Test suite.
-  - `test_settings.py` — Django settings used when running tests.
+- `tests/` — Test suite.
+  - `settings.py` — Django settings used when running tests.
+  - `conftest.py` — Pytest configuration and fixtures.
 - `docs/` — Sphinx documentation (source suffix `.md`, uses `myst_parser` and `furo` theme).
 - `justfile` — Common development commands.
 - `pyproject.toml` — Project metadata, dependencies, and tool configuration.
@@ -36,7 +37,7 @@ just setup                 # uv sync --all-extras
 just test                  # lint + runtests + coveragereport
 
 # Run only tests
-just runtests              # uv run coverage run --branch --source=dj_assets -m django test --settings=dj_assets.test_settings dj_assets
+just runtests              # uv run python -m pytest --cov=dj_assets --cov-branch
 
 # Run only linting
 just lint                  # uv run ruff check dj_assets; uv run ruff format --check dj_assets
@@ -45,7 +46,7 @@ just lint                  # uv run ruff check dj_assets; uv run ruff format --c
 just format                # uv run ruff check --fix dj_assets; uv run ruff format dj_assets
 
 # Show coverage report
-just coveragereport        # uv run coverage report --omit="dj_assets/test*"
+just coveragereport        # uv run coverage report
 ```
 
 ### Docs
@@ -60,10 +61,10 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 
 ## Testing Notes
 
-- Tests are run via Django's test runner using `dj_assets.test_settings`.
+- Tests are run via pytest using `tests/settings.py`.
 - The test matrix covers Python 3.10–3.14 against Django 4.2, 5.1, 5.2, and 6.0.
 - `dj_assets.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
-- Coverage is collected with branch coverage, source-limited to `dj_assets`, and omits `dj_assets/test*` from the report.
+- Coverage is collected with branch coverage, source-limited to `dj_assets`.
 
 ## Code Style and Tooling
 

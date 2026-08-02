@@ -65,5 +65,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --all-extras
-      - run: uv run --with 'Django${{ matrix.django }}' --python ${{ matrix.python }} coverage run --branch --source=dj_assets -m django test --settings=dj_assets.test_settings dj_assets
-      - run: uv run coverage report --omit="dj_assets/test*"
+      - run: uv run --with 'Django${{ matrix.django }}' --python ${{ matrix.python }} python -m pytest --cov=dj_assets --cov-branch
+      - run: uv run --python ${{ matrix.python }} coverage report

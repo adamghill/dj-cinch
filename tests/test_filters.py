@@ -14,7 +14,7 @@ from dj_assets.css import CssCompressor
 from dj_assets.exceptions import FilterError
 from dj_assets.filters import CachedCommandInputFilter, CommandInputFilter
 from dj_assets.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
-from dj_assets.tests.test_base import test_dir
+from tests.test_base import test_dir
 
 
 def blankdict(*args, **kwargs):

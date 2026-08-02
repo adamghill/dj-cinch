@@ -1,6 +1,6 @@
 import os
 
-TEST_DIR = os.path.join(os.path.abspath(os.path.dirname(__file__)), "tests")
+TEST_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
 CACHES = {

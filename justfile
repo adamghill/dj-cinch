@@ -14,13 +14,13 @@ lint:
     uv run ruff check dj_assets
     uv run ruff format --check dj_assets
 
-# Run Django tests
+# Run pytest
 runtests:
-    uv run coverage run --branch --source=dj_assets -m django test --settings=dj_assets.test_settings dj_assets
+    uv run python -m pytest --cov=dj_assets --cov-branch
 
 # Show coverage report
 coveragereport:
-    uv run coverage report --omit="dj_assets/test*"
+    uv run coverage report
 
 # Format code with ruff
 format:

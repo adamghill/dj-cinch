@@ -23,7 +23,7 @@ class UppercaseCssFilter(FilterBase):
 class BannerCssFilter(CallbackOutputFilter):
     """A third-party-style callback filter."""
 
-    callback = "dj_assets.tests.test_third_party_compat.add_banner_css"
+    callback = "tests.test_third_party_compat.add_banner_css"
 
 
 class CatFilter(CommandInputFilter):
@@ -67,7 +67,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
         with self.settings(
             ASSETS={
                 "BACKENDS": self._backend(
-                    ["dj_assets.tests.test_third_party_compat.UppercaseCssFilter"]
+                    ["tests.test_third_party_compat.UppercaseCssFilter"]
                 )
             }
         ):
@@ -79,7 +79,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
         with self.settings(
             ASSETS={
                 "BACKENDS": self._backend(
-                    ["dj_assets.tests.test_third_party_compat.BannerCssFilter"]
+                    ["tests.test_third_party_compat.BannerCssFilter"]
                 )
             }
         ):
@@ -93,9 +93,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
         css = "<style>body { color: red; }</style>"
         with self.settings(
             ASSETS={
-                "BACKENDS": self._backend(
-                    ["dj_assets.tests.test_third_party_compat.CatFilter"]
-                )
+                "BACKENDS": self._backend(["tests.test_third_party_compat.CatFilter"])
             }
         ):
             output = CssCompressor("css", css).output("inline")
@@ -108,7 +106,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
                 "PRECOMPILERS": (
                     (
                         "text/x-scss",
-                        "dj_assets.tests.test_third_party_compat.StripDollarFilter",
+                        "tests.test_third_party_compat.StripDollarFilter",
                     ),
                 ),
                 "BACKENDS": {
@@ -130,7 +128,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
             ASSETS={
                 "BACKENDS": {
                     "css": {
-                        "BACKEND": "dj_assets.tests.test_third_party_compat.AnnotatingBackend",
+                        "BACKEND": "tests.test_third_party_compat.AnnotatingBackend",
                     },
                     "js": {
                         "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",

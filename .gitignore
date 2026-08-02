@@ -12,15 +12,15 @@ docs/_build/
 .idea
 uv.lock
 
-dj_assets/tests/static/CACHE
-dj_assets/tests/static/custom
-dj_assets/tests/static/js/output.*.js
-dj_assets/tests/static/js/*.js
-!dj_assets/tests/static/js/one.js
-!dj_assets/tests/static/js/two.js
-!dj_assets/tests/static/js/three.js
-!dj_assets/tests/static/js/nonasc.js
-!dj_assets/tests/static/js/nonasc-latin1.js
-!dj_assets/tests/static/js/one.coffee
-dj_assets/tests/static/test.txt*
-dj_assets/tests/static/test_zstd*
+tests/static/CACHE
+tests/static/custom
+tests/static/js/output.*.js
+tests/static/js/*.js
+!tests/static/js/one.js
+!tests/static/js/two.js
+!tests/static/js/three.js
+!tests/static/js/nonasc.js
+!tests/static/js/nonasc-latin1.js
+!tests/static/js/one.coffee
+tests/static/test.txt*
+tests/static/test_zstd*
