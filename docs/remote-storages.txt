@@ -26,7 +26,7 @@ from the 3rd party app `django-storages`_. Some required settings are::
 Next, you need to specify the new CDN base URL and update the URLs to the
 files in your templates which you want to compress::
 
-    COMPRESS_URL = "http://compressor-test.s3.amazonaws.com/"
+    COMPRESS_URL = "http://dj_assets-test.s3.amazonaws.com/"
 
 .. note::
 
@@ -63,7 +63,7 @@ apps can be integrated.
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.local_storage = storages.create_storage({
-                "BACKEND": "compressor.storage.CompressorFileStorage"
+                "BACKEND": "dj_assets.storage.CompressorFileStorage"
             })
 
         def save(self, name, content):
@@ -79,7 +79,7 @@ apps can be integrated.
 #. To have Django correctly render the URLs to your static files, set the
    STATIC_URL_ setting to the same value as
    :attr:`~django.conf.settings.COMPRESS_URL` (e.g.
-   ``"http://compressor-test.s3.amazonaws.com/"``).
+   ``"http://dj_assets-test.s3.amazonaws.com/"``).
 
 In the end it might look like this::
 
@@ -88,7 +88,7 @@ In the end it might look like this::
     STATICFILES_STORAGE = 'mysite.storage.CachedS3BotoStorage'
     COMPRESS_STORAGE = STATICFILES_STORAGE
     COMPRESS_OFFLINE_MANIFEST_STORAGE = STATICFILES_STORAGE
-    STATIC_URL = 'https://compressor-test.s3.amazonaws.com/'
+    STATIC_URL = 'https://dj_assets-test.s3.amazonaws.com/'
     COMPRESS_URL = STATIC_URL
 
 .. _CDN: http://en.wikipedia.org/wiki/Content_delivery_network

@@ -1,5 +1,5 @@
 =================
-Django Compressor
+dj-assets
 =================
 
 Compresses linked and inline JavaScript or CSS into a single cached file.
@@ -19,7 +19,7 @@ Long version:
   processes from the templates that depend on them.
 
 **Flexibility**
-  Django Compressor doesn't care if different pages use different combinations
+  dj-assets doesn't care if different pages use different combinations
   of statics. It doesn't care if you use inline scripts or styles. It doesn't
   get in the way.
 
@@ -42,7 +42,6 @@ Contents
  remote-storages
  behind-the-scenes
  jinja2
- django-sekizai
- reactjs
+  reactjs
  contributing
  changelog

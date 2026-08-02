@@ -207,7 +207,7 @@ computer to the server easily.
 Signals
 -------
 
-.. function:: compressor.signals.post_compress(sender, type, mode, context)
+.. function:: dj_assets.signals.post_compress(sender, type, mode, context)
 
 Django Compressor includes a ``post_compress`` signal that enables you to
 listen for changes to your compressed CSS/JS.  This is useful, for example, if
@@ -215,8 +215,8 @@ you need the exact filenames for use in an HTML5 manifest file.  The signal
 sends the following arguments:
 
 ``sender``
-    Either :class:`compressor.css.CssCompressor` or
-    :class:`compressor.js.JsCompressor`.
+    Either :class:`dj_assets.css.CssCompressor` or
+    :class:`dj_assets.js.JsCompressor`.
 
     .. versionchanged:: 1.2
 

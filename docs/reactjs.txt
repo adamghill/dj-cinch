@@ -39,7 +39,7 @@ Installation
 
 .. code-block:: django
 
-    from compressor.filters import FilterBase
+    from dj_assets.filters import FilterBase
     from react import jsx
 
 
