@@ -3,57 +3,67 @@ name: CI
 on:
   push:
     branches:
+      - main
       - develop
-      - master
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --all-extras
+      - run: uv run ruff check dj_assets
+      - run: uv run ruff format --check dj_assets
+
   test:
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        versions:
+        include:
           - python: "3.10"
-            toxenv: py310-4.2.X
+            django: ">=4.2,<5.0"
           - python: "3.11"
-            toxenv: py311-4.2.X
-
+            django: ">=4.2,<5.0"
           - python: "3.10"
-            toxenv: py310-5.1.X
+            django: ">=5.1,<5.2"
           - python: "3.11"
-            toxenv: py311-5.1.X
+            django: ">=5.1,<5.2"
           - python: "3.12"
-            toxenv: py312-5.1.X
+            django: ">=5.1,<5.2"
           - python: "3.13"
-            toxenv: py313-5.1.X
-
+            django: ">=5.1,<5.2"
           - python: "3.10"
-            toxenv: py310-5.2.X
+            django: ">=5.2,<6.0"
           - python: "3.11"
-            toxenv: py311-5.2.X
+            django: ">=5.2,<6.0"
           - python: "3.12"
-            toxenv: py312-5.2.X
+            django: ">=5.2,<6.0"
           - python: "3.13"
-            toxenv: py313-5.2.X
+            django: ">=5.2,<6.0"
           - python: "3.14"
-            toxenv: py314-5.2.X
-
+            django: ">=5.2,<6.0"
           - python: "3.12"
-            toxenv: py312-6.0.X
+            django: ">=6.0b1,<6.1"
           - python: "3.13"
-            toxenv: py313-6.0.X
+            django: ">=6.0b1,<6.1"
           - python: "3.14"
-            toxenv: py314-6.0.X
+            django: ">=6.0b1,<6.1"
 
-    runs-on: ubuntu-latest
+    env:
+      UV_PRERELEASE: allow
+
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.versions.python }}
-      - run: |
-          pip install tox
-      - run: tox -e ${{ matrix.versions.toxenv }}
-      - run: |
-          pip install codecov
-          codecov
+          python-version: ${{ matrix.python }}
+      - run: uv sync --all-extras
+      - run: uv run --with 'Django${{ matrix.django }}' --python ${{ matrix.python }} coverage run --branch --source=dj_assets -m django test --settings=dj_assets.test_settings dj_assets
+      - run: uv run coverage report --omit="dj_assets/test*"
