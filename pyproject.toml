@@ -39,7 +39,6 @@ minify = [
   "rjsmin>=1.2.0",
 ]
 test = [
-  "Jinja2",
   "coverage",
   "ruff",
   "rcssmin>=1.1.0",

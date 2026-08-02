@@ -2,6 +2,8 @@
 
 ## Next
 
+- Removed Jinja2 template support. dj-assets now only supports the Django template
+  language for in-request and offline compression.
 - Removed legacy parser support (Lxml, BeautifulSoup, html5lib) and their optional dependencies.
 - Replaced BeautifulSoup usage in tests with a lightweight `html.parser` based helper.
 

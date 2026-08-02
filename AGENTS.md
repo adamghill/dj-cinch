@@ -77,19 +77,19 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 
 Important Django settings (documented in `docs/settings.md`):
 
-- `COMPRESS_ENABLED` — Toggle compression (default: opposite of `DEBUG`).
-- `COMPRESS_BACKENDS` — Mapping of `css`/`js` to backend configuration.
+- `ASSETS["ENABLED"]` — Toggle compression (default: opposite of `DEBUG`).
+- `ASSETS["BACKENDS"]` — Mapping of `css`/`js` to backend configuration.
   - Built-in: `dj_assets.backends.default.SimpleCompressorBackend`, `dj_assets.backends.filters.FiltersBackend`.
-- `COMPRESS_PRECOMPILERS` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
-- `COMPRESS_STORAGE`, `COMPRESS_ROOT`, `COMPRESS_URL`, `COMPRESS_OUTPUT_DIR` — Control where compressed files are written.
-- `COMPRESS_SRI_HASHES` — Add Subresource Integrity hashes to output tags.
+- `ASSETS["PRECOMPILERS"]` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
+- `ASSETS["STORAGE"]`, `ASSETS["ROOT"]`, `ASSETS["URL"]`, `ASSETS["OUTPUT_DIR"]` — Control where compressed files are written.
+- `ASSETS["SRI_HASHES"]` — Add Subresource Integrity hashes to output tags.
 
 ## Backends vs Filters
 
 `dj-assets` distinguishes between **backends** and **filters**:
 
 - A **backend** is the top-level handler assigned to an asset kind in
-  `COMPRESS_BACKENDS`. It implements `dj_assets.backends.base.BaseCompressorBackend`
+  `ASSETS["BACKENDS"]`. It implements `dj_assets.backends.base.BaseCompressorBackend`
   and receives the collected content (plus context such as `kind`, `filename`,
   and `charset`) in its `compress()` method. Backends own the full transformation
   pipeline and can run external tools, write companion files (source maps), or
@@ -107,7 +107,9 @@ Use a **custom backend** when the legacy filter chain is not enough, for example
 - Running a tool that needs real file paths instead of a single concatenated string.
 
 Use **filters inside `FiltersBackend`** for the legacy filter-chain behavior
-(URL rewriting, minification, simple pre/post-processing).
+(URL rewriting, minification, simple pre/post-processing). Built-in command
+filters are `dj_assets.filters.CommandInputFilter` (per-hunk precompilation)
+and `dj_assets.filters.CommandOutputFilter` (final-output command runner).
 
 ## CI
 

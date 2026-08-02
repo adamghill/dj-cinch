@@ -106,19 +106,14 @@ class OfflineTestCaseMixin:
     templates_dir = ""
     expected_basename = "output"
     expected_hash = ""
-    # Engines to test
-    engines = ("django", "jinja2")
+    # Engine to test
+    engines = ("django",)
     additional_test_settings = None
 
     def setUp(self):
         # Reset template dirs, because it enables us to force compress to
         # consider only a specific directory (helps us make true,
         # independent unit tests).
-        # Specify both Jinja2 and Django template locations. When the wrong
-        # engine is used to parse a template, the TemplateSyntaxError will
-        # cause the template to be skipped over.
-        # We've hardcoded TEMPLATES[0] to be Django templates backend and
-        # TEMPLATES[1] to be Jinja2 templates backend in test_settings.
         TEMPLATES = copy.deepcopy(settings.TEMPLATES)
 
         # Fix recursive path issue by using absolute paths based on test_dir
@@ -127,18 +122,11 @@ class OfflineTestCaseMixin:
         django_template_dir = os.path.join(
             test_dir, "test_templates", self.templates_dir
         )
-        jinja2_template_dir = os.path.join(
-            test_dir, "test_templates_jinja2", self.templates_dir
-        )
 
         TEMPLATES[0]["DIRS"] = [django_template_dir]
-        TEMPLATES[1]["DIRS"] = [jinja2_template_dir]
 
         override_settings = {"TEMPLATES": TEMPLATES}
         assets = {"ENABLED": True, "OFFLINE": True}
-
-        if "jinja2" in self.engines:
-            assets["JINJA2_GET_ENVIRONMENT"] = lambda: self._get_jinja2_env()
 
         if self.additional_test_settings is not None:
             additional_assets = self.additional_test_settings.get("ASSETS", {})
@@ -156,24 +144,14 @@ class OfflineTestCaseMixin:
         self.override_settings = self.settings(**override_settings)
         self.override_settings.__enter__()
 
-        if "django" in self.engines:
-            self.template_path = os.path.join(django_template_dir, self.template_name)
+        self.template_path = os.path.join(django_template_dir, self.template_name)
 
-            origin = Origin(
-                name=self.template_path,  # Absolute path
-                template_name=self.template_name,
-            )  # Loader-relative path
-            with io.open(self.template_path, encoding=self.CHARSET) as file_:
-                self.template = Template(file_.read(), origin=origin)
-
-        if "jinja2" in self.engines:
-            self.template_path_jinja2 = os.path.join(
-                jinja2_template_dir, self.template_name
-            )
-            jinja2_env = override_settings["ASSETS"]["JINJA2_GET_ENVIRONMENT"]()
-
-            with io.open(self.template_path_jinja2, encoding=self.CHARSET) as file_:
-                self.template_jinja2 = jinja2_env.from_string(file_.read())
+        origin = Origin(
+            name=self.template_path,  # Absolute path
+            template_name=self.template_name,
+        )  # Loader-relative path
+        with io.open(self.template_path, encoding=self.CHARSET) as file_:
+            self.template = Template(file_.read(), origin=origin)
 
     def tearDown(self):
         self.override_settings.__exit__(None, None, None)
@@ -182,23 +160,15 @@ class OfflineTestCaseMixin:
         if default_offline_manifest_storage.exists(manifest_filename):
             default_offline_manifest_storage.delete(manifest_filename)
 
-    def _prepare_contexts(self, engine):
+    def _prepare_contexts(self):
         contexts = settings.OFFLINE_CONTEXT
         if not isinstance(contexts, (list, tuple)):
             contexts = [contexts]
-        if engine == "django":
-            return [Context(c) for c in contexts]
-        if engine == "jinja2":
-            return contexts
-        return None
+        return [Context(c) for c in contexts]
 
-    def _render_template(self, engine):
-        contexts = self._prepare_contexts(engine)
-        if engine == "django":
-            return "".join(self.template.render(c) for c in contexts)
-        if engine == "jinja2":
-            return "\n".join(self.template_jinja2.render(c) for c in contexts) + "\n"
-        return None
+    def _render_template(self):
+        contexts = self._prepare_contexts()
+        return "".join(self.template.render(c) for c in contexts)
 
     def _render_script(self, hash):
         return '<script src="{}CACHE/js/{}.{}.js"></script>'.format(
@@ -218,73 +188,24 @@ class OfflineTestCaseMixin:
             settings.URL_PLACEHOLDER, str(settings.URL)
         )
 
-    def _test_offline(self, engine, verbosity=0):
+    def _test_offline(self, verbosity=0):
         hashes = self.expected_hash
         if not isinstance(hashes, (list, tuple)):
             hashes = [hashes]
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(len(hashes), count)
         self.assertEqual([self._render_script(h) for h in hashes], result)
-        rendered_template = self._render_template(engine)
+        rendered_template = self._render_template()
         self.assertEqual(rendered_template, self._render_result(result))
 
     def test_offline_django(self):
-        if "django" not in self.engines:
-            raise SkipTest("This test class does not support django engine.")
-        self._test_offline(engine="django")
-
-    def test_offline_jinja2(self):
-        if "jinja2" not in self.engines:
-            raise SkipTest("This test class does not support jinja2 engine.")
-        self._test_offline(engine="jinja2")
+        self._test_offline()
 
     def test_offline_django_verbosity_1(self):
-        if "django" not in self.engines:
-            raise SkipTest("This test class does not support django engine.")
-        self._test_offline(engine="django", verbosity=1)
-
-    def test_offline_jinja2_verbosity_1(self):
-        if "jinja2" not in self.engines:
-            raise SkipTest("This test class does not support jinja2 engine.")
-        self._test_offline(engine="jinja2", verbosity=1)
+        self._test_offline(verbosity=1)
 
     def test_offline_django_verbosity_2(self):
-        if "django" not in self.engines:
-            raise SkipTest("This test class does not support django engine.")
-        self._test_offline(engine="django", verbosity=2)
-
-    def test_offline_jinja2_verbosity_2(self):
-        if "jinja2" not in self.engines:
-            raise SkipTest("This test class does not support jinja2 engine.")
-        self._test_offline(engine="jinja2", verbosity=2)
-
-    def _get_jinja2_env(self):
-        import jinja2.ext
-
-        from dj_assets.contrib.jinja2ext import CompressorExtension
-        from dj_assets.offline.jinja2 import SpacelessExtension, url_for
-
-        # Extensions needed for the test cases only.
-        extensions = [
-            CompressorExtension,
-            SpacelessExtension,
-            jinja2.ext.do,
-        ]
-        loader = self._get_jinja2_loader()
-        env = jinja2.Environment(extensions=extensions, loader=loader)
-        env.globals["url_for"] = url_for
-
-        return env
-
-    def _get_jinja2_loader(self):
-        import jinja2
-
-        loader = jinja2.FileSystemLoader(
-            settings.TEMPLATES[1]["DIRS"], encoding=self.CHARSET
-        )
-        return loader
+        self._test_offline(verbosity=2)
 
 
 class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
@@ -323,25 +244,19 @@ class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
         flush_offline_manifest()
         self.assertRaises(OfflineGenerationError, self.template.render, Context({}))
 
-    def test_rendering_without_manifest_raises_exception_jinja2(self):
-        # flush cached manifest
-        flush_offline_manifest()
-        self.assertRaises(OfflineGenerationError, self.template_jinja2.render, {})
-
-    def _test_deleting_manifest_does_not_affect_rendering(self, engine):
-        count, result = CompressCommand().handle_inner(engines=[engine], verbosity=0)
+    def _test_deleting_manifest_does_not_affect_rendering(self):
+        count, result = CompressCommand().handle_inner(verbosity=0)
         get_offline_manifest()
         manifest_filename = "manifest.json"
         if default_offline_manifest_storage.exists(manifest_filename):
             default_offline_manifest_storage.delete(manifest_filename)
         self.assertEqual(1, count)
         self.assertEqual([self._render_script(self.expected_hash)], result)
-        rendered_template = self._render_template(engine)
+        rendered_template = self._render_template()
         self.assertEqual(rendered_template, self._render_result(result))
 
     def test_deleting_manifest_does_not_affect_rendering(self):
-        for engine in self.engines:
-            self._test_deleting_manifest_does_not_affect_rendering(engine)
+        self._test_deleting_manifest_does_not_affect_rendering()
 
     def test_get_loaders(self):
         TEMPLATE_LOADERS = (
@@ -375,38 +290,29 @@ class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
 class OfflineCompressSkipDuplicatesTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_duplicate"
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         # Only one block compressed, the second identical one was skipped.
         self.assertEqual(1, count)
         # Only 1 <script> block in returned result as well.
         self.assertEqual([self._render_script("e552c9de3b45")], result)
-        rendered_template = self._render_template(engine)
+        rendered_template = self._render_template()
         # But rendering the template returns both (identical) scripts.
         self.assertEqual(rendered_template, self._render_result(result * 2, ""))
 
 
-class SuperMixin:
-    # Block.super not supported for Jinja2 yet.
-    engines = ("django",)
-
-
-class OfflineCompressBlockSuperTestCase(SuperMixin, OfflineTestCaseMixin, TestCase):
+class OfflineCompressBlockSuperTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_block_super"
     expected_hash = "875505c07be6"
 
 
-class OfflineCompressBlockSuperMultipleTestCase(
-    SuperMixin, OfflineTestCaseMixin, TestCase
-):
+class OfflineCompressBlockSuperMultipleTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_block_super_multiple"
     expected_hash = "d43f9d60a52d"
 
 
 class OfflineCompressBlockSuperMultipleCachedLoaderTestCase(
-    SuperMixin, OfflineTestCaseMixin, TestCase
+    OfflineTestCaseMixin, TestCase
 ):
     templates_dir = "test_block_super_multiple_cached"
     expected_hash = "8813c0e589bd"
@@ -423,21 +329,17 @@ class OfflineCompressBlockSuperMultipleCachedLoaderTestCase(
     }
 
 
-class OfflineCompressBlockSuperTestCaseWithExtraContent(
-    SuperMixin, OfflineTestCaseMixin, TestCase
-):
+class OfflineCompressBlockSuperTestCaseWithExtraContent(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_block_super_extra"
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(2, count)
         self.assertEqual(
             [self._render_script("7bf58b140d7c"), self._render_script("875505c07be6")],
             result,
         )
-        rendered_template = self._render_template(engine)
+        rendered_template = self._render_template()
         self.assertEqual(rendered_template, self._render_result(result, ""))
 
 
@@ -481,9 +383,7 @@ class OfflineCompressTestCaseWithContext(OfflineTestCaseMixin, TestCase):
     }
 
 
-class OfflineCompressTestCaseWithContextSuper(
-    SuperMixin, OfflineTestCaseMixin, TestCase
-):
+class OfflineCompressTestCaseWithContextSuper(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_with_context_super"
     expected_hash = "3b00bd593058"
     additional_test_settings = {
@@ -502,16 +402,12 @@ class OfflineCompressTestCaseWithContextList(OfflineTestCaseMixin, TestCase):
         "ASSETS": {"OFFLINE_CONTEXT": list(offline_context_generator())}
     }
 
-    def _prepare_contexts(self, engine):
-        if engine == "django":
-            return [Context(c) for c in settings.OFFLINE_CONTEXT]
-        if engine == "jinja2":
-            return settings.OFFLINE_CONTEXT
-        return None
+    def _prepare_contexts(self):
+        return [Context(c) for c in settings.OFFLINE_CONTEXT]
 
 
 class OfflineCompressTestCaseWithContextListSuper(
-    SuperMixin, OfflineCompressTestCaseWithContextList
+    OfflineCompressTestCaseWithContextList
 ):
     templates_dir = "test_with_context_super"
     expected_hash = ["14329bbeef90", "fe7f8d3e6758", "7d6b709724b8"]
@@ -529,18 +425,14 @@ class OfflineCompressTestCaseWithContextGenerator(OfflineTestCaseMixin, TestCase
         }
     }
 
-    def _prepare_contexts(self, engine):
+    def _prepare_contexts(self):
         module, function = get_mod_func(settings.OFFLINE_CONTEXT)
         contexts = getattr(import_module(module), function)()
-        if engine == "django":
-            return (Context(c) for c in contexts)
-        if engine == "jinja2":
-            return contexts
-        return None
+        return [Context(c) for c in contexts]
 
 
 class OfflineCompressTestCaseWithContextGeneratorSuper(
-    SuperMixin, OfflineCompressTestCaseWithContextGenerator
+    OfflineCompressTestCaseWithContextGenerator
 ):
     templates_dir = "test_with_context_super"
     expected_hash = ["14329bbeef90", "fe7f8d3e6758", "7d6b709724b8"]
@@ -572,10 +464,8 @@ class OfflineCompressStaticUrlIndependenceTestCase(
         },
     }
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(1, count)
         print(
             "DEBUG _test_offline result:",
@@ -584,12 +474,12 @@ class OfflineCompressStaticUrlIndependenceTestCase(
             self._render_script(self.expected_hash),
         )
         self.assertEqual([self._render_script(self.expected_hash)], result)
-        self.assertEqual(self._render_template(engine), self._render_result(result))
+        self.assertEqual(self._render_template(), self._render_result(result))
 
         # Changing STATIC_URL setting doesn't break things despite that
         # offline compression was made with different STATIC_URL.
         with self.settings(STATIC_URL="/another/static/url/"):
-            self.assertEqual(self._render_template(engine), self._render_result(result))
+            self.assertEqual(self._render_template(), self._render_result(result))
 
 
 class OfflineCompressTestCaseWithContextVariableInheritance(
@@ -610,7 +500,7 @@ class OfflineCompressTestCaseWithContextVariableInheritance(
 
 
 class OfflineCompressTestCaseWithContextVariableInheritanceSuper(
-    SuperMixin, OfflineTestCaseMixin, TestCase
+    OfflineTestCaseMixin, TestCase
 ):
     templates_dir = "test_with_context_variable_inheritance_super"
     additional_test_settings = {
@@ -633,29 +523,24 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
 ):
     templates_dir = "test_with_context"
 
-    def _test_offline(self, engine, verbosity=0):
+    def _test_offline(self, verbosity=0):
         # Test that we are properly generating ImportError when
         # OFFLINE_CONTEXT looks like a function but can't be imported
         # for whatever reason.
         base_assets = {
             "ENABLED": True,
             "OFFLINE": True,
-            "JINJA2_GET_ENVIRONMENT": settings.JINJA2_GET_ENVIRONMENT,
         }
 
         with self.settings(
             ASSETS={**base_assets, "OFFLINE_CONTEXT": "invalid_mod.invalid_func"}
         ):
             # Path with invalid module name -- ImportError:
-            self.assertRaises(
-                ImportError, CompressCommand().handle_inner, engines=[engine]
-            )
+            self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(ASSETS={**base_assets, "OFFLINE_CONTEXT": "dj_assets"}):
             # Valid module name only without function -- AttributeError:
-            self.assertRaises(
-                ImportError, CompressCommand().handle_inner, engines=[engine]
-            )
+            self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(
             ASSETS={
@@ -664,24 +549,20 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
             }
         ):
             # Path with invalid function name -- AttributeError:
-            self.assertRaises(
-                ImportError, CompressCommand().handle_inner, engines=[engine]
-            )
+            self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(
             ASSETS={**base_assets, "OFFLINE_CONTEXT": "dj_assets.tests.test_offline"}
         ):
             # Path without function attempts call on module -- TypeError:
-            self.assertRaises(
-                ImportError, CompressCommand().handle_inner, engines=[engine]
-            )
+            self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         valid_path = "dj_assets.tests.test_offline.offline_context_generator"
         with self.settings(ASSETS={**base_assets, "OFFLINE_CONTEXT": valid_path}):
             # Valid path to generator function -- no ImportError:
 
             try:
-                CompressCommand().handle_inner(engines=[engine], verbosity=verbosity)
+                CompressCommand().handle_inner(verbosity=verbosity)
             except ImportError:
                 self.fail(
                     "Valid path to offline context generator must"
@@ -692,23 +573,10 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
 class OfflineCompressTestCaseErrors(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_error_handling"
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
 
-        if engine == "django":
-            self.assertEqual(2, count)
-        else:
-            # Because we use env.parse in Jinja2Parser, the engine does not
-            # actually load the 'extends' and 'includes' templates, and so
-            # it is unable to detect that they are missing. So all the
-            # 'compress' nodes are processed correctly.
-            self.assertEqual(4, count)
-            self.assertEqual(engine, "jinja2")
-            self.assertIn(self._render_link("2db2b4d36380"), result)
-            self.assertIn(self._render_link("7ff52cb38987"), result)
-
+        self.assertEqual(2, count)
         self.assertIn(self._render_script("4f9887cfad05"), result)
         self.assertIn(self._render_script("75fe413f6664"), result)
 
@@ -719,7 +587,7 @@ class OfflineCompressTestCaseWithError(OfflineTestCaseMixin, TestCase):
         "ASSETS": {"PRECOMPILERS": (("text/coffeescript", "nonexisting-binary"),)}
     }
 
-    def _test_offline(self, engine, verbosity=0):
+    def _test_offline(self, verbosity=0):
         """
         Test that a CommandError is raised with DEBUG being False as well as
         True, as otherwise errors in configuration will never show in
@@ -729,7 +597,6 @@ class OfflineCompressTestCaseWithError(OfflineTestCaseMixin, TestCase):
             self.assertRaises(
                 CommandError,
                 CompressCommand().handle_inner,
-                engines=[engine],
                 verbosity=verbosity,
             )
 
@@ -737,7 +604,6 @@ class OfflineCompressTestCaseWithError(OfflineTestCaseMixin, TestCase):
             self.assertRaises(
                 CommandError,
                 CompressCommand().handle_inner,
-                engines=[engine],
                 verbosity=verbosity,
             )
 
@@ -753,11 +619,11 @@ class OfflineCompressEmptyTag(OfflineTestCaseMixin, TestCase):
     templates_dir = "basic"
     expected_hash = "e552c9de3b45"
 
-    def _test_offline(self, engine, verbosity=0):
-        CompressCommand().handle_inner(engines=[engine], verbosity=verbosity)
+    def _test_offline(self, verbosity=0):
+        CompressCommand().handle_inner(verbosity=verbosity)
         manifest = get_offline_manifest()
         manifest[list(manifest)[0]] = ""
-        self.assertEqual(self._render_template(engine), "\n")
+        self.assertEqual(self._render_template(), "\n")
 
 
 class OfflineCompressBlockSuperBaseCompressed(OfflineTestCaseMixin, TestCase):
@@ -765,7 +631,6 @@ class OfflineCompressBlockSuperBaseCompressed(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_block_super_base_compressed"
     expected_hash_offline = ["5e73c25e8410", "8b4dcf7f6989", "fa38d54321c7"]
     expected_hash = ["028c3fc42232", "2e9d3f5545a6", "d3f749e83c81"]
-    # Block.super not supported for Jinja2 yet.
     engines = ("django",)
 
     def setUp(self):
@@ -782,23 +647,16 @@ class OfflineCompressBlockSuperBaseCompressed(OfflineTestCaseMixin, TestCase):
                 template = Template(file_.read())
             self.templates.append(template)
 
-    def _render_template(self, template, engine):
-        if engine == "django":
-            return template.render(Context(settings.OFFLINE_CONTEXT))
-        elif engine == "jinja2":
-            return template.render(settings.OFFLINE_CONTEXT) + "\n"
-        else:
-            return None
+    def _render_template(self, template):
+        return template.render(Context(settings.OFFLINE_CONTEXT))
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(len(self.expected_hash), count)
         for expected_hash, template in zip(self.expected_hash_offline, self.templates):
             expected = self._render_script(expected_hash)
             self.assertIn(expected, result)
-            rendered_template = self._render_template(template, engine)
+            rendered_template = self._render_template(template)
             self.assertEqual(rendered_template, self._render_result([expected]))
 
 
@@ -812,11 +670,9 @@ class OfflineCompressInlineNonAsciiTestCase(OfflineTestCaseMixin, TestCase):
         }
     }
 
-    def _test_offline(self, engine, verbosity=0):
-        _, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
-        rendered_template = self._render_template(engine)
+    def _test_offline(self, verbosity=0):
+        _, result = CompressCommand().handle_inner(verbosity=verbosity)
+        rendered_template = self._render_template()
         self.assertEqual(rendered_template, "".join(result) + "\n")
 
 
@@ -828,16 +684,13 @@ class OfflineCompressComplexTestCase(OfflineTestCaseMixin, TestCase):
                 "condition": "OK!",
                 # Django templating does not allow definition of tuples in the
                 # templates.
-                # Make sure this is same as test_templates_jinja2/test_complex.
                 "my_names": ("js/one.js", "js/nonasc.js"),
             }
         }
     }
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(3, count)
         self.assertEqual(
             [
@@ -847,7 +700,7 @@ class OfflineCompressComplexTestCase(OfflineTestCaseMixin, TestCase):
             ],
             result,
         )
-        rendered_template = self._render_template(engine)
+        rendered_template = self._render_template()
         self.assertEqual(
             rendered_template, self._render_result([result[0], result[2]], "")
         )
@@ -870,14 +723,12 @@ class OfflineCompressExtendsRecursionTestCase(OfflineTestCaseMixin, TestCase):
     ]
 
     @override_settings(INSTALLED_APPS=INSTALLED_APPS)
-    def _test_offline(self, engine, verbosity=0):
-        count, _ = CompressCommand().handle_inner(engines=[engine], verbosity=verbosity)
+    def _test_offline(self, verbosity=0):
+        count, _ = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(count, 1)
 
 
-class OfflineCompressExtendsRelativeTestCase(
-    SuperMixin, OfflineTestCaseMixin, TestCase
-):
+class OfflineCompressExtendsRelativeTestCase(OfflineTestCaseMixin, TestCase):
     """
     Test that templates extending templates using relative paths
     (e.g. ./base.html) are evaluated correctly
@@ -890,7 +741,7 @@ class OfflineCompressExtendsRelativeTestCase(
 class TestCompressCommand(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_compress_command"
 
-    def _test_offline(self, engine, verbosity=0):
+    def _test_offline(self, verbosity=0):
         raise SkipTest("Not utilized for this test case")
 
     def _build_expected_manifest(self, expected):
@@ -902,7 +753,7 @@ class TestCompressCommand(OfflineTestCaseMixin, TestCase):
             "verbosity": 0,
         }
 
-        call_command("compress", engines=["django"], **opts)
+        call_command("compress", **opts)
         manifest_django = get_offline_manifest()
         manifest_django_expected = self._build_expected_manifest(
             {
@@ -910,25 +761,6 @@ class TestCompressCommand(OfflineTestCaseMixin, TestCase):
             }
         )
         self.assertEqual(manifest_django, manifest_django_expected)
-
-        call_command("compress", engines=["jinja2"], **opts)
-        manifest_jinja2 = get_offline_manifest()
-        manifest_jinja2_expected = self._build_expected_manifest(
-            {
-                "077408d23d4a829b8f88db2eadcf902b29d71b14f94018d900f38a3f8ed24c94": "d320b58635c6"
-            }
-        )
-        self.assertEqual(manifest_jinja2, manifest_jinja2_expected)
-
-        call_command("compress", engines=["django", "jinja2"], **opts)
-        manifest_both = get_offline_manifest()
-        manifest_both_expected = self._build_expected_manifest(
-            {
-                "0fed9c02607acba22316a328075a81a74e0983ae79470daa9d3707a337623dc3": "ccc1059db3af",
-                "077408d23d4a829b8f88db2eadcf902b29d71b14f94018d900f38a3f8ed24c94": "d320b58635c6",
-            }
-        )
-        self.assertEqual(manifest_both, manifest_both_expected)
 
 
 class OfflineCompressTestCaseWithLazyStringAlikeUrls(
@@ -973,10 +805,8 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
     }
     expected_hash = "e808c1d98fbe"
 
-    def _test_offline(self, engine, verbosity=0):
-        count, result = CompressCommand().handle_inner(
-            engines=[engine], verbosity=verbosity
-        )
+    def _test_offline(self, verbosity=0):
+        count, result = CompressCommand().handle_inner(verbosity=verbosity)
         self.assertEqual(1, count)
 
         # Change ``SCRIPT_NAME`` WSGI param - it can be changed on every HTTP request,
@@ -992,7 +822,7 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
                 )
 
                 expected_result = self._render_result(result)
-                actual_result = self._render_template(engine)
+                actual_result = self._render_template()
 
                 self.assertEqual(actual_result, expected_result)
                 self.assertIn(str(settings.URL), actual_result)

@@ -1,5 +1,4 @@
 from django import template
-from django.core.exceptions import ImproperlyConfigured
 
 from dj_assets.cache import (
     cache_get,
@@ -9,8 +8,9 @@ from dj_assets.cache import (
     get_templatetag_cachekey,
 )
 from dj_assets.conf import settings
+from dj_assets.css import CssCompressor
 from dj_assets.exceptions import OfflineGenerationError
-from dj_assets.utils import get_class
+from dj_assets.js import JsCompressor
 
 register = template.Library()
 
@@ -20,21 +20,20 @@ OUTPUT_PRELOAD = "preload"
 OUTPUT_MODES = (OUTPUT_FILE, OUTPUT_INLINE, OUTPUT_PRELOAD)
 
 
+COMPRESSOR_CLASSES = {"css": CssCompressor, "js": JsCompressor}
+
+
 class CompressorMixin:
     def get_original_content(self, context):
         raise NotImplementedError
 
-    @property
-    def compressors(self):
-        return settings.COMPRESSORS
-
     def compressor_cls(self, kind):
-        if kind not in self.compressors.keys():
+        if kind not in COMPRESSOR_CLASSES:
             raise template.TemplateSyntaxError(
                 "The compress tag's argument must be one of: %s."
-                % ", ".join(map(repr, self.compressors.keys()))
+                % ", ".join(map(repr, COMPRESSOR_CLASSES.keys()))
             )
-        return get_class(self.compressors.get(kind), exception=ImproperlyConfigured)
+        return COMPRESSOR_CLASSES[kind]
 
     def get_compressor(self, context, kind, log, verbosity):
         cls = self.compressor_cls(kind)

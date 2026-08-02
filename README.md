@@ -37,8 +37,8 @@ INSTALLED_APPS = (
 )
 ```
 
-To enable minification, install the optional `minify` extra and set
-`COMPRESS_MINIFY = True`:
+To enable minification, install the optional `minify` extra and add the
+`CssFilter` and `JsFilter` to `ASSETS["BACKENDS"]`:
 
 ```bash
 pip install dj-assets[minify]
@@ -66,12 +66,12 @@ pip install dj-assets[minify]
 
 1. Install `dj-assets` and remove `django-compressor`.
 2. Add `"dj_assets"` (with an underscore) to `INSTALLED_APPS`.
-3. Replace `COMPRESS_FILTERS` with `COMPRESS_BACKENDS`.
+3. Replace the old `COMPRESS_FILTERS` with `ASSETS["BACKENDS"]`.
 4. Update imports from `compressor` to `dj_assets`.
 
 See [Changes from django-compressor](docs/changes-from-django-compressor.md) for the full migration guide.
 
 ## Configuration
 
-Assets are processed through backends configured in `COMPRESS_BACKENDS`. See
+Assets are processed through backends configured in `ASSETS["BACKENDS"]`. See
 the documentation for built-in backends and how to write custom ones.

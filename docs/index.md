@@ -42,7 +42,6 @@ scenarios
 settings
 remote-storages
 behind-the-scenes
-jinja2
 reactjs
 contributing
 changelog

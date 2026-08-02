@@ -12,7 +12,7 @@ from django.utils.encoding import smart_str
 from dj_assets.cache import cache, get_hashed_content, get_hashed_mtime
 from dj_assets.css import CssCompressor
 from dj_assets.exceptions import FilterError
-from dj_assets.filters import CachedCompilerFilter, CompilerFilter
+from dj_assets.filters import CachedCommandInputFilter, CommandInputFilter
 from dj_assets.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
 from dj_assets.tests.test_base import test_dir
 
@@ -46,8 +46,8 @@ class PrecompilerTestCase(TestCase):
             "option",
             "option",
         )
-        CompilerFilter.options = dict([option])
-        compiler = CompilerFilter(
+        CommandInputFilter.options = dict([option])
+        compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
             charset=self.CHARSET,
@@ -60,7 +60,7 @@ class PrecompilerTestCase(TestCase):
             sys.executable,
             self.test_precompiler,
         )
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
             charset=self.CHARSET,
@@ -74,7 +74,7 @@ class PrecompilerTestCase(TestCase):
             sys.executable,
             self.test_precompiler,
         )
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
             charset=self.CHARSET,
@@ -84,28 +84,28 @@ class PrecompilerTestCase(TestCase):
 
     def test_precompiler_infile_stdout(self):
         command = "%s %s -f {infile}" % (sys.executable, self.test_precompiler)
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
         self.assertEqual("body { color:#990; }%s" % os.linesep, compiler.input())
 
     def test_precompiler_stdin_outfile(self):
         command = "%s %s -o {outfile}" % (sys.executable, self.test_precompiler)
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
         self.assertEqual("body { color:#990; }", compiler.input())
 
     def test_precompiler_stdin_stdout(self):
         command = "%s %s" % (sys.executable, self.test_precompiler)
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
         self.assertEqual("body { color:#990; }%s" % os.linesep, compiler.input())
 
     def test_precompiler_stdin_stdout_filename(self):
         command = "%s %s" % (sys.executable, self.test_precompiler)
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
             charset=self.CHARSET,
@@ -115,7 +115,7 @@ class PrecompilerTestCase(TestCase):
 
     def test_precompiler_output_unicode(self):
         command = "%s %s" % (sys.executable, self.test_precompiler)
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content=self.content, filename=self.filename, command=command
         )
         self.assertEqual(type(compiler.input()), str)
@@ -128,20 +128,26 @@ class PrecompilerTestCase(TestCase):
             sys.executable,
             self.test_precompiler,
         )
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         # We tell whether the precompiler actually ran by inspecting compiler.infile. If not None, the compiler had to
         # write the input out to the file for the external command. If None, it was in the cache and thus skipped.
         self.assertIsNotNone(compiler.infile)  # Not cached
 
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNone(compiler.infile)  # Cached
 
         self.cached_precompiler_args["content"] += (
             " "  # Invalidate cache by slightly changing content
         )
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
@@ -153,7 +159,9 @@ class PrecompilerTestCase(TestCase):
             sys.executable,
             self.test_precompiler,
         )
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertEqual(
             type(compiler.input()), type(smart_str("body { color:#990; }"))
@@ -165,11 +173,15 @@ class PrecompilerTestCase(TestCase):
             self.test_precompiler,
         )
         self.cached_precompiler_args["mimetype"] = "text/different"
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
@@ -178,15 +190,19 @@ class PrecompilerTestCase(TestCase):
             sys.executable,
             self.test_precompiler,
         )
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("body { color:#990; }", compiler.input())
 
         cache.set(compiler.get_cache_key(), "")
-        compiler = CachedCompilerFilter(command=command, **self.cached_precompiler_args)
+        compiler = CachedCommandInputFilter(
+            command=command, **self.cached_precompiler_args
+        )
         self.assertEqual("", compiler.input())
 
 
-class CompilerFilterSecurityTests(TestCase):
+class CommandInputFilterSecurityTests(TestCase):
     def test_shell_false_prevents_command_injection_from_filename(self):
         with tempfile.NamedTemporaryFile(
             mode="w", suffix="; touch pwned", delete=False
@@ -199,7 +215,7 @@ class CompilerFilterSecurityTests(TestCase):
             os.path.join(test_dir, "precompiler.py"),
         )
         try:
-            compiler = CompilerFilter(
+            compiler = CommandInputFilter(
                 content="",
                 filename=infile_name,
                 charset="utf-8",
@@ -211,7 +227,7 @@ class CompilerFilterSecurityTests(TestCase):
             os.unlink(infile_name)
 
     def test_shell_false_rejects_embedded_placeholders(self):
-        compiler = CompilerFilter(
+        compiler = CommandInputFilter(
             content="",
             filename=None,
             charset="utf-8",
@@ -220,7 +236,7 @@ class CompilerFilterSecurityTests(TestCase):
         with self.assertRaises(FilterError):
             compiler.input()
 
-    @mock.patch.object(CompilerFilter, "shell", True)
+    @mock.patch.object(CommandInputFilter, "shell", True)
     def test_shell_true_still_executes_command(self):
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".css", delete=False
@@ -231,7 +247,7 @@ class CompilerFilterSecurityTests(TestCase):
         outfile = tempfile.NamedTemporaryFile(mode="w", delete=False)
         outfile.close()
         try:
-            compiler = CompilerFilter(
+            compiler = CommandInputFilter(
                 content="",
                 filename=infile_name,
                 charset="utf-8",

@@ -36,14 +36,16 @@ COMPRESS_FILTERS = {
 New dj-assets style:
 
 ```
-COMPRESS_BACKENDS = {
-    "css": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],
-    },
-    "js": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": [],
+ASSETS = {
+    "BACKENDS": {
+        "css": {
+            "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+            "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],
+        },
+        "js": {
+            "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+            "FILTERS": [],
+        },
     },
 }
 ```
@@ -71,17 +73,64 @@ filter model, write a backend by subclassing
 See {ref}`reactjs-support` for a concrete example that bundles JSX/React with
 `esbuild` as a custom backend.
 
-## Safer `CompilerFilter`
+## `CompilerFilter` renamed to `CommandInputFilter`
 
-`dj_assets.filters.base.CompilerFilter` now executes external precompilers with
-`shell=False` by default. Arguments are built as a list and placeholders such as
-`{infile}` and `{outfile}` are replaced with their raw values, so filenames
-containing shell metacharacters cannot inject commands.
+`dj_assets.filters.base.CompilerFilter` has been split into stage-specific
+command filters:
+
+- `CommandInputFilter` (renamed from `CompilerFilter`) — runs an external
+  command on each input hunk, before concatenation. Use this for
+  precompilers such as CoffeeScript, Less, or JSX.
+- `CommandOutputFilter` (new) — runs an external command on the fully
+  assembled output. Use this for bundle-wide tools such as `terser` or
+  `cleancss`.
+- `CachedCommandInputFilter` (renamed from `CachedCompilerFilter`) — the
+  cached variant of `CommandInputFilter`.
+
+The old names `CompilerFilter` and `CachedCompilerFilter` are no longer
+available. Update any imports and references::
+
+```python
+from dj_assets.filters import CommandInputFilter, CachedCommandInputFilter
+```
+
+New code should use `CommandInputFilter` for precompilers and
+`CommandOutputFilter` for final-output processing.
+
+Example using `CommandOutputFilter` to minify JS with `terser`:
+
+```python
+from dj_assets.filters.base import CommandOutputFilter
+
+
+class TerserFilter(CommandOutputFilter):
+    command = "terser --compress --mangle"
+
+
+ASSETS = {
+    "BACKENDS": {
+        "js": {
+            "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+            "FILTERS": [
+                "myapp.filters.TerserFilter",
+            ],
+        },
+    },
+}
+```
+
+## Safer command filters
+
+`dj_assets.filters.base.CommandInputFilter` (formerly `CompilerFilter`) now
+executes external precompilers with `shell=False` by default. Arguments are built
+as a list and placeholders such as `{infile}` and `{outfile}` are replaced with
+their raw values, so filenames containing shell metacharacters cannot inject
+commands.
 
 If your precompiler genuinely needs shell features (pipes, redirection, etc.),
 opt back in by setting `shell = True` on a subclass::
 
-    class ShellCompiler(CompilerFilter):
+    class ShellCompiler(CommandInputFilter):
         shell = True
         command = "cat {infile} > {outfile}"
 
@@ -92,7 +141,8 @@ being interpolated into the command string.
 
 dj-assets removes the external-tool filters and optional parser backends that
 required heavy or unmaintained dependencies. Most of these can still be used by
-writing a small `CompilerFilter` subclass or a custom backend.
+writing a small `CommandInputFilter` or `CommandOutputFilter` subclass, or a
+custom backend.
 
 The `rcssmin` / `rjsmin` minifiers are available as an optional extra:
 
@@ -100,7 +150,7 @@ The `rcssmin` / `rjsmin` minifiers are available as an optional extra:
 pip install dj-assets[minify]
 ```
 
-Enable them with `COMPRESS_MINIFY = True`.
+Enable them by adding `CssFilter` and `JsFilter` to `ASSETS["BACKENDS"]`.
 
 Filters removed from the core package:
 
@@ -120,8 +170,15 @@ Parser backends removed:
 - html5lib
 - lxml
 
-Only the standard-library HTML parser remains, selected via the default
-`COMPRESS_PARSER = "dj_assets.parser.AutoSelectParser"`.
+Only the standard-library HTML parser remains; the parser is no longer
+configurable.
+
+## Removed Jinja2 support
+
+Jinja2 offline and in-request compression support has been removed. dj-assets only
+supports the Django template language. If you were using the Jinja2 extension or
+`./manage.py compress --engine jinja2`, switch your templates to Django templates
+or keep using django-compressor.
 
 ## Other removals
 
@@ -139,10 +196,10 @@ Only the standard-library HTML parser remains, selected via the default
 
 ## Settings changes
 
-- `COMPRESS_FILTERS` is deprecated. Use `COMPRESS_BACKENDS` instead.
-- The default value of `COMPRESS_OFFLINE_MANIFEST_STORAGE_ALIAS` is now
+- `COMPRESS_FILTERS` is deprecated. Use `ASSETS["BACKENDS"]` instead.
+- The default value of `ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]` is now
   `"dj_assets-offline"` (the typo `"compressor-offine"` was also fixed).
-- The default parser is now `"dj_assets.parser.AutoSelectParser"`.
+- The parser is no longer configurable; only `dj_assets.parser.HtmlParser` is used.
 
 ## What stayed the same
 

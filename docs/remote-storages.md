@@ -11,7 +11,7 @@ processes files, it requires the files to be processed (in the
 Django Compressor provides hooks to automatically have compressed files
 pushed to a remote storage backend. Simply set the storage backend
 that saves the result to a remote service (see
-{attr}`~django.conf.settings.COMPRESS_STORAGE`).
+{attr}`~django.conf.settings.ASSETS["STORAGE"]`).
 
 ## django-storages
 
@@ -28,17 +28,17 @@ Next, you need to specify the new CDN base URL and update the URLs to the
 files in your templates which you want to compress:
 
 ```
-COMPRESS_URL = "http://dj_assets-test.s3.amazonaws.com/"
+ASSETS["URL"] = "http://dj_assets-test.s3.amazonaws.com/"
 ```
 
 :::{note}
-For staticfiles just set `STATIC_URL = COMPRESS_URL`
+For staticfiles just set `STATIC_URL = ASSETS["URL"]`
 :::
 
 The storage backend to save the compressed files needs to be changed, too:
 
 ```
-COMPRESS_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+ASSETS["STORAGE"] = 'storages.backends.s3boto3.S3Boto3Storage'
 ```
 
 ## Using staticfiles
@@ -49,7 +49,7 @@ compress. Since staticfiles provides a management command to collect static
 files from various locations which uses a storage backend, this is where both
 apps can be integrated.
 
-1. Make sure the {attr}`~django.conf.settings.COMPRESS_ROOT` and [STATIC_ROOT]
+1. Make sure the {attr}`~django.conf.settings.ASSETS["ROOT"]` and [STATIC_ROOT]
    settings are equal since both apps need to look at the same directories
    when doing their job.
 
@@ -77,26 +77,26 @@ apps can be integrated.
            return name
    ```
 
-3. Set your {attr}`~django.conf.settings.COMPRESS_STORAGE`, [STATICFILES_STORAGE]
-   and {attr}`~django.conf.settings.COMPRESS_OFFLINE_MANIFEST_STORAGE` settings
+3. Set your {attr}`~django.conf.settings.ASSETS["STORAGE"]`, [STATICFILES_STORAGE]
+   and {attr}`~django.conf.settings.ASSETS["OFFLINE_MANIFEST_STORAGE"]` settings
    to the dotted path of your custom cached storage backend, e.g.
    `'mysite.storage.CachedS3Boto3Storage'`.
 
 4. To have Django correctly render the URLs to your static files, set the
    [STATIC_URL] setting to the same value as
-   {attr}`~django.conf.settings.COMPRESS_URL` (e.g.
+   {attr}`~django.conf.settings.ASSETS["URL"]` (e.g.
    `"http://dj_assets-test.s3.amazonaws.com/"`).
 
 In the end it might look like this:
 
 ```
 STATIC_ROOT = '/path/to/staticfiles'
-COMPRESS_ROOT = STATIC_ROOT
+ASSETS["ROOT"] = STATIC_ROOT
 STATICFILES_STORAGE = 'mysite.storage.CachedS3BotoStorage'
-COMPRESS_STORAGE = STATICFILES_STORAGE
-COMPRESS_OFFLINE_MANIFEST_STORAGE = STATICFILES_STORAGE
+ASSETS["STORAGE"] = STATICFILES_STORAGE
+ASSETS["OFFLINE_MANIFEST_STORAGE"] = STATICFILES_STORAGE
 STATIC_URL = 'https://dj_assets-test.s3.amazonaws.com/'
-COMPRESS_URL = STATIC_URL
+ASSETS["URL"] = STATIC_URL
 ```
 
 [amazon s3]: https://s3.amazonaws.com/

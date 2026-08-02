@@ -45,14 +45,6 @@ TEMPLATES = [
             os.path.join(TEST_DIR, "test_templates"),
         ],
     },
-    {
-        "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "NAME": "jinja2",
-        "APP_DIRS": True,
-        "DIRS": [
-            os.path.join(TEST_DIR, "test_templates"),
-        ],
-    },
 ]
 
 SECRET_KEY = "iufoj=mibkpdz*%bob952x(%49rqgv8gg45k36kjcg76&-y5=!"

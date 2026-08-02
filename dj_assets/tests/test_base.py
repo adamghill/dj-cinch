@@ -483,11 +483,6 @@ class CssMediaTestCase(SimpleTestCase):
         )
 
 
-@override_settings(ASSETS={"VERBOSE": True})
-class VerboseTestCase(CompressorTestCase):
-    pass
-
-
 class CacheBackendTestCase(CompressorTestCase):
     def test_correct_backend(self):
         from dj_assets.cache import cache

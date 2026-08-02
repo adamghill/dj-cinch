@@ -22,10 +22,11 @@ from dj_assets.exceptions import (
     FilterDoesNotExist,
     UncompressableFileError,
 )
-from dj_assets.filters import CachedCompilerFilter
+from dj_assets.filters import CachedCommandInputFilter
+from dj_assets.parser.html_parser import HtmlParser
 from dj_assets.signals import post_compress
 from dj_assets.storage import compressor_file_storage
-from dj_assets.utils import get_class, get_mod_func, staticfiles
+from dj_assets.utils import get_mod_func, staticfiles
 
 # Some constants for nicer handling.
 SOURCE_HUNK, SOURCE_FILE = "inline", "file"
@@ -243,7 +244,7 @@ class Compressor:
 
     @cached_property
     def parser(self) -> Any:
-        return get_class(settings.PARSER)(self.content)
+        return HtmlParser(self.content)
 
     @cached_property
     def mtimes(self) -> list[str]:
@@ -371,7 +372,7 @@ class Compressor:
         try:
             mod = import_module(mod_name)
         except (ImportError, TypeError):
-            filter = CachedCompilerFilter(
+            filter = CachedCommandInputFilter(
                 content=content,
                 filter_type=self.resource_kind,
                 filename=filename,

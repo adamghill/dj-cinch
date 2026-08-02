@@ -3,7 +3,7 @@ import html.parser
 from django.utils.encoding import smart_str
 
 from dj_assets.exceptions import ParserError
-from dj_assets.parser import ParserBase
+from dj_assets.parser.base import ParserBase
 
 
 # The HTMLParser constructor takes a 'convert_charrefs'
@@ -13,7 +13,7 @@ HTML_PARSER_ARGS = {
 }
 
 
-class DefaultHtmlParser(ParserBase, html.parser.HTMLParser):
+class HtmlParser(ParserBase, html.parser.HTMLParser):
     def __init__(self, content):
         html.parser.HTMLParser.__init__(self, **HTML_PARSER_ARGS)
         self.content = content

@@ -59,7 +59,7 @@ class FilterBase:
     ) -> None:
         self.type: str | None = filter_type or getattr(self, "type", None)
         self.content = content
-        self.verbose: int = verbose or settings.VERBOSE
+        self.verbose: int = verbose or 0
         self.logger: logging.Logger = logger
         self.filename: str | None = filename
         self.charset: str | None = charset
@@ -126,10 +126,10 @@ class CallbackOutputFilter(FilterBase):
         return ret
 
 
-class CompilerFilter(FilterBase):
+class CommandInputFilter(FilterBase):
     """
-    A filter subclass that is able to filter content via
-    external commands.
+    A filter subclass that runs an external command on each input hunk
+    before concatenation.
 
     By default commands are executed without a shell (``shell=False``).
     Set ``shell = True`` on a subclass if your command genuinely needs shell
@@ -138,9 +138,7 @@ class CompilerFilter(FilterBase):
 
     command: str | None = None
     options: tuple[tuple[str, Any], ...] | dict[str, Any] = ()
-    default_encoding: str = (
-        settings.FILE_CHARSET if settings.is_overridden("FILE_CHARSET") else "utf-8"
-    )
+    default_encoding: str = getattr(settings, "FILE_CHARSET", "utf-8")
     shell: bool = False
 
     def __init__(self, content: str, command: str | None = None, **kwargs: Any) -> None:
@@ -199,7 +197,7 @@ class CompilerFilter(FilterBase):
                 argv.append(token)
         return argv
 
-    def input(self, **kwargs: Any) -> str:
+    def _run_command(self, **kwargs: Any) -> str:
         encoding = self.default_encoding
         options = dict(self.options)
 
@@ -288,8 +286,25 @@ class CompilerFilter(FilterBase):
                 self.outfile.close()
         return smart_str(filtered)
 
+    def input(self, **kwargs: Any) -> str:
+        return self._run_command(**kwargs)
 
-class CachedCompilerFilter(CompilerFilter):
+
+class CommandOutputFilter(CommandInputFilter):
+    """
+    A filter subclass that runs an external command on the fully assembled
+    output. It shares the same command handling as ``CommandInputFilter``,
+    but is invoked at the output stage of the ``FiltersBackend`` pipeline.
+    """
+
+    def input(self, **kwargs: Any) -> str:
+        raise NotImplementedError
+
+    def output(self, **kwargs: Any) -> str:
+        return self._run_command(**kwargs)
+
+
+class CachedCommandInputFilter(CommandInputFilter):
     def __init__(self, mimetype: str, *args: Any, **kwargs: Any) -> None:
         self.mimetype: str = mimetype
         super().__init__(*args, **kwargs)

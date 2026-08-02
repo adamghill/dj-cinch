@@ -70,15 +70,6 @@ class Command(BaseCommand):
             "directory of itself.",
             dest="follow_links",
         )
-        parser.add_argument(
-            "--engine",
-            default=[],
-            action="append",
-            help="Specifies the templating engine. jinja2 and django are "
-            "supported. It may be a specified more than once for "
-            "multiple engines. If not specified, django engine is used.",
-            dest="engines",
-        )
 
     def get_loaders(self):
         template_source_loaders = []
@@ -107,25 +98,13 @@ class Command(BaseCommand):
                 loaders.append(loader)
         return loaders
 
-    def __get_parser(self, engine):
-        charset = (
-            settings.FILE_CHARSET if settings.is_overridden("FILE_CHARSET") else "utf-8"
-        )
-        if engine == "jinja2":
-            from dj_assets.offline.jinja2 import Jinja2Parser
+    def __get_parser(self):
+        charset = getattr(settings, "FILE_CHARSET", "utf-8")
+        from dj_assets.offline.django import DjangoParser
 
-            env = settings.JINJA2_GET_ENVIRONMENT()
-            parser = Jinja2Parser(charset=charset, env=env)
-        elif engine == "django":
-            from dj_assets.offline.django import DjangoParser
+        return DjangoParser(charset=charset)
 
-            parser = DjangoParser(charset=charset)
-        else:
-            raise OfflineGenerationError("Invalid templating engine specified.")
-
-        return parser
-
-    def compress(self, engine, extensions, verbosity, follow_links, log):
+    def compress(self, extensions, verbosity, follow_links, log):
         """
         Searches templates containing 'compress' nodes and compresses them
         "offline" -- outside of the request/response cycle.
@@ -142,53 +121,37 @@ class Command(BaseCommand):
                 "TEMPLATES dictionary."
             )
         templates = set()
-        if engine == "django":
-            paths = set()
-            for loader in self.get_loaders():
-                try:
-                    module = import_module(loader.__module__)
-                    get_template_sources = getattr(module, "get_template_sources", None)
-                    if get_template_sources is None:
-                        get_template_sources = loader.get_template_sources
-                    paths.update(
-                        smart_str(origin) for origin in get_template_sources("")
-                    )
-                except (ImportError, AttributeError, TypeError):
-                    # Yeah, this didn't work out so well, let's move on
-                    pass
+        paths = set()
+        for loader in self.get_loaders():
+            try:
+                module = import_module(loader.__module__)
+                get_template_sources = getattr(module, "get_template_sources", None)
+                if get_template_sources is None:
+                    get_template_sources = loader.get_template_sources
+                paths.update(smart_str(origin) for origin in get_template_sources(""))
+            except (ImportError, AttributeError, TypeError):
+                # Yeah, this didn't work out so well, let's move on
+                pass
 
-            if not paths:
-                raise OfflineGenerationError(
-                    "No template paths found. None of "
-                    "the configured template loaders "
-                    "provided template paths. See "
-                    "https://docs.djangoproject.com/en/2.1/topics/templates/ "
-                    "for more information on template "
-                    "loaders."
-                )
-            if verbosity >= 2:
-                log.write("Considering paths:\n\t" + "\n\t".join(paths) + "\n")
+        if not paths:
+            raise OfflineGenerationError(
+                "No template paths found. None of "
+                "the configured template loaders "
+                "provided template paths. See "
+                "https://docs.djangoproject.com/en/2.1/topics/templates/ "
+                "for more information on template "
+                "loaders."
+            )
+        if verbosity >= 2:
+            log.write("Considering paths:\n\t" + "\n\t".join(paths) + "\n")
 
-            for path in paths:
-                for root, dirs, files in os.walk(path, followlinks=follow_links):
-                    templates.update(
-                        os.path.relpath(os.path.join(root, name), path)
-                        for name in files
-                        if not name.startswith(".")
-                        and any(fnmatch(name, "*%s" % glob) for glob in extensions)
-                    )
-        elif engine == "jinja2":
-            env = settings.JINJA2_GET_ENVIRONMENT()
-            if env and hasattr(env, "list_templates"):
-                templates |= set(
-                    [
-                        env.loader.get_source(env, template)[1]
-                        for template in env.list_templates(
-                            filter_func=lambda _path: (
-                                os.path.splitext(_path)[-1] in extensions
-                            )
-                        )
-                    ]
+        for path in paths:
+            for root, dirs, files in os.walk(path, followlinks=follow_links):
+                templates.update(
+                    os.path.relpath(os.path.join(root, name), path)
+                    for name in files
+                    if not name.startswith(".")
+                    and any(fnmatch(name, "*%s" % glob) for glob in extensions)
                 )
 
         if not templates:
@@ -213,7 +176,7 @@ class Command(BaseCommand):
         elif not isinstance(contexts, (list, tuple)):
             contexts = [contexts]
 
-        parser = self.__get_parser(engine)
+        parser = self.__get_parser()
         fine_templates = []
 
         if verbosity >= 1:
@@ -396,17 +359,10 @@ class Command(BaseCommand):
         verbosity = options.get("verbosity", 1)
         follow_links = options.get("follow_links", False)
         extensions = self.handle_extensions(options.get("extensions") or ["html"])
-        engines = [e.strip() for e in options.get("engines", [])] or ["django"]
 
-        final_offline_manifest = {}
-        final_block_count = 0
-        final_results = []
-        for engine in engines:
-            offline_manifest, block_count, results = self.compress(
-                engine, extensions, verbosity, follow_links, log
-            )
-            final_results.extend(results)
-            final_block_count += block_count
-            final_offline_manifest.update(offline_manifest)
-        write_offline_manifest(final_offline_manifest)
-        return final_block_count, final_results
+        offline_manifest, block_count, results = self.compress(
+            extensions, verbosity, follow_links, log
+        )
+        final_results = list(results)
+        write_offline_manifest(offline_manifest)
+        return block_count, final_results

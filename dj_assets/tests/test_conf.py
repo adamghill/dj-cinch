@@ -1,22 +1,10 @@
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
-from dj_assets.conf import AssetsSettings, settings
+from dj_assets.conf import AssetsSettings
 
 
 class ConfTestCase(SimpleTestCase):
-    def test_filter_defaults(self):
-        # This uses the settings from dj_assets/test_settings.py
-        # which contains no values for filters and therefore uses the defaults.
-        self.assertEqual(settings.FILTERS, {})
-
-    @override_settings(ASSETS={"FILTERS": dict(css=["ham"], js=["spam"])})
-    def test_filters_by_main_setting(self):
-        # Create a fresh settings instance to pick up the override
-        conf = AssetsSettings()
-        self.assertEqual(conf.FILTERS["css"], ["ham"])
-        self.assertEqual(conf.FILTERS["js"], ["spam"])
-
     def test_sri_hashes_defaults(self):
         conf = AssetsSettings()
         self.assertEqual(conf.SRI_HASHES, ())

@@ -2,7 +2,8 @@
 from dj_assets.filters.base import (
     FilterBase,
     CallbackOutputFilter,
-    CompilerFilter,
-    CachedCompilerFilter,
+    CommandInputFilter,
+    CommandOutputFilter,
+    CachedCommandInputFilter,
     FilterError,
 )

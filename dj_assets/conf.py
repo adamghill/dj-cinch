@@ -2,25 +2,6 @@ import os
 
 from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
-from django.template.utils import InvalidTemplateEngineError
-
-
-def _default_jinja2_get_environment():
-    """Returns the Jinja2 environment to use in offline compression."""
-    alias = "jinja2"
-    try:
-        from django.template import engines
-
-        return engines[alias].env
-    except InvalidTemplateEngineError:
-        raise InvalidTemplateEngineError(
-            "Could not find config for '{}' "
-            "in settings.TEMPLATES. "
-            "ASSETS['JINJA2_GET_ENVIRONMENT'] may "
-            "need to be defined in settings".format(alias)
-        )
-    except ImportError:
-        return None
 
 
 class AssetsSettings:
@@ -35,37 +16,23 @@ class AssetsSettings:
     _defaults = {
         # Main switch
         "ENABLED": lambda: not django_settings.DEBUG,
-        # Allows changing verbosity from the settings.
-        "VERBOSE": False,
         # GET variable that disables compressor e.g. "nocompress"
         "DEBUG_TOGGLE": None,
-        # Enable CSS/JS minification via the optional minify extra.
-        "MINIFY": False,
-        # the backend to use when parsing the JavaScript or Stylesheet files
-        "PARSER": "dj_assets.parser.AutoSelectParser",
         "OUTPUT_DIR": "CACHE",
         "STORAGE_ALIAS": "dj_assets",
         "STORAGE": "dj_assets.storage.CompressorFileStorage",
-        "COMPRESSORS": {
-            "css": "dj_assets.css.CssCompressor",
-            "js": "dj_assets.js.JsCompressor",
-        },
         "URL": None,
         "ROOT": None,
-        "FILTERS": {},
         "BACKENDS": {
             "css": {
                 "BACKEND": "dj_assets.backends.filters.FiltersBackend",
                 "FILTERS": [
                     "dj_assets.filters.css_default.CssAbsoluteFilter",
-                    "dj_assets.filters.minify.CssFilter",
                 ],
             },
             "js": {
                 "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-                "FILTERS": [
-                    "dj_assets.filters.minify.JsFilter",
-                ],
+                "FILTERS": [],
             },
         },
         "CSS_HASHING_METHOD": "mtime",
@@ -87,8 +54,6 @@ class AssetsSettings:
         "MTIME_DELAY": 10,  # seconds
         # enables the offline cache -- also filled by the compress command
         "OFFLINE": False,
-        # invalidates the offline cache after one year
-        "OFFLINE_TIMEOUT": 60 * 60 * 24 * 365,  # 1 year
         # The context to be used when compressing the files "offline"
         "OFFLINE_CONTEXT": {},
         # The name of the manifest file (e.g. filename.ext)
@@ -98,8 +63,6 @@ class AssetsSettings:
         # Placeholder used instead of ASSETS["URL"] during offline compression.
         # Affects manifest file contents only.
         "URL_PLACEHOLDER": "/__compressor_url_placeholder__/",
-        # Returns the Jinja2 environment to use in offline compression.
-        "JINJA2_GET_ENVIRONMENT": _default_jinja2_get_environment,
     }
 
     def __getattr__(self, name):

@@ -6,7 +6,7 @@ from django.test.utils import override_settings
 
 from dj_assets.backends.base import BaseCompressorBackend
 from dj_assets.css import CssCompressor
-from dj_assets.filters import CallbackOutputFilter, CompilerFilter, FilterBase
+from dj_assets.filters import CallbackOutputFilter, CommandInputFilter, FilterBase
 
 
 def add_banner_css(content):
@@ -26,7 +26,7 @@ class BannerCssFilter(CallbackOutputFilter):
     callback = "dj_assets.tests.test_third_party_compat.add_banner_css"
 
 
-class CatFilter(CompilerFilter):
+class CatFilter(CommandInputFilter):
     """A third-party-style compiler filter (uses ``cat`` for the test)."""
 
     command = "cat"

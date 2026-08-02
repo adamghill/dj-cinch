@@ -7,22 +7,23 @@
 ```
 
 dj-assets has a number of settings that control its behavior.
-They've been given sensible defaults.
+They are configured as keys in the ``ASSETS`` dictionary inside your
+``django.conf.settings``, and they've been given sensible defaults.
 
 ## Base settings
 
 ```{eval-rst}
-.. attribute:: COMPRESS_ENABLED
+.. attribute:: ASSETS["ENABLED"]
 
     :default: the opposite of ``DEBUG``
 
     Boolean that decides if compression will happen. To test compression
-    when ``DEBUG`` is ``True`` ``COMPRESS_ENABLED`` must also be set to
+    when ``DEBUG`` is ``True`` ``ASSETS["ENABLED"]`` must also be set to
     ``True``.
 
-    When ``COMPRESS_ENABLED`` is ``False`` the input will be rendered without
+    When ``ASSETS["ENABLED"]`` is ``False`` the input will be rendered without
     any compression except for code with a mimetype matching one listed in the
-    :attr:`~django.conf.settings.COMPRESS_PRECOMPILERS` setting. These
+    :attr:`~django.conf.settings.ASSETS["PRECOMPILERS"]` setting. These
     matching files are still passed to the precompiler before rendering.
 
     An example for some javascript and coffeescript.
@@ -36,7 +37,7 @@ They've been given sensible defaults.
         <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee" />
         {% endcompress %}
 
-    With ``COMPRESS_ENABLED`` set to ``False`` this would give you something
+    With ``ASSETS["ENABLED"]`` set to ``False`` this would give you something
     like this::
 
         <script type="text/javascript" src="/static/js/site-base.js"></script>
@@ -44,7 +45,7 @@ They've been given sensible defaults.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_URL
+.. attribute:: ASSETS["URL"]
 
     :Default: ``STATIC_URL``
 
@@ -53,27 +54,27 @@ They've been given sensible defaults.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_ROOT
+.. attribute:: ASSETS["ROOT"]
 
     :Default: ``STATIC_ROOT``
 
     Controls the absolute file path that linked static will be read from and
     compressed static will be written to when using the default
-    :attr:`~django.conf.settings.COMPRESS_STORAGE`
+    :attr:`~django.conf.settings.ASSETS["STORAGE"]`
     ``dj_assets.storage.CompressorFileStorage``.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OUTPUT_DIR
+.. attribute:: ASSETS["OUTPUT_DIR"]
 
     :Default: ``'CACHE'``
 
-    Controls the directory inside :attr:`~django.conf.settings.COMPRESS_ROOT`
+    Controls the directory inside :attr:`~django.conf.settings.ASSETS["ROOT"]`
     that compressed files will be written to.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_SRI_HASHES
+.. attribute:: ASSETS["SRI_HASHES"]
 
     :Default: ``()``
 
@@ -84,15 +85,15 @@ They've been given sensible defaults.
 
     Example::
 
-        COMPRESS_SRI_HASHES = ("sha384",)
+        ASSETS["SRI_HASHES"] = ("sha384",)
 
     Example with multiple hashes::
 
-        COMPRESS_SRI_HASHES = ("sha256", "sha384", "sha512")
+        ASSETS["SRI_HASHES"] = ("sha256", "sha384", "sha512")
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_SRI_CROSSORIGIN
+.. attribute:: ASSETS["SRI_CROSSORIGIN"]
 
     :Default: ``None``
 
@@ -104,24 +105,9 @@ They've been given sensible defaults.
 ## Backend settings
 
 ```{eval-rst}
-.. attribute:: COMPRESS_MINIFY
+.. attribute:: ASSETS["BACKENDS"]
 
-    :Default: ``False``
-
-    Boolean that enables CSS and JavaScript minification. When ``True``,
-    dj-assets will run the built-in ``CssFilter`` and ``JsFilter``.
-    These filters require the optional ``minify`` extra to be installed:
-
-        pip install dj-assets[minify]
-
-    When ``False`` (the default), the minify filters are no-ops and no
-    minifier dependency is required.
-```
-
-```{eval-rst}
-.. attribute:: COMPRESS_BACKENDS
-
-    :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter', 'dj_assets.filters.minify.CssFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.minify.JsFilter']}}``
+    :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': []}}``
 
     A mapping of resource kinds to backend configuration dictionaries. Each
     dictionary must contain a ``BACKEND`` key with the dotted path to a class
@@ -150,31 +136,7 @@ They've been given sensible defaults.
     see {ref}`reactjs-support`.
 ```
 
-```{eval-rst}
-.. attribute:: COMPRESS_FILTERS
 
-    .. deprecated::
-        ``COMPRESS_FILTERS`` is no longer used. Configure filters inside
-        :attr:`~django.conf.settings.COMPRESS_BACKENDS` instead.
-
-    Example migrating the old setting::
-
-        COMPRESS_BACKENDS = {
-            "css": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-                "FILTERS": [
-                    "dj_assets.filters.css_default.CssAbsoluteFilter",
-                    "myapp.filters.MyCssFilter",
-                ],
-            },
-            "js": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-                "FILTERS": [
-                    "myapp.filters.MyJsFilter",
-                ],
-            },
-        }
-```
 
 ### Built-in filters
 
@@ -184,18 +146,20 @@ a `FiltersBackend` configuration:
 - `dj_assets.filters.css_default.CssAbsoluteFilter` -- normalizes URLs in
   CSS `url()` statements and appends a cache-busting hash.
 - `dj_assets.filters.css_default.CssRelativeFilter` -- same as above, but
-  uses relative paths instead of `COMPRESS_URL`.
-- `dj_assets.filters.minify.CssFilter` -- minifies CSS output when
-  `COMPRESS_MINIFY` is `True` (requires the `minify` extra).
-- `dj_assets.filters.minify.JsFilter` -- minifies JavaScript output when
-  `COMPRESS_MINIFY` is `True` (requires the `minify` extra).
+  uses relative paths instead of `ASSETS["URL"]`.
+- `dj_assets.filters.minify.CssFilter` -- minifies CSS output (requires the
+  `minify` extra).
+- `dj_assets.filters.minify.JsFilter` -- minifies JavaScript output (requires the
+  `minify` extra).
 
-Custom filters can be written by subclassing `dj_assets.filters.FilterBase`
-or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
-`output` methods.
+Custom filters can be written by subclassing `dj_assets.filters.FilterBase`,
+`dj_assets.filters.CommandInputFilter` (for precompilers), or
+`dj_assets.filters.CommandOutputFilter` (for final-output command tools) and
+implementing `input` and/or `output` methods. `CommandInputFilter` was
+formerly named `CompilerFilter`.
 
 ```{eval-rst}
-.. attribute:: COMPRESS_PRECOMPILERS
+.. attribute:: ASSETS["PRECOMPILERS"]
 
     :Default: ``()``
 
@@ -219,7 +183,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 
     Example::
 
-        COMPRESS_PRECOMPILERS = (
+        ASSETS["PRECOMPILERS"] = (
             ('text/coffeescript', 'coffee --compile --stdio'),
             ('text/less', 'lessc {infile} {outfile}'),
             ('text/x-sass', 'sass {infile} {outfile}'),
@@ -282,7 +246,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_STORAGE
+.. attribute:: ASSETS["STORAGE"]
 
     :Default: ``'dj_assets.storage.CompressorFileStorage'``
 
@@ -305,7 +269,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_STORAGE_ALIAS
+.. attribute:: ASSETS["STORAGE_ALIAS"]
 
     :Default: ``'dj_assets'``
 
@@ -314,31 +278,13 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 
     If directly set by the user in ``STORAGES``, Compressor will use this
     storage, otherwise it otherwise will set a default storage, given by
-    ``COMPRESS_STORAGE``.
-```
-
-```{eval-rst}
-.. attribute:: COMPRESS_PARSER
-
-    :Default: ``'dj_assets.parser.HtmlParser'``
-
-    The backend to use when parsing the JavaScript or Stylesheet files.
-    The default ``HtmlParser`` uses Python's built-in ``html.parser`` and is
-    recommended for most use cases.
-
-    ``HtmlParser`` is fast enough for most use cases.
-    The backend included in dj-assets:
-
-    - ``dj_assets.parser.HtmlParser``
-
-    See :ref:`dependencies` for more info about the packages you need
-    for each parser.
+    ``ASSETS["STORAGE"]``.
 ```
 
 ## Caching settings
 
 ```{eval-rst}
-.. attribute:: COMPRESS_CACHE_BACKEND
+.. attribute:: ASSETS["CACHE_BACKEND"]
 
     :Default: ``"default"``
 
@@ -347,7 +293,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_REBUILD_TIMEOUT
+.. attribute:: ASSETS["REBUILD_TIMEOUT"]
 
     :Default: ``2592000`` (30 days in seconds)
 
@@ -356,32 +302,32 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_MINT_DELAY
+.. attribute:: ASSETS["MINT_DELAY"]
 
     :Default: ``30`` (seconds)
 
     The upper bound on how long any compression should take to run. Prevents
     dog piling, should be a lot smaller than
-    :attr:`~django.conf.settings.COMPRESS_REBUILD_TIMEOUT`.
+    :attr:`~django.conf.settings.ASSETS["REBUILD_TIMEOUT"]`.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_MTIME_DELAY
+.. attribute:: ASSETS["MTIME_DELAY"]
 
     :Default: ``10``
 
     The amount of time (in seconds) to cache the modification timestamp of a
     file. Should be smaller than
-    :attr:`~django.conf.settings.COMPRESS_REBUILD_TIMEOUT` and
-    :attr:`~django.conf.settings.COMPRESS_MINT_DELAY`.
+    :attr:`~django.conf.settings.ASSETS["REBUILD_TIMEOUT"]` and
+    :attr:`~django.conf.settings.ASSETS["MINT_DELAY"]`.
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_CACHEABLE_PRECOMPILERS
+.. attribute:: ASSETS["CACHEABLE_PRECOMPILERS"]
 
     :Default: ``()``
 
-    An iterable of precompiler mimetypes as defined in :attr:`~django.conf.settings.COMPRESS_PRECOMPILERS`
+    An iterable of precompiler mimetypes as defined in :attr:`~django.conf.settings.ASSETS["PRECOMPILERS"]`
     for which the compiler output can be cached based solely on the contents
     of the input file. This lets dj-assets avoid recompiling unchanged
     files. Caching is appropriate for compilers such as CoffeeScript where files
@@ -392,7 +338,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_DEBUG_TOGGLE
+.. attribute:: ASSETS["DEBUG_TOGGLE"]
 
     :Default: None
 
@@ -406,7 +352,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
         An easy convention is to only set it depending on the ``DEBUG`` setting::
 
             if DEBUG:
-                COMPRESS_DEBUG_TOGGLE = 'whatever'
+                ASSETS["DEBUG_TOGGLE"] = 'whatever'
 
     .. note::
 
@@ -416,7 +362,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_CACHE_KEY_FUNCTION
+.. attribute:: ASSETS["CACHE_KEY_FUNCTION"]
 
     :Default: ``'dj_assets.cache.simple_cachekey'``
 
@@ -428,7 +374,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ## Offline settings
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE
+.. attribute:: ASSETS["OFFLINE"]
 
     :Default: ``False``
 
@@ -436,18 +382,10 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
     request/response loop. See :ref:`offline_compression` for details.
 ```
 
-```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE_TIMEOUT
 
-    :Default: ``31536000`` (1 year in seconds)
-
-    The period of time with which the ``compress`` management command stores
-    the pre-compressed the contents of ``{% compress %}`` template tags in
-    the cache.
-```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE_CONTEXT
+.. attribute:: ASSETS["OFFLINE_CONTEXT"]
 
     :Default: ``{'STATIC_URL': settings.STATIC_URL}``
 
@@ -470,7 +408,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
         An example of multiple offline contexts by providing a list or tuple::
 
             # project/settings.py:
-            COMPRESS_OFFLINE_CONTEXT = [
+            ASSETS["OFFLINE_CONTEXT"] = [
                 {'THEME': 'plain', 'STATIC_URL': STATIC_URL},
                 {'THEME': 'fancy', 'STATIC_URL': STATIC_URL},
                 # ...
@@ -479,7 +417,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
         An example of multiple offline contexts generated dynamically::
 
             # project/settings.py:
-            COMPRESS_OFFLINE_CONTEXT = 'project.module.offline_context'
+            ASSETS["OFFLINE_CONTEXT"] = 'project.module.offline_context'
 
             # project/module.py:
             from django.conf import settings
@@ -490,7 +428,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE_MANIFEST
+.. attribute:: ASSETS["OFFLINE_MANIFEST"]
 
     :Default: ``manifest.json``
 
@@ -499,7 +437,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE_MANIFEST_STORAGE
+.. attribute:: ASSETS["OFFLINE_MANIFEST_STORAGE"]
 
     :Default: ``dj_assets.storage.OfflineManifestFileStorage``
 
@@ -507,13 +445,13 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
     offline manifest.
 
     By default, the file configured with
-    :attr:`~django.conf.settings.COMPRESS_OFFLINE_MANIFEST` will be stored
-    into :attr:`~django.conf.settings.COMPRESS_OUTPUT_DIR`.
+    :attr:`~django.conf.settings.ASSETS["OFFLINE_MANIFEST"]` will be stored
+    into :attr:`~django.conf.settings.ASSETS["OUTPUT_DIR"]`.
 
     An example to output the manifest into the project's root directory::
 
         # project/settings.py:
-        COMPRESS_OFFLINE_MANIFEST_STORAGE = 'project.module.PrivateOfflineManifestFileStorage'
+        ASSETS["OFFLINE_MANIFEST_STORAGE"] = 'project.module.PrivateOfflineManifestFileStorage'
 
         # project/module.py:
         from dj_assets.storage import OfflineManifestFileStorage
@@ -524,7 +462,7 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 ```
 
 ```{eval-rst}
-.. attribute:: COMPRESS_OFFLINE_MANIFEST_STORAGE_ALIAS
+.. attribute:: ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]
 
     :Default: ``'dj_assets-offline'``
 
@@ -533,5 +471,5 @@ or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
 
     If directly set by the user in ``STORAGES``, Compressor will use this
     storage, otherwise it otherwise will set a default storage, given by
-    ``COMPRESS_OFFLINE_MANIFEST_STORAGE``.
+    ``ASSETS["OFFLINE_MANIFEST_STORAGE"]``.
 ```

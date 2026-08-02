@@ -80,7 +80,7 @@ class EsbuildBackend(BaseCompressorBackend):
 
 ```python
 # settings.py
-COMPRESS_BACKENDS = {
+ASSETS["BACKENDS"] = {
     "css": {
         "BACKEND": "dj_assets.backends.filters.FiltersBackend",
         "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],
@@ -111,9 +111,9 @@ returns the bundled, minified JavaScript.
 
 ## Comparison with filters
 
-You might be tempted to solve this with a `CompilerFilter` or a custom filter
-subclass. That works for single-file transforms such as converting one `.jsx`
-file to plain JavaScript, but it does not work for bundling because:
+You might be tempted to solve this with a `CommandInputFilter` or a custom
+filter subclass. That works for single-file transforms such as converting one
+`.jsx` file to plain JavaScript, but it does not work for bundling because:
 
 - Filters see the concatenated output of all source files, not their individual
   paths and imports.
