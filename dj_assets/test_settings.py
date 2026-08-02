@@ -63,11 +63,5 @@ MIDDLEWARE_CLASSES = []
 
 USE_TZ = True
 
-COMPRESS_BACKENDS = {
-    "css": {
-        "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",
-    },
-    "js": {
-        "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",
-    },
-}
+# dj-assets settings are grouped under a single ASSETS dict.
+ASSETS = {}

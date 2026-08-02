@@ -35,7 +35,7 @@ class CssCompressor(Compressor):
                     self.media_nodes and self.media_nodes[-1][0] == media
                 )
                 # and we are not just precompiling, otherwise create a new node.
-                if append_to_previous and settings.COMPRESS_ENABLED:
+                if append_to_previous and settings.ENABLED:
                     self.media_nodes[-1][1].split_content.append(data)
                 else:
                     node = self.copy(content=self.parser.elem_str(elem))
@@ -44,11 +44,7 @@ class CssCompressor(Compressor):
         return self.split_content
 
     def output(self, *args: Any, **kwargs: Any) -> str:
-        if (
-            settings.COMPRESS_ENABLED
-            or settings.COMPRESS_PRECOMPILERS
-            or kwargs.get("forced", False)
-        ):
+        if settings.ENABLED or settings.PRECOMPILERS or kwargs.get("forced", False):
             # Populate self.split_content
             self.split_contents()
             if hasattr(self, "media_nodes"):

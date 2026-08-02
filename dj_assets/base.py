@@ -55,7 +55,7 @@ class Compressor:
         self.resource_kind = resource_kind
 
         # Load Backend
-        backend_conf = settings.COMPRESS_BACKENDS.get(resource_kind)
+        backend_conf = settings.BACKENDS.get(resource_kind)
         if not backend_conf:
             raise ImproperlyConfigured(
                 f"No COMPRESS_BACKENDS defined for '{resource_kind}'"
@@ -76,12 +76,12 @@ class Compressor:
         else:
             self.output_prefix = output_prefix
         self.content = content or ""  # rendered contents of {% compress %} tag
-        self.output_dir = settings.COMPRESS_OUTPUT_DIR.strip("/")
+        self.output_dir = settings.OUTPUT_DIR.strip("/")
         self.charset = settings.DEFAULT_CHARSET
         self.split_content: list[tuple[str, Any, Any, Any]] = []
         self.context = context or {}
         self.extra_context: dict[str, Any] = {}
-        self.precompiler_mimetypes = dict(settings.COMPRESS_PRECOMPILERS)
+        self.precompiler_mimetypes = dict(settings.PRECOMPILERS)
         self.finders = staticfiles.finders
         self._storage = None
         self.log = log
@@ -130,7 +130,7 @@ class Compressor:
         try:
             base_url = self.storage.base_url
         except AttributeError:
-            base_url = settings.COMPRESS_URL
+            base_url = settings.URL
 
         # Cast ``base_url`` to a string to allow it to be
         # a string-alike object to e.g. add ``SCRIPT_NAME``
@@ -215,7 +215,7 @@ class Compressor:
             "'%s' could not be found in the COMPRESS_ROOT '%s'%s"
             % (
                 basename,
-                settings.COMPRESS_ROOT,
+                settings.ROOT,
                 self.finders and " or with staticfiles." or ".",
             )
         )
@@ -243,7 +243,7 @@ class Compressor:
 
     @cached_property
     def parser(self) -> Any:
-        return get_class(settings.COMPRESS_PARSER)(self.content)
+        return get_class(settings.PARSER)(self.content)
 
     @cached_property
     def mtimes(self) -> list[str]:
@@ -259,8 +259,8 @@ class Compressor:
             "".join(
                 [self.content]
                 + self.mtimes
-                + list(settings.COMPRESS_SRI_HASHES)
-                + [settings.COMPRESS_SRI_CROSSORIGIN or ""]
+                + list(settings.SRI_HASHES)
+                + [settings.SRI_CROSSORIGIN or ""]
             ).encode(self.charset),
             12,
         )
@@ -272,7 +272,7 @@ class Compressor:
         to decide what to do with it. Should yield a
         bunch of precompiled and/or rendered hunks.
         """
-        enabled = settings.COMPRESS_ENABLED or forced
+        enabled = settings.ENABLED or forced
 
         for kind, value, basename, elem in self.split_contents():
             precompiled = False
@@ -406,7 +406,7 @@ class Compressor:
         if not output:
             return ""
 
-        if settings.COMPRESS_ENABLED or forced:
+        if settings.ENABLED or forced:
             filtered_output = self.filter_output(output)
             return self.handle_output(mode, filtered_output, forced, basename)
 
@@ -447,7 +447,7 @@ class Compressor:
         integrity = self.get_integrity(content)
         if integrity:
             context["integrity"] = integrity
-            crossorigin = settings.COMPRESS_SRI_CROSSORIGIN
+            crossorigin = settings.SRI_CROSSORIGIN
             if crossorigin:
                 context["crossorigin"] = crossorigin
         return self.render_output(mode, context)
@@ -510,7 +510,7 @@ class Compressor:
         """
         Returns the Subresource Integrity (SRI) string for the given content.
         """
-        hashes = settings.COMPRESS_SRI_HASHES
+        hashes = settings.SRI_HASHES
         if not hashes:
             return ""
         content_bytes = content.encode(self.charset)

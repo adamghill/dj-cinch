@@ -130,15 +130,18 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
         }
 
         with self.settings(
-            COMPRESS_ENABLED=enabled,
-            COMPRESS_PRECOMPILERS=precompiler,
-            COMPRESS_BACKENDS=backends,
+            ASSETS={
+                "ENABLED": enabled,
+                "PRECOMPILERS": precompiler,
+                "BACKENDS": backends,
+                "CSS_HASHING_METHOD": settings.CSS_HASHING_METHOD,
+            }
         ):
             css_node = CssCompressor("css", self.html_orig)
             output = list(css_node.hunks())[0]
             self.assertEqual(output, expected_output)
 
-    @override_settings(COMPRESS_CSS_HASHING_METHOD="content")
+    @override_settings(ASSETS={"CSS_HASHING_METHOD": "content"})
     def test_precompiler_enables_absolute(self):
         """
         Tests whether specifying a precompiler also runs the CssAbsoluteFilter even if
@@ -197,9 +200,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
 
 
 @override_settings(
-    COMPRESS_ENABLED=True,
-    COMPRESS_PRECOMPILERS=(),
-    COMPRESS_DEBUG_TOGGLE="nocompress",
+    ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
 )
 class CompressorTestCase(SimpleTestCase):
     def setUp(self):
@@ -240,7 +241,7 @@ class CompressorTestCase(SimpleTestCase):
         out = [
             (
                 SOURCE_FILE,
-                os.path.join(settings.COMPRESS_ROOT, "css", "one.css"),
+                os.path.join(settings.ROOT, "css", "one.css"),
                 "css/one.css",
                 '<link rel="stylesheet" href="/static/css/one.css" type="text/css">',
             ),
@@ -252,7 +253,7 @@ class CompressorTestCase(SimpleTestCase):
             ),
             (
                 SOURCE_FILE,
-                os.path.join(settings.COMPRESS_ROOT, "css", "two.css"),
+                os.path.join(settings.ROOT, "css", "two.css"),
                 "css/two.css",
                 '<link rel="stylesheet" href="/static/css/two.css" type="text/css">',
             ),
@@ -274,7 +275,7 @@ class CompressorTestCase(SimpleTestCase):
         hunks = "\n".join([h for h in self.css_node.hunks()])
         self.assertEqual(out, hunks)
 
-    @override_settings(COMPRESS_SRI_HASHES=("sha256", "sha384"))
+    @override_settings(ASSETS={"SRI_HASHES": ("sha256", "sha384")})
     def test_integrity_hashes(self):
         content = "body { background:#990; }\np { border:5px solid green;}\nbody { color:#fff; }"
         expected_sha256 = base64.b64encode(
@@ -303,7 +304,7 @@ class CompressorTestCase(SimpleTestCase):
                 % date,
             )
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(ASSETS={"ENABLED": False})
     def test_css_return_if_off(self):
         self.assertEqualCollapsed(self.css, self.css_node.output())
 
@@ -327,7 +328,7 @@ class CompressorTestCase(SimpleTestCase):
         out = [
             (
                 SOURCE_FILE,
-                os.path.join(settings.COMPRESS_ROOT, "js", "one.js"),
+                os.path.join(settings.ROOT, "js", "one.js"),
                 "js/one.js",
                 '<script src="/static/js/one.js" type="text/javascript"></script>',
             ),
@@ -367,7 +368,7 @@ class CompressorTestCase(SimpleTestCase):
         output = css_tag("/static/CACHE/css/58a8c0714e59.css")
         self.assertEqual(output, self.css_node.output().strip())
 
-    @override_settings(COMPRESS_PRECOMPILERS=(), COMPRESS_ENABLED=False)
+    @override_settings(ASSETS={"PRECOMPILERS": (), "ENABLED": False})
     def test_js_return_if_off(self):
         self.assertEqualCollapsed(self.js, self.js_node.output())
 
@@ -375,26 +376,28 @@ class CompressorTestCase(SimpleTestCase):
         output = '<script src="/static/CACHE/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, self.js_node.output())
 
-    @override_settings(COMPRESS_OUTPUT_DIR="custom")
+    @override_settings(ASSETS={"OUTPUT_DIR": "custom"})
     def test_custom_output_dir1(self):
         output = '<script src="/static/custom/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(COMPRESS_OUTPUT_DIR="")
+    @override_settings(ASSETS={"OUTPUT_DIR": ""})
     def test_custom_output_dir2(self):
         output = '<script src="/static/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(COMPRESS_OUTPUT_DIR="/custom/nested/")
+    @override_settings(ASSETS={"OUTPUT_DIR": "/custom/nested/"})
     def test_custom_output_dir3(self):
         output = '<script src="/static/custom/nested/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
     @override_settings(
-        COMPRESS_PRECOMPILERS=(
-            ("text/foobar", "dj_assets.tests.test_base.TestPrecompiler"),
-        ),
-        COMPRESS_ENABLED=True,
+        ASSETS={
+            "PRECOMPILERS": (
+                ("text/foobar", "dj_assets.tests.test_base.TestPrecompiler"),
+            ),
+            "ENABLED": True,
+        }
     )
     def test_precompiler_class_used(self):
         css = '<style type="text/foobar">p { border:10px solid red;}</style>'
@@ -403,10 +406,12 @@ class CompressorTestCase(SimpleTestCase):
         self.assertEqual(output.style.contents[0], "OUTPUT")
 
     @override_settings(
-        COMPRESS_PRECOMPILERS=(
-            ("text/foobar", "dj_assets.tests.test_base.NonexistentFilter"),
-        ),
-        COMPRESS_ENABLED=True,
+        ASSETS={
+            "PRECOMPILERS": (
+                ("text/foobar", "dj_assets.tests.test_base.NonexistentFilter"),
+            ),
+            "ENABLED": True,
+        }
     )
     def test_nonexistent_precompiler_class_error(self):
         css = '<style type="text/foobar">p { border:10px solid red;}</style>'
@@ -414,8 +419,10 @@ class CompressorTestCase(SimpleTestCase):
         self.assertRaises(FilterDoesNotExist, css_node.output, "inline")
 
     @override_settings(
-        COMPRESS_PRECOMPILERS=(("text/foobar", "./foo -I ./bar/baz"),),
-        COMPRESS_ENABLED=True,
+        ASSETS={
+            "PRECOMPILERS": (("text/foobar", "./foo -I ./bar/baz"),),
+            "ENABLED": True,
+        }
     )
     def test_command_with_dot_precompiler(self):
         css = '<style type="text/foobar">p { border:10px solid red;}</style>'
@@ -449,14 +456,16 @@ class CssMediaTestCase(SimpleTestCase):
         self.assertEqual(media, [link.get("media", None) for link in links])
 
     @override_settings(
-        COMPRESS_PRECOMPILERS=(
-            (
-                "text/foobar",
-                "%s %s {infile} {outfile}"
-                % (sys.executable, os.path.join(test_dir, "precompiler.py")),
+        ASSETS={
+            "PRECOMPILERS": (
+                (
+                    "text/foobar",
+                    "%s %s {infile} {outfile}"
+                    % (sys.executable, os.path.join(test_dir, "precompiler.py")),
+                ),
             ),
-        ),
-        COMPRESS_ENABLED=False,
+            "ENABLED": False,
+        }
     )
     def test_passthough_when_compress_disabled(self):
         css = """\
@@ -474,7 +483,7 @@ class CssMediaTestCase(SimpleTestCase):
         )
 
 
-@override_settings(COMPRESS_VERBOSE=True)
+@override_settings(ASSETS={"VERBOSE": True})
 class VerboseTestCase(CompressorTestCase):
     pass
 
@@ -533,11 +542,11 @@ class CacheTestCase(SimpleTestCase):
     def test_get_cachekey_basic(self):
         self.assertEqual(get_cachekey("foo"), "django_compressor.foo")
 
-    @override_settings(COMPRESS_CACHE_KEY_FUNCTION=".leading.dot")
+    @override_settings(ASSETS={"CACHE_KEY_FUNCTION": ".leading.dot"})
     def test_get_cachekey_leading_dot(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
-    @override_settings(COMPRESS_CACHE_KEY_FUNCTION="invalid.module")
+    @override_settings(ASSETS={"CACHE_KEY_FUNCTION": "invalid.module"})
     def test_get_cachekey_invalid_mod(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
@@ -559,13 +568,15 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
         copytree(settings.STATIC_ROOT, new_static_root)
 
         self.override_settings = self.settings(
-            COMPRESS_ENABLED=True,
-            COMPRESS_PRECOMPILERS=(),
-            COMPRESS_DEBUG_TOGGLE="nocompress",
             DEBUG=True,
             STATIC_ROOT=new_static_root,
-            COMPRESS_ROOT=new_static_root,
-            STATICFILES_DIRS=[settings.COMPRESS_ROOT],
+            STATICFILES_DIRS=[settings.ROOT],
+            ASSETS={
+                "ENABLED": True,
+                "PRECOMPILERS": (),
+                "DEBUG_TOGGLE": "nocompress",
+                "ROOT": new_static_root,
+            },
         )
         self.override_settings.__enter__()
 
@@ -590,7 +601,7 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
 
         compare()
 
-        filename = os.path.join(settings.COMPRESS_ROOT, "css", "one.css")
+        filename = os.path.join(settings.ROOT, "css", "one.css")
         test_css_content = "p { font-family: 'test' }"
         with open(filename, "a") as css:
             css.write("\n")
@@ -598,7 +609,7 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
         compare()
 
         result_filename = os.path.join(
-            settings.COMPRESS_ROOT, "CACHE", "css", "%s.css" % self.expected_css_hash
+            settings.ROOT, "CACHE", "css", "%s.css" % self.expected_css_hash
         )
         with open(result_filename, "r") as f:
             result = f.read()

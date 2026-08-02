@@ -26,8 +26,8 @@ class CssAbsoluteFilter(FilterBase):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.root = settings.COMPRESS_ROOT
-        self.url = settings.COMPRESS_URL.rstrip("/")
+        self.root = settings.ROOT
+        self.url = settings.URL.rstrip("/")
         self.url_path = self.url
         self.has_scheme = False
 
@@ -70,20 +70,20 @@ class CssAbsoluteFilter(FilterBase):
         filename = self.guess_filename(url)
         if not filename:
             return url
-        if settings.COMPRESS_CSS_HASHING_METHOD is None:
+        if settings.CSS_HASHING_METHOD is None:
             return url
         if not url.startswith(SCHEMES):
             return url
 
         suffix = None
-        if settings.COMPRESS_CSS_HASHING_METHOD == "mtime":
+        if settings.CSS_HASHING_METHOD == "mtime":
             suffix = get_hashed_mtime(filename)
-        elif settings.COMPRESS_CSS_HASHING_METHOD in ("hash", "content"):
+        elif settings.CSS_HASHING_METHOD in ("hash", "content"):
             suffix = get_hashed_content(filename)
         else:
             raise FilterError(
                 "COMPRESS_CSS_HASHING_METHOD is configured "
-                "with an unknown method (%s)." % settings.COMPRESS_CSS_HASHING_METHOD
+                "with an unknown method (%s)." % settings.CSS_HASHING_METHOD
             )
         fragment = None
         if "#" in url:
@@ -127,20 +127,20 @@ class CssAbsoluteFilter(FilterBase):
 class CssRelativeFilter(CssAbsoluteFilter):
     """
     Do similar to ``CssAbsoluteFilter`` URL processing
-    but add a *relative URL prefix* instead of ``settings.COMPRESS_URL``.
+    but add a *relative URL prefix* instead of ``settings.URL``.
     """
 
     run_with_compression_disabled = True
 
     def post_process_url(self, url):
         """
-        Replace ``settings.COMPRESS_URL`` URL prefix with  '../' * (N + 1)
-        where N is the *depth* of ``settings.COMPRESS_OUTPUT_DIR`` folder.
+        Replace ``settings.URL`` URL prefix with  '../' * (N + 1)
+        where N is the *depth* of ``settings.OUTPUT_DIR`` folder.
 
-        E.g. by default ``settings.COMPRESS_OUTPUT_DIR == 'CACHE'``,
+        E.g. by default ``settings.OUTPUT_DIR == 'CACHE'``,
         the depth is 1, and the prefix will be '../../'.
 
-        If ``settings.COMPRESS_OUTPUT_DIR == 'my/compiled/data'``,
+        If ``settings.OUTPUT_DIR == 'my/compiled/data'``,
         the depth is 3, and the prefix will be '../../../../'.
 
         Example:
@@ -155,12 +155,8 @@ class CssRelativeFilter(CssAbsoluteFilter):
             old_prefix = "{}{}".format(self.protocol, old_prefix)
         # One level up from 'css' / 'js' folder
         new_prefix = ".."
-        # N levels up from ``settings.COMPRESS_OUTPUT_DIR``
+        # N levels up from ``settings.OUTPUT_DIR``
         new_prefix += "/.." * len(
-            list(
-                filter(
-                    None, os.path.normpath(settings.COMPRESS_OUTPUT_DIR).split(os.sep)
-                )
-            )
+            list(filter(None, os.path.normpath(settings.OUTPUT_DIR).split(os.sep)))
         )
         return re.sub("^{}".format(old_prefix), new_prefix, url)

@@ -104,21 +104,50 @@ They've been given sensible defaults.
 ## Backend settings
 
 ```{eval-rst}
+.. attribute:: COMPRESS_MINIFY
+
+    :Default: ``False``
+
+    Boolean that enables CSS and JavaScript minification. When ``True``,
+    dj-assets will run the built-in ``CssFilter`` and ``JsFilter``.
+    These filters require the optional ``minify`` extra to be installed:
+
+        pip install dj-assets[minify]
+
+    When ``False`` (the default), the minify filters are no-ops and no
+    minifier dependency is required.
+```
+
+```{eval-rst}
 .. attribute:: COMPRESS_BACKENDS
 
-    :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': []}}``
+    :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter', 'dj_assets.filters.minify.CssFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.minify.JsFilter']}}``
 
     A mapping of resource kinds to backend configuration dictionaries. Each
     dictionary must contain a ``BACKEND`` key with the dotted path to a class
     implementing ``dj_assets.backends.base.BaseCompressorBackend``. Other keys
     are passed to the backend as ``options``.
 
+    The main difference between a backend and a filter is the scope of control:
+
+    - A **backend** receives the collected content and context (``kind``,
+      ``filename``, ``charset``, etc.) and owns the entire transformation. It
+      can run external tools, read original source paths, write companion
+      files, and resolve imports.
+    - A **filter** operates inside ``FiltersBackend`` on a single
+      already-collected content string. Filters are useful for content-only
+      transforms such as URL rewriting or minification.
+
     Built-in backends:
 
     - ``dj_assets.backends.default.SimpleCompressorBackend`` -- returns the
       content unchanged.
     - ``dj_assets.backends.filters.FiltersBackend`` -- applies a list of
-      filter classes (the legacy filter API) in order.
+      filter classes (the legacy filter API) in order. Accepts ``FILTERS`` with
+      the list of filter classes to apply.
+
+    For an example of a custom backend that bundles JSX/React with ``esbuild``,
+    see {ref}`reactjs-support`.
 ```
 
 ```{eval-rst}
@@ -156,6 +185,10 @@ a `FiltersBackend` configuration:
   CSS `url()` statements and appends a cache-busting hash.
 - `dj_assets.filters.css_default.CssRelativeFilter` -- same as above, but
   uses relative paths instead of `COMPRESS_URL`.
+- `dj_assets.filters.minify.CssFilter` -- minifies CSS output when
+  `COMPRESS_MINIFY` is `True` (requires the `minify` extra).
+- `dj_assets.filters.minify.JsFilter` -- minifies JavaScript output when
+  `COMPRESS_MINIFY` is `True` (requires the `minify` extra).
 
 Custom filters can be written by subclassing `dj_assets.filters.FilterBase`
 or `dj_assets.filters.CompilerFilter` and implementing `input` and/or

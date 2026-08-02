@@ -16,21 +16,22 @@ def _default_jinja2_get_environment():
         raise InvalidTemplateEngineError(
             "Could not find config for '{}' "
             "in settings.TEMPLATES. "
-            "COMPRESS_JINJA2_GET_ENVIRONMENT() may "
+            "ASSETS['JINJA2_GET_ENVIRONMENT'] may "
             "need to be defined in settings".format(alias)
         )
     except ImportError:
         return None
 
 
-class CompressorSettings:
+class AssetsSettings:
     """
-    Lazy settings accessor for django-dj_assets.
-    Reads from django.conf.settings with COMPRESS_ prefix, falling back to defaults.
+    Lazy settings accessor for dj-assets.
+
+    Reads from ``django.conf.settings.ASSETS`` and falls back to the defaults
+    below. Any attribute not in the assets settings is delegated to Django's
+    global settings object, so ``settings.STATIC_URL`` continues to work.
     """
 
-    # Default values for all compressor settings.
-    # Use lambda for values that depend on Django settings at runtime.
     _defaults = {
         # Main switch
         "ENABLED": lambda: not django_settings.DEBUG,
@@ -38,6 +39,8 @@ class CompressorSettings:
         "VERBOSE": False,
         # GET variable that disables compressor e.g. "nocompress"
         "DEBUG_TOGGLE": None,
+        # Enable CSS/JS minification via the optional minify extra.
+        "MINIFY": False,
         # the backend to use when parsing the JavaScript or Stylesheet files
         "PARSER": "dj_assets.parser.AutoSelectParser",
         "OUTPUT_DIR": "CACHE",
@@ -55,11 +58,14 @@ class CompressorSettings:
                 "BACKEND": "dj_assets.backends.filters.FiltersBackend",
                 "FILTERS": [
                     "dj_assets.filters.css_default.CssAbsoluteFilter",
+                    "dj_assets.filters.minify.CssFilter",
                 ],
             },
             "js": {
                 "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-                "FILTERS": [],
+                "FILTERS": [
+                    "dj_assets.filters.minify.JsFilter",
+                ],
             },
         },
         "CSS_HASHING_METHOD": "mtime",
@@ -89,7 +95,7 @@ class CompressorSettings:
         "OFFLINE_MANIFEST": "manifest.json",
         "OFFLINE_MANIFEST_STORAGE_ALIAS": "dj_assets-offline",
         "OFFLINE_MANIFEST_STORAGE": "dj_assets.storage.OfflineManifestFileStorage",
-        # Placeholder to be used instead of settings.COMPRESS_URL during offline compression.
+        # Placeholder used instead of ASSETS["URL"] during offline compression.
         # Affects manifest file contents only.
         "URL_PLACEHOLDER": "/__compressor_url_placeholder__/",
         # Returns the Jinja2 environment to use in offline compression.
@@ -97,43 +103,84 @@ class CompressorSettings:
     }
 
     def __getattr__(self, name):
-        # Handle COMPRESS_FOO access patterns - strip and look up
-        if name.startswith("COMPRESS_"):
-            setting_key = name[9:]  # Strip COMPRESS_ prefix
-            full_name = name
-        else:
-            setting_key = name
-            full_name = f"COMPRESS_{setting_key}"
+        if name.startswith("_"):
+            raise AttributeError(name)
 
-        # Check if this is a compressor setting (either has COMPRESS_ prefix or is in defaults)
-        is_compressor_setting = (
-            name.startswith("COMPRESS_")
-            or setting_key in self._defaults
-            or hasattr(django_settings, full_name)
-        )
+        try:
+            configured = django_settings.configured
+        except Exception:
+            configured = False
 
-        if is_compressor_setting:
-            # Check if Django settings has this value
-            if hasattr(django_settings, full_name):
-                value = getattr(django_settings, full_name)
-            else:
-                # Fall back to default
-                default = self._defaults.get(setting_key)
-                if default is None and setting_key not in self._defaults:
-                    raise AttributeError(
-                        f"'{type(self).__name__}' object has no attribute '{name}'"
-                    )
-                value = default() if callable(default) else default
+        if not configured:
+            raise AttributeError(name)
 
-            # Apply configure_* transformation if exists
-            configure_method = getattr(self, f"_configure_{setting_key.lower()}", None)
-            if configure_method:
-                value = configure_method(value)
-
-            return value
-        else:
-            # Delegate to Django settings for non-compressor settings
+        # Delegate to Django settings for anything that isn't an assets setting.
+        if name not in self._defaults:
             return getattr(django_settings, name)
+
+        user_assets = getattr(django_settings, "ASSETS", None) or {}
+        if not isinstance(user_assets, dict):
+            raise ImproperlyConfigured("The ASSETS setting must be a dictionary.")
+
+        if name in user_assets:
+            value = user_assets[name]
+        else:
+            default = self._defaults[name]
+            value = default() if callable(default) else default
+
+        # Deep merge BACKENDS so users can override one kind without copying
+        # the entire default dictionary.
+        if name == "BACKENDS" and isinstance(value, dict):
+            value = self._merge_backends(value)
+
+        configure_method = getattr(self, f"_configure_{name.lower()}", None)
+        if configure_method:
+            value = configure_method(value)
+
+        return value
+
+    def _merge_backends(self, user_backends):
+        default_backends = self._defaults["BACKENDS"]
+        merged = {}
+        for kind in set(default_backends) | set(user_backends):
+            if kind in user_backends and kind in default_backends:
+                default_kind = default_backends[kind]
+                user_kind = user_backends[kind]
+                merged[kind] = {**default_kind, **user_kind}
+                if "FILTERS" in default_kind and "FILTERS" not in user_kind:
+                    merged[kind]["FILTERS"] = list(default_kind["FILTERS"])
+            elif kind in user_backends:
+                merged[kind] = user_backends[kind]
+            else:
+                merged[kind] = default_backends[kind]
+        return merged
+
+    def __setattr__(self, name, value):
+        if name.startswith("_"):
+            object.__setattr__(self, name, value)
+            return
+
+        if name not in self._defaults:
+            object.__setattr__(self, name, value)
+            return
+
+        user_assets = getattr(django_settings, "ASSETS", None)
+        if user_assets is None:
+            user_assets = {}
+            setattr(django_settings, "ASSETS", user_assets)
+        user_assets[name] = value
+
+    def __delattr__(self, name):
+        if name.startswith("_"):
+            object.__delattr__(self, name)
+            return
+
+        user_assets = getattr(django_settings, "ASSETS", None)
+        if user_assets and name in user_assets:
+            del user_assets[name]
+            return
+
+        raise AttributeError(name)
 
     def _configure_root(self, value):
         """Uses Django's STATIC_ROOT by default."""
@@ -141,7 +188,7 @@ class CompressorSettings:
             value = django_settings.STATIC_ROOT
         if value is None:
             raise ImproperlyConfigured(
-                "COMPRESS_ROOT defaults to STATIC_ROOT, please define either"
+                "ASSETS['ROOT'] defaults to STATIC_ROOT, please define either"
             )
         return os.path.normcase(os.path.abspath(value))
 
@@ -151,7 +198,7 @@ class CompressorSettings:
             value = django_settings.STATIC_URL
         if not value.endswith("/"):
             raise ImproperlyConfigured(
-                "URL settings (e.g. COMPRESS_URL) must have a trailing slash"
+                "URL settings (e.g. ASSETS['URL']) must have a trailing slash"
             )
         return value
 
@@ -168,7 +215,7 @@ class CompressorSettings:
     def _configure_precompilers(self, value):
         if not isinstance(value, (list, tuple)):
             raise ImproperlyConfigured(
-                "The COMPRESS_PRECOMPILERS setting "
+                "The ASSETS['PRECOMPILERS'] setting "
                 "must be a list or tuple. Check for "
                 "missing commas."
             )
@@ -181,7 +228,7 @@ class CompressorSettings:
             value = [value]
         if not isinstance(value, (list, tuple)):
             raise ImproperlyConfigured(
-                "The COMPRESS_SRI_HASHES setting must be a list, tuple, or string."
+                "The ASSETS['SRI_HASHES'] setting must be a list, tuple, or string."
             )
         allowed = {"sha256", "sha384", "sha512"}
         normalized = []
@@ -189,7 +236,7 @@ class CompressorSettings:
             algo = str(algo).lower()
             if algo not in allowed:
                 raise ImproperlyConfigured(
-                    "The COMPRESS_SRI_HASHES setting only supports %s."
+                    "The ASSETS['SRI_HASHES'] setting only supports %s."
                     % ", ".join(sorted(allowed))
                 )
             normalized.append(algo)
@@ -202,51 +249,9 @@ class CompressorSettings:
 
     def _configure_backends(self, value):
         if not isinstance(value, dict):
-            raise ImproperlyConfigured("COMPRESS_BACKENDS must be a dictionary.")
+            raise ImproperlyConfigured("ASSETS['BACKENDS'] must be a dictionary.")
         return value
 
 
 # Singleton settings instance
-settings = CompressorSettings()
-
-
-def _register_defaults():
-    """
-    Register compressor defaults into Django's settings.
-
-    This mimics AppConf behavior where default values are set on Django's
-    global settings object, allowing code to access COMPRESS_* settings
-    via django.conf.settings directly.
-
-    Each setting goes through the configure_* method if one exists.
-    """
-    # Guard against unconfigured Django settings
-    try:
-        configured = django_settings.configured
-    except Exception:
-        return
-
-    if not configured:
-        return
-
-    for key, default in CompressorSettings._defaults.items():
-        full_name = f"COMPRESS_{key}"
-        if not hasattr(django_settings, full_name):
-            # Skip callable defaults - they need to be evaluated lazily
-            # (e.g., JINJA2_GET_ENVIRONMENT depends on template engine state)
-            if callable(default):
-                continue
-
-            # Apply any transformation via the settings singleton
-            # This ensures configure_* methods are applied
-            try:
-                value = getattr(settings, key)
-            except Exception:
-                # Some settings (like ROOT, URL) require other settings to be defined
-                # Skip these - they will be validated on first access
-                continue
-            setattr(django_settings, full_name, value)
-
-
-# Register defaults on module import (will be a no-op if settings aren't configured yet)
-_register_defaults()
+settings = AssetsSettings()

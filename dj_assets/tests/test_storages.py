@@ -46,7 +46,7 @@ class DummyPathNotImplementedStorage(Storage):
         raise NotImplementedError
 
 
-@override_settings(COMPRESS_ENABLED=True)
+@override_settings(ASSETS={"ENABLED": True})
 class StorageTestCase(TestCase):
     def setUp(self):
         self.default_storage = storage.default_storage
@@ -57,25 +57,19 @@ class StorageTestCase(TestCase):
 
     def test_gzip_storage(self):
         storage.default_storage.save("test.txt", ContentFile("yeah yeah"))
-        self.assertTrue(
-            os.path.exists(os.path.join(settings.COMPRESS_ROOT, "test.txt"))
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(settings.COMPRESS_ROOT, "test.txt.gz"))
-        )
+        self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "test.txt")))
+        self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "test.txt.gz")))
 
     @unittest.skipUnless(sys.version_info >= (3, 14), "Requires Python 3.14+")
     def test_zstd_storage(self):
         payload = ",".join([str(i) for i in range(1000)]).encode()
         zstd_storage = ZstdStorage()
         zstd_storage.save("test_zstd.txt", ContentFile(payload))
+        self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "test_zstd.txt")))
         self.assertTrue(
-            os.path.exists(os.path.join(settings.COMPRESS_ROOT, "test_zstd.txt"))
+            os.path.exists(os.path.join(settings.ROOT, "test_zstd.txt.zst"))
         )
-        self.assertTrue(
-            os.path.exists(os.path.join(settings.COMPRESS_ROOT, "test_zstd.txt.zst"))
-        )
-        with open(os.path.join(settings.COMPRESS_ROOT, "test_zstd.txt.zst"), "rb") as f:
+        with open(os.path.join(settings.ROOT, "test_zstd.txt.zst"), "rb") as f:
             decompressed_data = zstd.decompress(f.read())
         self.assertEqual(payload, decompressed_data)
 
@@ -86,7 +80,7 @@ class StorageTestCase(TestCase):
         <link rel="stylesheet" href="{{ STATIC_URL }}css/two.css" type="text/css">
         {% endcompress %}
         """
-        context = {"STATIC_URL": settings.COMPRESS_URL}
+        context = {"STATIC_URL": settings.URL}
         out = css_tag("/static/CACHE/css/output.aca9bcd16bee.css")
         self.assertEqual(out, render(template, context))
 
@@ -101,7 +95,7 @@ class StorageTestCase(TestCase):
             "test.txt", ContentFile("yeah yeah")
         )
         self.assertTrue(
-            os.path.exists(os.path.join(settings.COMPRESS_ROOT, "CACHE", "test.txt"))
+            os.path.exists(os.path.join(settings.ROOT, "CACHE", "test.txt"))
         )
         # Check that the file is stored at the same default location as before
         # the new manifest storage.
@@ -110,11 +104,11 @@ class StorageTestCase(TestCase):
 
 class CompressorFileNameTestCase(TestCase):
     @override_settings(
-        COMPRESS_ENABLED=True,
         DEBUG=False,
-        COMPRESS_STORAGE=(
-            "dj_assets.tests.test_storages.DummyPathNotImplementedStorage"
-        ),
+        ASSETS={
+            "ENABLED": True,
+            "STORAGE": ("dj_assets.tests.test_storages.DummyPathNotImplementedStorage"),
+        },
     )
     def test_storage_without_path_fallback(self):
         """

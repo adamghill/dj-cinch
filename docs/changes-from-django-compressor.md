@@ -48,9 +48,28 @@ COMPRESS_BACKENDS = {
 }
 ```
 
-`FiltersBackend` is a drop-in backend that applies the legacy filter classes
-in order. You can also write your own backend by subclassing
+### Why backends?
+
+A **filter** only operates on the already-collected content string. The legacy
+`COMPRESS_FILTERS` setting forced every asset kind through the same
+"concatenate, then run a list of filters" pipeline.
+
+A **backend** receives the collected content plus context such as `kind`,
+`filename`, and `charset`, and controls the entire transformation. This means a
+backend can:
+
+- Run external tools that need real source paths, such as `esbuild` or `vite`.
+- Resolve imports from `node_modules`.
+- Emit companion artifacts such as source maps.
+- Use different strategies for CSS and JavaScript instead of the same abstraction.
+
+`FiltersBackend` is the drop-in compatibility backend that applies the legacy
+filter classes in order. For anything that does not fit the string-in/string-out
+filter model, write a backend by subclassing
 `dj_assets.backends.base.BaseCompressorBackend`.
+
+See {ref}`reactjs-support` for a concrete example that bundles JSX/React with
+`esbuild` as a custom backend.
 
 ## Safer `CompilerFilter`
 
@@ -72,9 +91,16 @@ being interpolated into the command string.
 ## Removed bundled filters and parsers
 
 dj-assets removes the external-tool filters and optional parser backends that
-required heavy or unmaintained dependencies. You can still use any of them by
-writing a small `CompilerFilter` subclass or a custom backend, but nothing is
-bundled.
+required heavy or unmaintained dependencies. Most of these can still be used by
+writing a small `CompilerFilter` subclass or a custom backend.
+
+The `rcssmin` / `rjsmin` minifiers are available as an optional extra:
+
+```bash
+pip install dj-assets[minify]
+```
+
+Enable them with `COMPRESS_MINIFY = True`.
 
 Filters removed from the core package:
 

@@ -1,11 +1,7 @@
-[build-system]
-build-backend = "setuptools.build_meta"
-requires = [ "setuptools>=77.0.3" ]
-
 [project]
 name = "dj-assets"
 description = "Compresses linked and inline JavaScript or CSS into single cached files."
-readme = "README.rst"
+readme = "README.md"
 license = "MIT"
 maintainers = [
   { name = "Mathieu Pillard" },
@@ -38,10 +34,16 @@ urls.Homepage = "https://github.com/adamghill/dj-assets"
 urls.Source = "https://github.com/adamghill/dj-assets"
 
 [project.optional-dependencies]
+minify = [
+  "rcssmin>=1.1.0",
+  "rjsmin>=1.2.0",
+]
 test = [
   "Jinja2",
   "coverage",
   "ruff",
+  "rcssmin>=1.1.0",
+  "rjsmin>=1.2.0",
 ]
 docs = [
   "sphinx>=7.0",
@@ -99,3 +101,7 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["dj_assets"]
+
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [ "setuptools>=77.0.3" ]

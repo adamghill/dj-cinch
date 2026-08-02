@@ -34,14 +34,14 @@ class TestMtimeCacheCommand(TestCase):
         default_ignore_patterns = ["CVS", ".*", "*~"]
         ignore_patterns = self.exclusion_patterns + default_ignore_patterns
         count = 0
-        for root, dirs, files in os.walk(settings.COMPRESS_ROOT):
+        for root, dirs, files in os.walk(settings.ROOT):
             for dir_ in list(dirs):
                 if any(
                     fnmatch.fnmatchcase(dir_, pattern) for pattern in ignore_patterns
                 ):
                     dirs.remove(dir_)
             for filename in files:
-                common = "".join(root.split(settings.COMPRESS_ROOT))
+                common = "".join(root.split(settings.ROOT))
                 if common.startswith(os.sep):
                     common = common[len(os.sep) :]
                 path = os.path.join(common, filename)

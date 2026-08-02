@@ -114,7 +114,7 @@ class Command(BaseCommand):
         if engine == "jinja2":
             from dj_assets.offline.jinja2 import Jinja2Parser
 
-            env = settings.COMPRESS_JINJA2_GET_ENVIRONMENT()
+            env = settings.JINJA2_GET_ENVIRONMENT()
             parser = Jinja2Parser(charset=charset, env=env)
         elif engine == "django":
             from dj_assets.offline.django import DjangoParser
@@ -178,7 +178,7 @@ class Command(BaseCommand):
                         and any(fnmatch(name, "*%s" % glob) for glob in extensions)
                     )
         elif engine == "jinja2":
-            env = settings.COMPRESS_JINJA2_GET_ENVIRONMENT()
+            env = settings.JINJA2_GET_ENVIRONMENT()
             if env and hasattr(env, "list_templates"):
                 templates |= set(
                     [
@@ -200,7 +200,7 @@ class Command(BaseCommand):
         if verbosity >= 2:
             log.write("Found templates:\n\t" + "\n\t".join(templates) + "\n")
 
-        contexts = settings.COMPRESS_OFFLINE_CONTEXT
+        contexts = settings.OFFLINE_CONTEXT
         if isinstance(contexts, str):
             try:
                 module, function = get_mod_func(contexts)
@@ -208,7 +208,7 @@ class Command(BaseCommand):
             except (AttributeError, ImportError, TypeError) as e:
                 raise ImportError(
                     "Couldn't import offline context function %s: %s"
-                    % (settings.COMPRESS_OFFLINE_CONTEXT, e)
+                    % (settings.OFFLINE_CONTEXT, e)
                 )
         elif not isinstance(contexts, (list, tuple)):
             contexts = [contexts]
@@ -351,9 +351,7 @@ class Command(BaseCommand):
                 finally:
                     with node_locks_lock:
                         node_locks.pop(node_id, None)
-                result = result.replace(
-                    settings.COMPRESS_URL, settings.COMPRESS_URL_PLACEHOLDER
-                )
+                result = result.replace(settings.URL, settings.URL_PLACEHOLDER)
                 offline_manifest[key] = result
                 context.pop()
 
@@ -382,12 +380,12 @@ class Command(BaseCommand):
         self.handle_inner(**options)
 
     def handle_inner(self, **options):
-        if not settings.COMPRESS_ENABLED and not options.get("force"):
+        if not settings.ENABLED and not options.get("force"):
             raise CommandError(
                 "Compressor is disabled. Set the COMPRESS_ENABLED "
                 "setting or use --force to override."
             )
-        if not settings.COMPRESS_OFFLINE:
+        if not settings.OFFLINE:
             if not options.get("force"):
                 raise CommandError(
                     "Offline compression is disabled. Set "

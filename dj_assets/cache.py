@@ -36,12 +36,12 @@ def get_cachekey(*args, **kwargs):
     global _cachekey_func
     if _cachekey_func is None:
         try:
-            mod_name, func_name = get_mod_func(settings.COMPRESS_CACHE_KEY_FUNCTION)
+            mod_name, func_name = get_mod_func(settings.CACHE_KEY_FUNCTION)
             _cachekey_func = getattr(import_module(mod_name), func_name)
         except (AttributeError, ImportError, TypeError) as e:
             raise ImportError(
                 "Couldn't import cache key function %s: %s"
-                % (settings.COMPRESS_CACHE_KEY_FUNCTION, e)
+                % (settings.CACHE_KEY_FUNCTION, e)
             )
     return _cachekey_func(*args, **kwargs)
 
@@ -74,7 +74,7 @@ _offline_manifest = None
 def get_offline_manifest():
     global _offline_manifest
     if _offline_manifest is None:
-        filename = settings.COMPRESS_OFFLINE_MANIFEST
+        filename = settings.OFFLINE_MANIFEST
         if default_offline_manifest_storage.exists(filename):
             with default_offline_manifest_storage.open(filename) as fp:
                 _offline_manifest = json.loads(fp.read().decode("utf8"))
@@ -91,7 +91,7 @@ def flush_offline_manifest():
 def write_offline_manifest(manifest):
     content = json.dumps(manifest, indent=2).encode("utf8")
     default_offline_manifest_storage.save(
-        settings.COMPRESS_OFFLINE_MANIFEST, ContentFile(content)
+        settings.OFFLINE_MANIFEST, ContentFile(content)
     )
     flush_offline_manifest()
 
@@ -101,12 +101,12 @@ def get_templatetag_cachekey(compressor, mode, kind):
 
 
 def get_mtime(filename):
-    if settings.COMPRESS_MTIME_DELAY:
+    if settings.MTIME_DELAY:
         key = get_mtime_cachekey(filename)
         mtime = cache.get(key)
         if mtime is None:
             mtime = os.path.getmtime(filename)
-            cache.set(key, mtime, settings.COMPRESS_MTIME_DELAY)
+            cache.set(key, mtime, settings.MTIME_DELAY)
         return mtime
     return os.path.getmtime(filename)
 
@@ -145,18 +145,18 @@ def cache_get(key):
     if (time.time() > refresh_time) and not refreshed:
         # Store the stale value while the cache
         # revalidates for another MINT_DELAY seconds.
-        cache_set(key, val, refreshed=True, timeout=settings.COMPRESS_MINT_DELAY)
+        cache_set(key, val, refreshed=True, timeout=settings.MINT_DELAY)
         return None
     return val
 
 
 def cache_set(key, val, refreshed=False, timeout=None):
     if timeout is None:
-        timeout = settings.COMPRESS_REBUILD_TIMEOUT
+        timeout = settings.REBUILD_TIMEOUT
     refresh_time = timeout + time.time()
-    real_timeout = timeout + settings.COMPRESS_MINT_DELAY
+    real_timeout = timeout + settings.MINT_DELAY
     packed_val = (val, refresh_time, refreshed)
     return cache.set(key, packed_val, real_timeout)
 
 
-cache = SimpleLazyObject(lambda: caches[settings.COMPRESS_CACHE_BACKEND])
+cache = SimpleLazyObject(lambda: caches[settings.CACHE_BACKEND])

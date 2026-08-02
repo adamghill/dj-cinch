@@ -59,7 +59,7 @@ class FilterBase:
     ) -> None:
         self.type: str | None = filter_type or getattr(self, "type", None)
         self.content = content
-        self.verbose: int = verbose or settings.COMPRESS_VERBOSE
+        self.verbose: int = verbose or settings.VERBOSE
         self.logger: logging.Logger = logger
         self.filename: str | None = filename
         self.charset: str | None = charset
@@ -295,13 +295,13 @@ class CachedCompilerFilter(CompilerFilter):
         super().__init__(*args, **kwargs)
 
     def input(self, **kwargs: Any) -> str:
-        if self.mimetype in settings.COMPRESS_CACHEABLE_PRECOMPILERS:
+        if self.mimetype in settings.CACHEABLE_PRECOMPILERS:
             key = self.get_cache_key()
             data = cache.get(key)
             if data is not None:
                 return smart_str(data)
             filtered = super().input(**kwargs)
-            cache.set(key, filtered, settings.COMPRESS_REBUILD_TIMEOUT)
+            cache.set(key, filtered, settings.REBUILD_TIMEOUT)
             return filtered
         else:
             return super().input(**kwargs)

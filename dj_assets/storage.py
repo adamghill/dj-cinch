@@ -12,8 +12,8 @@ from dj_assets.conf import settings
 
 
 def get_storage(alias=None, storage_class=None):
-    alias = alias or settings.COMPRESS_STORAGE_ALIAS
-    storage_class = storage_class or settings.COMPRESS_STORAGE
+    alias = alias or settings.STORAGE_ALIAS
+    storage_class = storage_class or settings.STORAGE
 
     try:
         return storages[alias]
@@ -33,10 +33,26 @@ class CompressorFileStorage(FileSystemStorage):
 
     def __init__(self, location=None, base_url=None, *args, **kwargs):
         if location is None:
-            location = settings.COMPRESS_ROOT
+            location = settings.ROOT
         if base_url is None:
-            base_url = settings.COMPRESS_URL
+            base_url = settings.URL
         super().__init__(location, base_url, *args, **kwargs)
+
+    @property
+    def base_url(self):
+        return settings.URL
+
+    @base_url.setter
+    def base_url(self, value):
+        pass
+
+    @property
+    def location(self):
+        return settings.ROOT
+
+    @location.setter
+    def location(self, value):
+        pass
 
     def accessed_time(self, name):
         return datetime.fromtimestamp(os.path.getatime(self.path(name)))
@@ -129,19 +145,33 @@ default_storage = DefaultStorage()
 class OfflineManifestFileStorage(CompressorFileStorage):
     def __init__(self, location=None, base_url=None, *args, **kwargs):
         if location is None:
-            location = os.path.join(
-                settings.COMPRESS_ROOT, settings.COMPRESS_OUTPUT_DIR
-            )
+            location = os.path.join(settings.ROOT, settings.OUTPUT_DIR)
         if base_url is None:
-            base_url = urljoin(settings.COMPRESS_URL, settings.COMPRESS_OUTPUT_DIR)
+            base_url = urljoin(settings.URL, settings.OUTPUT_DIR)
         super().__init__(location, base_url, *args, **kwargs)
+
+    @property
+    def base_url(self):
+        return urljoin(settings.URL, settings.OUTPUT_DIR)
+
+    @base_url.setter
+    def base_url(self, value):
+        pass
+
+    @property
+    def location(self):
+        return os.path.join(settings.ROOT, settings.OUTPUT_DIR)
+
+    @location.setter
+    def location(self, value):
+        pass
 
 
 class DefaultOfflineManifestStorage(LazyObject):
     def _setup(self):
         self._wrapped = get_storage(
-            alias=settings.COMPRESS_OFFLINE_MANIFEST_STORAGE_ALIAS,
-            storage_class=settings.COMPRESS_OFFLINE_MANIFEST_STORAGE,
+            alias=settings.OFFLINE_MANIFEST_STORAGE_ALIAS,
+            storage_class=settings.OFFLINE_MANIFEST_STORAGE,
         )
 
 

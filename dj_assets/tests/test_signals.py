@@ -8,7 +8,7 @@ from dj_assets.signals import post_compress
 
 
 @override_settings(
-    COMPRESS_ENABLED=True, COMPRESS_PRECOMPILERS=(), COMPRESS_DEBUG_TOGGLE="nocompress"
+    ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
 )
 class PostCompressSignalTestCase(TestCase):
     def setUp(self):

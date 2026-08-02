@@ -1,70 +1,125 @@
 (reactjs-support)=
 
-# Facebook React Support
+# React / JSX Support
 
-Assuming you have `npm` available, you can install `babel` via `npm install -g babel` and integrate React with
-Django Compressor by following the [react-tools installation instructions] and adding an appropriate
-`COMPRESS_PRECOMPILERS` setting:
+Modern React code is usually written as JSX and uses ECMAScript modules with
+`import` statements. That does not fit the legacy filter model, because filters
+only receive a single concatenated string of JavaScript. They cannot:
 
-```django
-COMPRESS_PRECOMPILERS = (
-   ('text/jsx', 'cat {infile} | babel > {outfile}'),
-)
+- Resolve `import { useState } from 'react'` against `node_modules`.
+- Transpile JSX syntax such as `<App />`.
+- Emit source maps or multiple output chunks.
+
+The correct tool for this is a **custom backend**. Backends implement
+`dj_assets.backends.base.BaseCompressorBackend` and receive the collected
+content plus context such as `kind`, `filename`, and `charset`, so they can run
+a real bundler.
+
+## esbuild example
+
+Assume you have `esbuild` installed and a Django app named `myapp`.
+
+### 1. Write the backend
+
+```python
+# myproject/backends/esbuild.py
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from django.conf import settings
+from dj_assets.backends.base import BaseCompressorBackend
+
+
+class EsbuildBackend(BaseCompressorBackend):
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        super().__init__(options=options)
+        self.target = self.options.get("TARGET", "es2022")
+        self.source_map = self.options.get("SOURCE_MAP", False)
+        self.external = self.options.get("EXTERNAL", [])
+
+    def compress(self, content: str, **kwargs: Any) -> str:
+        # Collect the original source paths from kwargs if available,
+        # otherwise fall back to the concatenated content.
+        source_paths = kwargs.get("source_paths", [])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            entry = os.path.join(tmpdir, "entry.js")
+            outfile = os.path.join(tmpdir, "bundle.js")
+
+            with open(entry, "w") as f:
+                if source_paths:
+                    for path in source_paths:
+                        f.write(f"import {path!r};\n")
+                else:
+                    f.write(content)
+
+            cmd = [
+                "esbuild",
+                entry,
+                "--bundle",
+                "--minify",
+                "--target=" + self.target,
+                "--outfile=" + outfile,
+                "--jsx=automatic",
+            ]
+            if self.source_map:
+                cmd.append("--sourcemap")
+            for dep in self.external:
+                cmd.extend(["--external", dep])
+
+            subprocess.run(cmd, check=True)
+
+            with open(outfile) as f:
+                return f.read()
 ```
 
-If the above approach is not suitable for you, compiling React's jsx files can be done by creating
-a custom precompressor.
+### 2. Point JavaScript at the backend
 
-## Requirements
-
-- PyReact>=0.5.2 for compiling jsx files
-- PyExecJS>=1.1.0 required by PyReact (automatically installed when using pip)
-- A Javascript runtime : options include PyV8, Node.js, PhantomJS among others
-
-The full list of supported javascript engines can be found here:
-
-: <https://github.com/doloopwhile/PyExecJS>
-
-## Installation
-
-1. Place the following code in a Python file (e.g.
-   `third_party/react_compressor.py`). Also make sure that
-   `third_party/__init__.py` exists so the directory is recognized as a
-   Python package.
-
-```django
-from dj_assets.filters import FilterBase
-from react import jsx
-
-
-class ReactFilter(FilterBase):
-
-    def __init__(self, content, *args, **kwargs):
-        self.content = content
-        kwargs.pop('filter_type')
-        super().__init__(content, *args, **kwargs)
-
-    def input(self, **kwargs):
-        return jsx.transform_string(self.content)
+```python
+# settings.py
+COMPRESS_BACKENDS = {
+    "css": {
+        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+        "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],
+    },
+    "js": {
+        "BACKEND": "myproject.backends.esbuild.EsbuildBackend",
+        "TARGET": "es2022",
+        "SOURCE_MAP": True,
+        "EXTERNAL": ["react", "react-dom"],
+    },
+}
 ```
 
-2. In your Django settings, add the following line:
+### 3. Use it in templates
 
 ```django
-COMPRESS_PRECOMPILERS = (
-    ('text/jsx', 'third_party.react_compressor.ReactFilter'),
-)
+{% load compress %}
+
+{% compress js %}
+<script type="text/javascript" src="{% static 'js/app.jsx' %}"></script>
+<script type="text/javascript" src="{% static 'js/components/Button.jsx' %}"></script>
+{% endcompress %}
 ```
 
-Where `third_party.react_compressor.ReactFilter` is the full name of your `ReactFilter` class.
+When `dj-assets` processes this block it will invoke `EsbuildBackend.compress()`,
+which runs `esbuild` against a generated entry point, resolves JSX imports, and
+returns the bundled, minified JavaScript.
 
-## Troubleshooting
+## Comparison with filters
 
-If you get "file not found" errors, open your Python command line and make sure
-you are able to import your `ReactFilter` class:
+You might be tempted to solve this with a `CompilerFilter` or a custom filter
+subclass. That works for single-file transforms such as converting one `.jsx`
+file to plain JavaScript, but it does not work for bundling because:
 
-```django
-__import__('third_party.react_compressor.ReactFilter')
-```
+- Filters see the concatenated output of all source files, not their individual
+  paths and imports.
+- Filters cannot write side artifacts such as `.js.map` source maps.
+- Filters return exactly one string, so they cannot represent multiple output
+  chunks.
 
-[react-tools installation instructions]: http://facebook.github.io/react/docs/tooling-integration.html#productionizing-precompiled-jsx
+For anything that needs a bundler, minifier with source maps, or module-aware
+tool, use a custom backend instead of a filter.

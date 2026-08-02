@@ -2,12 +2,20 @@ import os
 import sys
 from unittest.mock import Mock
 
-from django.conf import settings
+from dj_assets.conf import settings
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 
 from dj_assets.signals import post_compress
 from dj_assets.tests.test_base import css_tag, test_dir
+
+COFFEESCRIPT_PRECOMPILERS = (
+    (
+        "text/coffeescript",
+        "%s %s" % (sys.executable, os.path.join(test_dir, "precompiler.py")),
+    ),
+    ("text/less", "%s %s" % (sys.executable, os.path.join(test_dir, "precompiler.py"))),
+)
 
 
 def render(template_string, context_dict=None, context=None):
@@ -23,10 +31,10 @@ def render(template_string, context_dict=None, context=None):
     return t.render(c).strip()
 
 
-@override_settings(COMPRESS_ENABLED=True)
+@override_settings(ASSETS={"ENABLED": True})
 class TemplatetagTestCase(TestCase):
     def setUp(self):
-        self.context = {"STATIC_URL": settings.COMPRESS_URL}
+        self.context = {"STATIC_URL": settings.URL}
 
     def test_empty_tag(self):
         template = """{% load compress %}{% compress js %}{% block js %}
@@ -42,7 +50,7 @@ class TemplatetagTestCase(TestCase):
         out = css_tag("/static/CACHE/css/output.58a8c0714e59.css")
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_SRI_HASHES=("sha256",))
+    @override_settings(ASSETS={"SRI_HASHES": ("sha256",)})
     def test_css_tag_with_integrity(self):
         template = """{% load compress %}{% compress css %}
 <link rel="stylesheet" href="{{ STATIC_URL }}css/one.css" type="text/css">
@@ -106,7 +114,7 @@ class TemplatetagTestCase(TestCase):
         out = '<script src="/static/CACHE/js/output.a3fe9e69140d.js"></script>'
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_SRI_HASHES=("sha256",))
+    @override_settings(ASSETS={"SRI_HASHES": ("sha256",)})
     def test_js_tag_with_integrity(self):
         template = """{% load compress %}{% compress js %}
         <script src="{{ STATIC_URL }}js/one.js" type="text/javascript"></script>
@@ -144,7 +152,7 @@ class TemplatetagTestCase(TestCase):
         {% endcompress %}"""
         self.assertRaises(TemplateSyntaxError, render, template, {})
 
-    @override_settings(COMPRESS_DEBUG_TOGGLE="togglecompress")
+    @override_settings(ASSETS={"DEBUG_TOGGLE": "togglecompress"})
     def test_debug_toggle(self):
         template = """{% load compress %}{% compress js %}
         <script src="{{ STATIC_URL }}js/one.js" type="text/javascript"></script>
@@ -153,7 +161,7 @@ class TemplatetagTestCase(TestCase):
         """
 
         class MockDebugRequest:
-            GET = {settings.COMPRESS_DEBUG_TOGGLE: "true"}
+            GET = {settings.DEBUG_TOGGLE: "true"}
 
         context = dict(self.context, request=MockDebugRequest())
         out = """<script src="/static/js/one.js" type="text/javascript"></script>
@@ -196,20 +204,16 @@ class TemplatetagTestCase(TestCase):
 
 class PrecompilerTemplatetagTestCase(TestCase):
     def setUp(self):
-        precompiler = os.path.join(test_dir, "precompiler.py")
-        python = sys.executable
-
         override_settings = {
-            "COMPRESS_ENABLED": True,
-            "COMPRESS_PRECOMPILERS": (
-                ("text/coffeescript", "%s %s" % (python, precompiler)),
-                ("text/less", "%s %s" % (python, precompiler)),
-            ),
+            "ASSETS": {
+                "ENABLED": True,
+                "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS,
+            }
         }
         self.override_settings = self.settings(**override_settings)
         self.override_settings.__enter__()
 
-        self.context = {"STATIC_URL": settings.COMPRESS_URL}
+        self.context = {"STATIC_URL": settings.URL}
 
     def tearDown(self):
         self.override_settings.__exit__(None, None, None)
@@ -229,7 +233,9 @@ class PrecompilerTemplatetagTestCase(TestCase):
         out = script(src="/static/CACHE/js/output.33d7674f8119.js")
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_coffeescript_and_js_tag_with_compress_enabled_equals_false(self):
         template = """{% load compress %}{% compress js %}
             <script type="text/coffeescript"># this is a comment.</script>
@@ -242,7 +248,9 @@ class PrecompilerTemplatetagTestCase(TestCase):
         )
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_compress_coffeescript_tag_compress_enabled_is_false(self):
         template = """{% load compress %}{% compress js %}
             <script type="text/coffeescript"># this is a comment.</script>
@@ -250,7 +258,9 @@ class PrecompilerTemplatetagTestCase(TestCase):
         out = script("# this is a comment.\n")
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_compress_coffeescript_file_tag_compress_enabled_is_false(self):
         template = """
         {% load compress %}{% compress js %}
@@ -261,7 +271,9 @@ class PrecompilerTemplatetagTestCase(TestCase):
         out = script(src="/static/CACHE/js/one.4b3570601b8c.js")
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_multiple_file_order_conserved(self):
         template = """
         {% load compress %}{% compress js %}
@@ -282,9 +294,11 @@ class PrecompilerTemplatetagTestCase(TestCase):
 
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_css_multiple_files_disabled_compression(self):
-        assert settings.COMPRESS_PRECOMPILERS
+        assert settings.PRECOMPILERS
         template = """
         {% load compress %}{% compress css %}
         <link rel="stylesheet" type="text/css" href="{{ STATIC_URL }}css/one.css"></link>
@@ -300,9 +314,11 @@ class PrecompilerTemplatetagTestCase(TestCase):
 
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(COMPRESS_ENABLED=False)
+    @override_settings(
+        ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+    )
     def test_css_multiple_files_mixed_precompile_disabled_compression(self):
-        assert settings.COMPRESS_PRECOMPILERS
+        assert settings.PRECOMPILERS
         template = """
         {% load compress %}{% compress css %}
         <link rel="stylesheet" type="text/css" href="{{ STATIC_URL }}css/one.css"/>

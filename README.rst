@@ -8,8 +8,9 @@ dj-assets
     :alt: Build Status
     :target: https://github.com/adamghill/dj-assets/actions?query=workflow%3ACI
 
-dj-assets processes, combines and minifies linked and inline JavaScript or CSS
-in a Django template into cacheable static files.
+dj-assets processes and combines linked and inline JavaScript or CSS in a
+Django template into single cacheable static files. Optional minification is
+available via the ``minify`` extra.
 
 It is a fork of `django-compressor`_ with a pluggable backend architecture and
 a trimmed, modernized core.
@@ -43,6 +44,12 @@ Add ``dj-assets`` to your dependencies and include ``dj_assets`` in
         ...,
         "dj_assets",
     )
+
+To enable minification, install the optional ``minify`` extra:
+
+.. code-block:: bash
+
+    pip install dj-assets[minify]
 
 Basic usage
 -----------

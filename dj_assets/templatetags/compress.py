@@ -47,11 +47,11 @@ class CompressorMixin:
         )
 
     def debug_mode(self, context):
-        if settings.COMPRESS_DEBUG_TOGGLE:
+        if settings.DEBUG_TOGGLE:
             # Only check for the debug parameter if a RequestContext was used
             request = context.get("request", None)
             if request is not None:
-                return settings.COMPRESS_DEBUG_TOGGLE in request.GET
+                return settings.DEBUG_TOGGLE in request.GET
 
     def is_offline_compression_enabled(self, forced):
         """
@@ -61,7 +61,7 @@ class CompressorMixin:
         but can be overridden to completely disable compression for
         a subclass, for instance.
         """
-        return (settings.COMPRESS_ENABLED and settings.COMPRESS_OFFLINE) or forced
+        return (settings.ENABLED and settings.OFFLINE) or forced
 
     def render_offline(self, context):
         """
@@ -73,12 +73,12 @@ class CompressorMixin:
         offline_manifest = get_offline_manifest()
         if key in offline_manifest:
             return offline_manifest[key].replace(
-                settings.COMPRESS_URL_PLACEHOLDER,
-                # Cast ``settings.COMPRESS_URL`` to a string to allow it to be
+                settings.URL_PLACEHOLDER,
+                # Cast ``settings.URL`` to a string to allow it to be
                 # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
                 # as a *path prefix* to the output URL.
                 # See https://code.djangoproject.com/ticket/25598.
-                str(settings.COMPRESS_URL),
+                str(settings.URL),
             )
         else:
             raise OfflineGenerationError(
@@ -105,11 +105,7 @@ class CompressorMixin:
             return self.render_offline(context)
 
         # Take a shortcut if we really don't have anything to do
-        if (
-            not settings.COMPRESS_ENABLED
-            and not settings.COMPRESS_PRECOMPILERS
-            and not forced
-        ):
+        if not settings.ENABLED and not settings.PRECOMPILERS and not forced:
             return self.get_original_content(context)
 
         name = name or getattr(self, "name", None)
@@ -118,7 +114,7 @@ class CompressorMixin:
 
         # Check cache
         cache_key = None
-        if settings.COMPRESS_ENABLED and not forced:
+        if settings.ENABLED and not forced:
             cache_key, cache_content = self.render_cached(compressor, kind, mode)
             if cache_content is not None:
                 return cache_content

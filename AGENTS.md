@@ -1,0 +1,124 @@
+# Agent Notes for dj-assets
+
+## Project Overview
+
+`dj-assets` is a Django library that combines and minifies linked/inline JavaScript or CSS in a Django template into cacheable static files. It is a fork of `django-compressor` with a pluggable backend architecture and a trimmed, modernized core.
+
+- Language: Python (>=3.10)
+- Framework: Django (4.2, 5.1, 5.2, 6.0)
+- Package manager: `uv`
+- Build backend: setuptools
+- License: MIT
+
+## Project Structure
+
+- `dj_assets/` — Main source package.
+  - `templatetags/compress.py` — The `{% compress %}` template tag.
+  - `backends/` — Pluggable compression backends.
+  - `filters/` — Built-in filters (CSS URL normalization, etc.).
+  - `parser/` — HTML/Django/Jinja2 template parsing.
+  - `offline/` — Offline compression support (`compress` management command).
+  - `tests/` — Test suite.
+  - `test_settings.py` — Django settings used when running tests.
+- `docs/` — Sphinx documentation (source suffix `.md`, uses `myst_parser` and `furo` theme).
+- `justfile` — Common development commands.
+- `pyproject.toml` — Project metadata, dependencies, and tool configuration.
+
+## Development Commands
+
+Use `uv` for dependency management and the `just` recipes in `justfile`:
+
+```bash
+# Install all dependencies (including test and docs extras)
+just setup                 # uv sync --all-extras
+
+# Run the full test/lint suite
+just test                  # lint + runtests + coveragereport
+
+# Run only tests
+just runtests              # uv run coverage run --branch --source=dj_assets -m django test --settings=dj_assets.test_settings dj_assets
+
+# Run only linting
+just lint                  # uv run ruff check dj_assets; uv run ruff format --check dj_assets
+
+# Format code
+just format                # uv run ruff check --fix dj_assets; uv run ruff format dj_assets
+
+# Show coverage report
+just coveragereport        # uv run coverage report --omit="dj_assets/test*"
+```
+
+### Docs
+
+```bash
+# Install docs extras then build the Sphinx documentation
+uv sync --extra docs
+uv run --no-sync sphinx-build -T -E -b html -d docs/_build/doctrees docs docs/_build/html
+```
+
+Read the Docs builds are configured in `.readthedocs.yaml`.
+
+## Testing Notes
+
+- Tests are run via Django's test runner using `dj_assets.test_settings`.
+- The test matrix covers Python 3.10–3.14 against Django 4.2, 5.1, 5.2, and 6.0.
+- `dj_assets.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
+- Coverage is collected with branch coverage, source-limited to `dj_assets`, and omits `dj_assets/test*` from the report.
+
+## Code Style and Tooling
+
+- Ruff is used for linting and formatting.
+- `pyproject.toml` configures ruff with `line-length = 88` and selects `E4`, `E7`, `E9`, and `F` rules.
+- `E501` (line too long) is ignored.
+- `known-first-party = ["dj_assets"]` is configured for import sorting.
+- Prefer existing code style; avoid adding or removing comments unless asked.
+
+## Key Configuration
+
+Important Django settings (documented in `docs/settings.md`):
+
+- `COMPRESS_ENABLED` — Toggle compression (default: opposite of `DEBUG`).
+- `COMPRESS_BACKENDS` — Mapping of `css`/`js` to backend configuration.
+  - Built-in: `dj_assets.backends.default.SimpleCompressorBackend`, `dj_assets.backends.filters.FiltersBackend`.
+- `COMPRESS_PRECOMPILERS` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
+- `COMPRESS_STORAGE`, `COMPRESS_ROOT`, `COMPRESS_URL`, `COMPRESS_OUTPUT_DIR` — Control where compressed files are written.
+- `COMPRESS_SRI_HASHES` — Add Subresource Integrity hashes to output tags.
+
+## Backends vs Filters
+
+`dj-assets` distinguishes between **backends** and **filters**:
+
+- A **backend** is the top-level handler assigned to an asset kind in
+  `COMPRESS_BACKENDS`. It implements `dj_assets.backends.base.BaseCompressorBackend`
+  and receives the collected content (plus context such as `kind`, `filename`,
+  and `charset`) in its `compress()` method. Backends own the full transformation
+  pipeline and can run external tools, write companion files (source maps), or
+  resolve imports across multiple source files.
+
+- A **filter** is a string-in/string-out class used inside `FiltersBackend`.
+  Filters operate on the already-collected content and cannot change the overall
+  compression strategy or produce side artifacts. They are useful for
+  URL normalization, minification, and similar content-only transforms.
+
+Use a **custom backend** when the legacy filter chain is not enough, for example:
+
+- Bundling JSX/React with `esbuild` or `vite` (resolving `node_modules` imports).
+- Producing source maps alongside the compressed output.
+- Running a tool that needs real file paths instead of a single concatenated string.
+
+Use **filters inside `FiltersBackend`** for the legacy filter-chain behavior
+(URL rewriting, minification, simple pre/post-processing).
+
+## CI
+
+GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Tests run against a matrix of Python and Django versions. `UV_PRERELEASE: allow` is set to permit Django pre-releases in the matrix.
+
+## Useful Documentation
+
+- `docs/index.md` — Project overview and contents.
+- `docs/quickstart.md` — Installation and basic usage.
+- `docs/usage.md` — Template tag usage.
+- `docs/settings.md` — All available settings.
+- `docs/behind-the-scenes.md` — How compression works.
+- `docs/changes-from-django-compressor.md` — Migration notes from django-compressor.
+- `docs/reactjs.md` — Concrete custom backend example using esbuild to bundle JSX/React.

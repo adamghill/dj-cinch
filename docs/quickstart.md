@@ -39,9 +39,26 @@
 ## Backends
 
 dj-assets processes assets through backends configured in
-{attr}`COMPRESS_BACKENDS <django.conf.settings.COMPRESS_BACKENDS>`. The default
-CSS backend applies `CssAbsoluteFilter`; the default JS backend does not
-apply any filter.
+{attr}`COMPRESS_BACKENDS <django.conf.settings.COMPRESS_BACKENDS>`. A backend is
+a class that decides how an asset is parsed, combined, and written out. The
+built-in `FiltersBackend` applies a list of pluggable filter classes to the
+content. Because `FiltersBackend` is the default, each backend configuration may
+include a `FILTERS` option with the classes to run.
+
+The default CSS backend applies `CssAbsoluteFilter` (to normalize `url()` paths
+and add cache-busting hashes) and a no-op `CssFilter`; the default JS backend
+applies a no-op `JsFilter`.
+
+To enable minification, install the optional `minify` extra and set
+{attr}`COMPRESS_MINIFY <django.conf.settings.COMPRESS_MINIFY>` to `True`:
+
+```bash
+pip install dj-assets[minify]
+```
+
+```python
+COMPRESS_MINIFY = True
+```
 
 To customize, provide a dotted path to a class implementing
 `dj_assets.backends.base.BaseCompressorBackend`:

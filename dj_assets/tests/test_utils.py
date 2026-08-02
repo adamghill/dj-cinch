@@ -1,6 +1,6 @@
 from django.test import TestCase
 from django.test.utils import override_settings
-from django.conf import settings
+from dj_assets.conf import settings
 import django.contrib.staticfiles.finders
 import django
 

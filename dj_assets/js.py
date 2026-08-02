@@ -30,7 +30,7 @@ class JsCompressor(Compressor):
                 extra = ""
             # Append to the previous node if it had the same attribute
             append_to_previous = self.extra_nodes and self.extra_nodes[-1][0] == extra
-            if append_to_previous and settings.COMPRESS_ENABLED:
+            if append_to_previous and settings.ENABLED:
                 self.extra_nodes[-1][1].split_content.append(content)
             else:
                 node = self.copy(content=self.parser.elem_str(elem))
@@ -39,11 +39,7 @@ class JsCompressor(Compressor):
         return self.split_content
 
     def output(self, *args: Any, **kwargs: Any) -> str:
-        if (
-            settings.COMPRESS_ENABLED
-            or settings.COMPRESS_PRECOMPILERS
-            or kwargs.get("forced", False)
-        ):
+        if settings.ENABLED or settings.PRECOMPILERS or kwargs.get("forced", False):
             self.split_contents()
             if hasattr(self, "extra_nodes"):
                 ret = []
@@ -65,7 +61,7 @@ class JsCompressor(Compressor):
             # a (, the individual files are ok, but when combined you get an
             # error like TypeError...
             # Forcing a semicolon in between fixes it.
-            if settings.COMPRESS_ENABLED or forced:
+            if settings.ENABLED or forced:
                 hunk += ";"
             content.append(hunk)
         return content

@@ -81,7 +81,7 @@ class Command(BaseCommand):
         ):
             raise CommandError('Please specify either "--add" or "--clean"')
 
-        if not settings.COMPRESS_MTIME_DELAY:
+        if not settings.MTIME_DELAY:
             raise CommandError(
                 "mtime caching is currently disabled. Please "
                 "set the COMPRESS_MTIME_DELAY setting to a number of seconds."
@@ -91,13 +91,13 @@ class Command(BaseCommand):
         keys_to_delete = set()
 
         for root, dirs, files in os.walk(
-            settings.COMPRESS_ROOT, followlinks=options["follow_links"]
+            settings.ROOT, followlinks=options["follow_links"]
         ):
             for dir_ in dirs:
                 if self.is_ignored(dir_):
                     dirs.remove(dir_)
             for filename in files:
-                common = "".join(root.split(settings.COMPRESS_ROOT))
+                common = "".join(root.split(settings.ROOT))
                 if common.startswith(os.sep):
                     common = common[len(os.sep) :]
                 if self.is_ignored(os.path.join(common, filename)):
