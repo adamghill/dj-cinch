@@ -1,16 +1,19 @@
+from __future__ import annotations
+
 import io
 import logging
 import subprocess
 
 from importlib import import_module
 from platform import system
+from typing import Any, Callable
 
 if system() != "Windows":
     from shlex import quote as shell_quote
 else:
     from subprocess import list2cmdline
 
-    def shell_quote(s):
+    def shell_quote(s: str) -> str:
         # shlex.quote/pipes.quote is not compatible with Windows
         return list2cmdline([s])
 
@@ -41,29 +44,29 @@ class FilterBase:
     # statements in css files. therefore we run the absolute and relative filter
     # on precompiled css files even if compression is disabled.
     # This flag allows those filters to do so.
-    run_with_compression_disabled = False
+    run_with_compression_disabled: bool = False
 
     def __init__(
         self,
-        content,
-        attrs=None,
-        filter_type=None,
-        filename=None,
-        verbose=0,
-        charset=None,
-        **kwargs,
-    ):
-        self.type = filter_type or getattr(self, "type", None)
+        content: str,
+        attrs: dict[str, str] | None = None,
+        filter_type: str | None = None,
+        filename: str | None = None,
+        verbose: int = 0,
+        charset: str | None = None,
+        **kwargs: Any,
+    ) -> None:
+        self.type: str | None = filter_type or getattr(self, "type", None)
         self.content = content
-        self.verbose = verbose or settings.COMPRESS_VERBOSE
-        self.logger = logger
-        self.filename = filename
-        self.charset = charset
+        self.verbose: int = verbose or settings.COMPRESS_VERBOSE
+        self.logger: logging.Logger = logger
+        self.filename: str | None = filename
+        self.charset: str | None = charset
 
-    def input(self, **kwargs):
+    def input(self, **kwargs: Any) -> str:
         raise NotImplementedError
 
-    def output(self, **kwargs):
+    def output(self, **kwargs: Any) -> str:
         raise NotImplementedError
 
 
@@ -79,12 +82,12 @@ class CallbackOutputFilter(FilterBase):
     returns a string.
     """
 
-    callback = None
-    args = []
-    kwargs = {}
-    dependencies = []
+    callback: str | None = None
+    args: list[Any] = []
+    kwargs: dict[str, Any] = {}
+    dependencies: list[str] = []
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         if self.callback is None:
             raise ImproperlyConfigured(
@@ -114,9 +117,9 @@ class CallbackOutputFilter(FilterBase):
                 "callback filter %s: %s" % (self, e)
             )
         else:
-            self._callback_func = func
+            self._callback_func: Callable[..., str] = func
 
-    def output(self, **kwargs):
+    def output(self, **kwargs: Any) -> str:
         ret = self._callback_func(self.content, *self.args, **self.kwargs)
         assert isinstance(ret, str)
         return ret
@@ -128,15 +131,15 @@ class CompilerFilter(FilterBase):
     external commands.
     """
 
-    command = None
-    options = ()
-    default_encoding = (
+    command: str | None = None
+    options: tuple[tuple[str, Any], ...] | dict[str, Any] = ()
+    default_encoding: str = (
         settings.FILE_CHARSET if settings.is_overridden("FILE_CHARSET") else "utf-8"
     )
 
-    def __init__(self, content, command=None, **kwargs):
+    def __init__(self, content: str, command: str | None = None, **kwargs: Any) -> None:
         super().__init__(content, **kwargs)
-        self.cwd = None
+        self.cwd: str | None = None
 
         if command:
             self.command = command
@@ -145,7 +148,7 @@ class CompilerFilter(FilterBase):
 
         if isinstance(self.options, dict):
             # turn dict into a tuple
-            new_options = ()
+            new_options: tuple[tuple[str, Any], ...] = ()
             for item in self.options.items():
                 new_options += (item,)
             self.options = new_options
@@ -154,11 +157,13 @@ class CompilerFilter(FilterBase):
         for item in kwargs.items():
             self.options += (item,)
 
-        self.stdout = self.stdin = self.stderr = subprocess.PIPE
-        self.infile = self.outfile = None
+        self.stdout: int = subprocess.PIPE
+        self.stdin: int = subprocess.PIPE
+        self.stderr: int = subprocess.PIPE
+        self.infile: NamedTemporaryFile | io.TextIOWrapper | None = None
+        self.outfile: NamedTemporaryFile | None = None
 
-    def input(self, **kwargs):
-
+    def input(self, **kwargs: Any) -> str:
         encoding = self.default_encoding
         options = dict(self.options)
 
@@ -239,11 +244,11 @@ class CompilerFilter(FilterBase):
 
 
 class CachedCompilerFilter(CompilerFilter):
-    def __init__(self, mimetype, *args, **kwargs):
-        self.mimetype = mimetype
+    def __init__(self, mimetype: str, *args: Any, **kwargs: Any) -> None:
+        self.mimetype: str = mimetype
         super().__init__(*args, **kwargs)
 
-    def input(self, **kwargs):
+    def input(self, **kwargs: Any) -> str:
         if self.mimetype in settings.COMPRESS_CACHEABLE_PRECOMPILERS:
             key = self.get_cache_key()
             data = cache.get(key)
@@ -255,5 +260,5 @@ class CachedCompilerFilter(CompilerFilter):
         else:
             return super().input(**kwargs)
 
-    def get_cache_key(self):
+    def get_cache_key(self) -> str:
         return get_precompiler_cachekey(self.command, self.content)

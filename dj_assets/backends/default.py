@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from dj_assets.backends.base import BaseCompressorBackend
 
 
@@ -7,5 +11,5 @@ class SimpleCompressorBackend(BaseCompressorBackend):
     Used for simple concatenation of files.
     """
 
-    def compress(self, content, **kwargs):
+    def compress(self, content: str, **kwargs: Any) -> str:
         return content

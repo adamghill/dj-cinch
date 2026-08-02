@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from django.core.exceptions import ImproperlyConfigured
 
 from dj_assets.backends.base import BaseCompressorBackend
@@ -5,14 +9,16 @@ from dj_assets.utils import get_class
 
 
 class FiltersBackend(BaseCompressorBackend):
-    def __init__(self, options=None):
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
         super().__init__(options=options)
-        self.filters = self.options.get("FILTERS", self.options.get("filters", []))
-        self.cached_filters = [
+        self.filters: list[str] = self.options.get(
+            "FILTERS", self.options.get("filters", [])
+        )
+        self.cached_filters: list[type] = [
             get_class(f, exception=ImproperlyConfigured) for f in self.filters
         ]
 
-    def compress(self, content, **kwargs):
+    def compress(self, content: str, **kwargs: Any) -> str:
         """
         Mimics the old Compressor.filter method.
         """

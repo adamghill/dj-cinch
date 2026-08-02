@@ -1,8 +1,13 @@
-class BaseCompressorBackend:
-    def __init__(self, options=None):
-        self.options = options or {}
+from __future__ import annotations
 
-    def compress(self, content, **kwargs):
+from typing import Any
+
+
+class BaseCompressorBackend:
+    def __init__(self, options: dict[str, Any] | None = None) -> None:
+        self.options: dict[str, Any] = options or {}
+
+    def compress(self, content: str, **kwargs: Any) -> str:
         """
         Process the content and return the compressed string.
 

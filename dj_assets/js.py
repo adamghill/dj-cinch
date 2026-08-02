@@ -1,11 +1,15 @@
+from __future__ import annotations
+
+from typing import Any
+
 from dj_assets.conf import settings
 from dj_assets.base import Compressor, SOURCE_HUNK, SOURCE_FILE
 
 
 class JsCompressor(Compressor):
-    output_mimetypes = {"text/javascript"}
+    output_mimetypes: set[str] = {"text/javascript"}
 
-    def split_contents(self):
+    def split_contents(self) -> list[tuple[str, str, str | None, Any]]:
         if self.split_content:
             return self.split_content
         self.extra_nodes = []
@@ -34,7 +38,7 @@ class JsCompressor(Compressor):
                 self.extra_nodes.append((extra, node))
         return self.split_content
 
-    def output(self, *args, **kwargs):
+    def output(self, *args: Any, **kwargs: Any) -> str:
         if (
             settings.COMPRESS_ENABLED
             or settings.COMPRESS_PRECOMPILERS
@@ -49,7 +53,7 @@ class JsCompressor(Compressor):
                 return "\n".join(ret)
         return super().output(*args, **kwargs)
 
-    def filter_input(self, forced=False):
+    def filter_input(self, forced: bool = False) -> list[str]:
         """
         Passes each hunk (file or code) to the 'input' methods
         of the compressor filters.

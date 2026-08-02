@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import base64
 import codecs
 import hashlib
 import os
 from importlib import import_module
+from typing import Any, Generator
 from urllib.request import url2pathname
 
 from django.core.exceptions import ImproperlyConfigured
@@ -11,6 +14,7 @@ from django.template.loader import render_to_string
 from django.utils.functional import cached_property
 from django.utils.safestring import mark_safe
 
+from dj_assets.backends.base import BaseCompressorBackend
 from dj_assets.cache import get_hexdigest, get_mtime
 from dj_assets.conf import settings
 from dj_assets.exceptions import (
@@ -34,20 +38,20 @@ class Compressor:
     depending implementations details.
     """
 
-    output_mimetypes = {}
+    output_mimetypes: set[str] = set()
 
     def __init__(
         self,
-        resource_kind,
-        content=None,
-        output_prefix=None,
-        context=None,
-        filters=None,
-        log=None,
-        verbosity=1,
-        *args,
-        **kwargs,
-    ):
+        resource_kind: str,
+        content: str | None = None,
+        output_prefix: str | None = None,
+        context: dict[str, Any] | None = None,
+        filters: list[str] | None = None,
+        log: Any | None = None,
+        verbosity: int = 1,
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
         self.resource_kind = resource_kind
 
         # Load Backend
@@ -65,7 +69,7 @@ class Compressor:
         if filters:
             backend_options["FILTERS"] = filters
 
-        self.backend = backend_cls(options=backend_options)
+        self.backend: BaseCompressorBackend = backend_cls(options=backend_options)
 
         if output_prefix is None:
             self.output_prefix = resource_kind
@@ -74,17 +78,17 @@ class Compressor:
         self.content = content or ""  # rendered contents of {% compress %} tag
         self.output_dir = settings.COMPRESS_OUTPUT_DIR.strip("/")
         self.charset = settings.DEFAULT_CHARSET
-        self.split_content = []
+        self.split_content: list[tuple[str, Any, Any, Any]] = []
         self.context = context or {}
-        self.extra_context = {}
+        self.extra_context: dict[str, Any] = {}
         self.precompiler_mimetypes = dict(settings.COMPRESS_PRECOMPILERS)
         self.finders = staticfiles.finders
         self._storage = None
         self.log = log
         self.verbosity = verbosity
 
-    def copy(self, **kwargs):
-        keywords = dict(
+    def copy(self, **kwargs: Any) -> Compressor:
+        keywords: dict[str, Any] = dict(
             content=self.content,
             context=self.context,
             output_prefix=self.output_prefix,
@@ -94,19 +98,19 @@ class Compressor:
         return self.__class__(self.resource_kind, **keywords)
 
     @cached_property
-    def storage(self):
+    def storage(self) -> Any:
         from dj_assets.storage import default_storage
 
         return default_storage
 
-    def split_contents(self):
+    def split_contents(self) -> list[tuple[str, Any, Any, Any]]:
         """
         To be implemented in a subclass, should return an
         iterable with four values: kind, value, basename, element
         """
         raise NotImplementedError
 
-    def get_template_name(self, mode):
+    def get_template_name(self, mode: str) -> str:
         """
         Returns the template path for the given mode.
         """
@@ -118,7 +122,7 @@ class Compressor:
             pass
         return "dj_assets/%s_%s.html" % (self.resource_kind, mode)
 
-    def get_basename(self, url):
+    def get_basename(self, url: str) -> str:
         """
         Takes full path to a static file (eg. "/static/css/style.css") and
         returns path with storage's base url removed (eg. "css/style.css").
@@ -144,7 +148,7 @@ class Compressor:
         # drop the querystring, which is used for non-compressed cache-busting.
         return basename.split("?", 1)[0]
 
-    def get_filepath(self, content, basename=None):
+    def get_filepath(self, content: str, basename: str | None = None) -> str:
         """
         Returns file path for an output file based on contents.
 
@@ -163,7 +167,7 @@ class Compressor:
         parts.extend([get_hexdigest(content, 12), self.resource_kind])
         return os.path.join(self.output_dir, self.output_prefix, ".".join(parts))
 
-    def get_filename(self, basename):
+    def get_filename(self, basename: str) -> str:
         """
         Returns full path to a file, for example:
 
@@ -200,7 +204,9 @@ class Compressor:
                         )
                     )
                 else:
-                    self.log.write("Using static finders for '{}'\n".format(basename))
+                    self.log.write(
+                        "DEBUG mode: using static finders for '{}\n".format(basename)
+                    )
             filename = self.finders.find(url2pathname(basename))
         if filename:
             return filename
@@ -214,7 +220,7 @@ class Compressor:
             )
         )
 
-    def get_filecontent(self, filename, charset):
+    def get_filecontent(self, filename: str, charset: str) -> str:
         """
         Reads file contents using given `charset` and returns it as text.
         """
@@ -236,11 +242,11 @@ class Compressor:
                 )
 
     @cached_property
-    def parser(self):
+    def parser(self) -> Any:
         return get_class(settings.COMPRESS_PARSER)(self.content)
 
     @cached_property
-    def mtimes(self):
+    def mtimes(self) -> list[str]:
         return [
             str(get_mtime(value))
             for kind, value, basename, elem in self.split_contents()
@@ -248,7 +254,7 @@ class Compressor:
         ]
 
     @cached_property
-    def cachekey(self):
+    def cachekey(self) -> str:
         return get_hexdigest(
             "".join(
                 [self.content]
@@ -259,7 +265,7 @@ class Compressor:
             12,
         )
 
-    def hunks(self, forced=False):
+    def hunks(self, forced: bool = False) -> Generator[str, None, None]:
         """
         The heart of content parsing, iterates over the
         list of split contents and looks at its kind
@@ -272,7 +278,7 @@ class Compressor:
             precompiled = False
             attribs = self.parser.elem_attribs(elem)
             charset = attribs.get("charset", self.charset)
-            options = {
+            options: dict[str, Any] = {
                 "method": METHOD_INPUT,
                 "elem": elem,
                 "kind": kind,
@@ -313,14 +319,14 @@ class Compressor:
             else:
                 yield self.parser.elem_str(elem)
 
-    def filter_output(self, content):
+    def filter_output(self, content: str) -> str:
         """
         Passes the concatenated content to the 'output' methods
         of the compressor filters.
         """
         return self.backend.compress(content, method=METHOD_OUTPUT)
 
-    def filter_input(self, forced=False):
+    def filter_input(self, forced: bool = False) -> list[str]:
         """
         Passes each hunk (file or code) to the 'input' methods
         of the compressor filters.
@@ -331,8 +337,14 @@ class Compressor:
         return content
 
     def precompile(
-        self, content, kind=None, elem=None, filename=None, charset=None, **kwargs
-    ):
+        self,
+        content: str,
+        kind: str | None = None,
+        elem: Any = None,
+        filename: str | None = None,
+        charset: str | None = None,
+        **kwargs: Any,
+    ) -> tuple[bool, str]:
         """
         Processes file using a pre compiler.
 
@@ -381,7 +393,9 @@ class Compressor:
         )
         return True, filter.input(**kwargs)
 
-    def output(self, mode="file", forced=False, basename=None):
+    def output(
+        self, mode: str = "file", forced: bool = False, basename: str | None = None
+    ) -> str:
         """
         The general output method, override in subclass if you need to do
         any custom modification. Calls other mode specific methods or simply
@@ -398,7 +412,13 @@ class Compressor:
 
         return output
 
-    def handle_output(self, mode, content, forced, basename=None):
+    def handle_output(
+        self,
+        mode: str,
+        content: str,
+        forced: bool,
+        basename: str | None = None,
+    ) -> str:
         # Then check for the appropriate output method and call it
         output_func = getattr(self, "output_%s" % mode, None)
         if callable(output_func):
@@ -406,7 +426,13 @@ class Compressor:
         # Total failure, raise a general exception
         raise CompressorError("Couldn't find output method for mode '%s'" % mode)
 
-    def output_file(self, mode, content, forced=False, basename=None):
+    def output_file(
+        self,
+        mode: str,
+        content: str,
+        forced: bool = False,
+        basename: str | None = None,
+    ) -> str:
         """
         The output method that saves the content to a file and renders
         the appropriate template with the file's URL.
@@ -415,7 +441,9 @@ class Compressor:
         if not self.storage.exists(new_filepath) or forced:
             self.storage.save(new_filepath, ContentFile(content.encode(self.charset)))
         url = mark_safe(self.storage.url(new_filepath))
-        context = {"url": url}
+        context = {
+            "url": url,
+        }
         integrity = self.get_integrity(content)
         if integrity:
             context["integrity"] = integrity
@@ -424,21 +452,33 @@ class Compressor:
                 context["crossorigin"] = crossorigin
         return self.render_output(mode, context)
 
-    def output_inline(self, mode, content, forced=False, basename=None):
+    def output_inline(
+        self,
+        mode: str,
+        content: str,
+        forced: bool = False,
+        basename: str | None = None,
+    ) -> str:
         """
         The output method that directly returns the content for inline
         display.
         """
         return self.render_output(mode, {"content": content})
 
-    def output_preload(self, mode, content, forced=False, basename=None):
+    def output_preload(
+        self,
+        mode: str,
+        content: str,
+        forced: bool = False,
+        basename: str | None = None,
+    ) -> str:
         """
         The output method that returns <link> with rel="preload" and
         proper href attribute for given file.
         """
         return self.output_file(mode, content, forced, basename)
 
-    def render_output(self, mode, context=None):
+    def render_output(self, mode: str, context: dict[str, Any] | None = None) -> str:
         """
         Renders the compressor output with the appropriate template for
         the given mode and template context.
@@ -466,7 +506,7 @@ class Compressor:
         template_name = self.get_template_name(mode)
         return render_to_string(template_name, context=final_context)
 
-    def get_integrity(self, content):
+    def get_integrity(self, content: str) -> str:
         """
         Returns the Subresource Integrity (SRI) string for the given content.
         """

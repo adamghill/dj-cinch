@@ -1,11 +1,15 @@
+from __future__ import annotations
+
+from typing import Any
+
 from dj_assets.base import Compressor, SOURCE_HUNK, SOURCE_FILE
 from dj_assets.conf import settings
 
 
 class CssCompressor(Compressor):
-    output_mimetypes = {"text/css"}
+    output_mimetypes: set[str] = {"text/css"}
 
-    def split_contents(self):
+    def split_contents(self) -> list[tuple[str, str, str | None, Any]]:
         if self.split_content:
             return self.split_content
         self.media_nodes = []
@@ -39,7 +43,7 @@ class CssCompressor(Compressor):
                     self.media_nodes.append((media, node))
         return self.split_content
 
-    def output(self, *args, **kwargs):
+    def output(self, *args: Any, **kwargs: Any) -> str:
         if (
             settings.COMPRESS_ENABLED
             or settings.COMPRESS_PRECOMPILERS
