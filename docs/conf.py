@@ -24,13 +24,16 @@ sys.path.insert(0, os.path.abspath(".."))
 
 # Add any Sphinx extension module names here, as strings. They can be extensions
 # coming with Sphinx (named 'sphinx.ext.*') or your custom ones.
-# extensions = ['sphinx.ext.autodoc', 'sphinx.ext.coverage']
+extensions = ["myst_parser"]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 
 # The suffix of source filenames.
-source_suffix = ".txt"
+source_suffix = ".md"
+
+# Enable MyST extensions used by the converted docs.
+myst_enable_extensions = ["colon_fence", "deflist"]
 
 # The encoding of source files.
 # source_encoding = 'utf-8-sig'
@@ -95,8 +98,7 @@ pygments_style = "murphy"
 
 # The theme to use for HTML and HTML Help pages.  See the documentation for
 # a list of builtin themes.
-# html_theme = 'default'
-RTD_NEW_THEME = True
+html_theme = "sphinx_rtd_theme"
 
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for each theme, see the
@@ -169,7 +171,7 @@ RTD_NEW_THEME = True
 # html_file_suffix = None
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "django-compressordoc"
+htmlhelp_basename = "dj-assetsdoc"
 
 
 # -- Options for LaTeX output --------------------------------------------------
@@ -185,9 +187,9 @@ htmlhelp_basename = "django-compressordoc"
 latex_documents = [
     (
         "index",
-        "django-dj_assets.tex",
-        "Django Compressor Documentation",
-        "Django Compressor authors",
+        "dj-assets.tex",
+        "dj-assets Documentation",
+        "dj-assets authors",
         "manual",
     ),
 ]
@@ -223,9 +225,9 @@ latex_documents = [
 man_pages = [
     (
         "index",
-        "django-compressor",
-        "Django Compressor Documentation",
-        ["Django Compressor authors"],
+        "dj-assets",
+        "dj-assets Documentation",
+        ["dj-assets authors"],
         1,
     )
 ]

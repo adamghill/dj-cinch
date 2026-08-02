@@ -1,16 +1,17 @@
-.. _settings:
+(settings)=
 
-Settings
-========
+# Settings
 
+```{eval-rst}
 .. currentmodule:: django.conf.settings
+```
 
 dj-assets has a number of settings that control its behavior.
 They've been given sensible defaults.
 
-Base settings
--------------
+## Base settings
 
+```{eval-rst}
 .. attribute:: COMPRESS_ENABLED
 
     :default: the opposite of ``DEBUG``
@@ -40,14 +41,18 @@ Base settings
 
         <script type="text/javascript" src="/static/js/site-base.js"></script>
         <script type="text/javascript" src="/static/CACHE/js/awesome.8dd1a2872443.js" charset="utf-8"></script>
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_URL
 
     :Default: ``STATIC_URL``
 
     Controls the URL that linked files will be read from and compressed files
     will be written to.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_ROOT
 
     :Default: ``STATIC_ROOT``
@@ -56,14 +61,18 @@ Base settings
     compressed static will be written to when using the default
     :attr:`~django.conf.settings.COMPRESS_STORAGE`
     ``dj_assets.storage.CompressorFileStorage``.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OUTPUT_DIR
 
     :Default: ``'CACHE'``
 
     Controls the directory inside :attr:`~django.conf.settings.COMPRESS_ROOT`
     that compressed files will be written to.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_SRI_HASHES
 
     :Default: ``()``
@@ -80,7 +89,9 @@ Base settings
     Example with multiple hashes::
 
         COMPRESS_SRI_HASHES = ("sha256", "sha384", "sha512")
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_SRI_CROSSORIGIN
 
     :Default: ``None``
@@ -88,10 +99,11 @@ Base settings
     Optional ``crossorigin`` attribute value to include alongside SRI hashes.
     Common values are ``"anonymous"`` or ``"use-credentials"``. When unset, the
     attribute is omitted.
+```
 
-Backend settings
-----------------
+## Backend settings
 
+```{eval-rst}
 .. attribute:: COMPRESS_BACKENDS
 
     :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': []}}``
@@ -107,7 +119,9 @@ Backend settings
       content unchanged.
     - ``dj_assets.backends.filters.FiltersBackend`` -- applies a list of
       filter classes (the legacy filter API) in order.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_FILTERS
 
     .. deprecated::
@@ -131,22 +145,23 @@ Backend settings
                 ],
             },
         }
+```
 
-Built-in filters
-~~~~~~~~~~~~~~~~
+### Built-in filters
 
 The following filter classes remain available and can be referenced from
-a ``FiltersBackend`` configuration:
+a `FiltersBackend` configuration:
 
-- ``dj_assets.filters.css_default.CssAbsoluteFilter`` -- normalizes URLs in
-  CSS ``url()`` statements and appends a cache-busting hash.
-- ``dj_assets.filters.css_default.CssRelativeFilter`` -- same as above, but
-  uses relative paths instead of ``COMPRESS_URL``.
+- `dj_assets.filters.css_default.CssAbsoluteFilter` -- normalizes URLs in
+  CSS `url()` statements and appends a cache-busting hash.
+- `dj_assets.filters.css_default.CssRelativeFilter` -- same as above, but
+  uses relative paths instead of `COMPRESS_URL`.
 
-Custom filters can be written by subclassing ``dj_assets.filters.FilterBase``
-or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
-``output`` methods.
+Custom filters can be written by subclassing `dj_assets.filters.FilterBase`
+or `dj_assets.filters.CompilerFilter` and implementing `input` and/or
+`output` methods.
 
+```{eval-rst}
 .. attribute:: COMPRESS_PRECOMPILERS
 
     :Default: ``()``
@@ -189,7 +204,7 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
 
             ('text/less', 'lessc {infile}'),
 
-    With that setting (and CoffeeScript_ installed), you could add the following
+    With that setting (and `CoffeeScript <http://coffeescript.org/>`__ installed), you could add the following
     code to your templates:
 
     .. code-block:: django
@@ -208,7 +223,7 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
 
         <script type="text/javascript" src="/static/CACHE/js/output.8dd1a2872443.js" charset="utf-8"></script>
 
-    The same works for less_, too:
+    The same works for `less <http://lesscss.org/>`__, too:
 
     .. code-block:: django
 
@@ -231,7 +246,9 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
 
     .. _less: http://lesscss.org/
     .. _CoffeeScript: http://coffeescript.org/
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_STORAGE
 
     :Default: ``'dj_assets.storage.CompressorFileStorage'``
@@ -252,7 +269,9 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
       create ``*.zst`` files of each of the compressed files using zstandard
       compression. Requires Python 3.14+ (uses the stdlib ``compression.zstd``
       module).
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_STORAGE_ALIAS
 
     :Default: ``'dj_assets'``
@@ -263,7 +282,9 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
     If directly set by the user in ``STORAGES``, Compressor will use this
     storage, otherwise it otherwise will set a default storage, given by
     ``COMPRESS_STORAGE``.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_PARSER
 
     :Default: ``'dj_assets.parser.HtmlParser'``
@@ -276,26 +297,32 @@ or ``dj_assets.filters.CompilerFilter`` and implementing ``input`` and/or
     The backend included in dj-assets:
 
     - ``dj_assets.parser.HtmlParser``
+
     See :ref:`dependencies` for more info about the packages you need
     for each parser.
+```
 
-Caching settings
-----------------
+## Caching settings
 
+```{eval-rst}
 .. attribute:: COMPRESS_CACHE_BACKEND
 
     :Default: ``"default"``
 
     The cache to use by dj-assets. Must be a cache alias specified in
     your ``CACHES`` setting.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_REBUILD_TIMEOUT
 
     :Default: ``2592000`` (30 days in seconds)
 
     The period of time after which the compressed files are rebuilt even if
     no file changes are detected.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_MINT_DELAY
 
     :Default: ``30`` (seconds)
@@ -303,7 +330,9 @@ Caching settings
     The upper bound on how long any compression should take to run. Prevents
     dog piling, should be a lot smaller than
     :attr:`~django.conf.settings.COMPRESS_REBUILD_TIMEOUT`.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_MTIME_DELAY
 
     :Default: ``10``
@@ -312,7 +341,9 @@ Caching settings
     file. Should be smaller than
     :attr:`~django.conf.settings.COMPRESS_REBUILD_TIMEOUT` and
     :attr:`~django.conf.settings.COMPRESS_MINT_DELAY`.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_CACHEABLE_PRECOMPILERS
 
     :Default: ``()``
@@ -325,7 +356,9 @@ Caching settings
     ``import`` mechanism for including one file from another. If caching is enabled
     for such a compiler, dj-assets will not know to recompile files when a file
     they import is modified.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_DEBUG_TOGGLE
 
     :Default: None
@@ -344,11 +377,12 @@ Caching settings
 
     .. note::
 
-        This only works for pages that are rendered using the RequestContext_
+        This only works for pages that are rendered using the
+        `RequestContext <http://docs.djangoproject.com/en/dev/ref/templates/api/#django.template.RequestContext>`__
         and the ``django.core.context_processors.request`` context processor.
+```
 
-    .. _RequestContext: http://docs.djangoproject.com/en/dev/ref/templates/api/#django.template.RequestContext
-
+```{eval-rst}
 .. attribute:: COMPRESS_CACHE_KEY_FUNCTION
 
     :Default: ``'dj_assets.cache.simple_cachekey'``
@@ -356,17 +390,20 @@ Caching settings
     The function to use when generating the cache key. The function must take
     one argument which is the partial key based on the source's hex digest.
     It must return the full key as a string.
+```
 
-Offline settings
-----------------
+## Offline settings
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE
 
     :Default: ``False``
 
     Boolean that decides if compression should be done outside of the
     request/response loop. See :ref:`offline_compression` for details.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE_TIMEOUT
 
     :Default: ``31536000`` (1 year in seconds)
@@ -374,7 +411,9 @@ Offline settings
     The period of time with which the ``compress`` management command stores
     the pre-compressed the contents of ``{% compress %}`` template tags in
     the cache.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE_CONTEXT
 
     :Default: ``{'STATIC_URL': settings.STATIC_URL}``
@@ -415,14 +454,18 @@ Offline settings
                 from project.models import Company
                 for theme in set(Company.objects.values_list('theme', flat=True)):
                     yield {'THEME': theme, 'STATIC_URL': settings.STATIC_URL}
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE_MANIFEST
 
     :Default: ``manifest.json``
 
     The name of the file to be used for saving the names of the files
     compressed offline.
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE_MANIFEST_STORAGE
 
     :Default: ``dj_assets.storage.OfflineManifestFileStorage``
@@ -445,7 +488,9 @@ Offline settings
         class PrivateOfflineManifestFileStorage(OfflineManifestFileStorage):
             def __init__(self, *args, **kwargs):
                 super().__init__(settings.BASE_DIR, None, *args, **kwargs)
+```
 
+```{eval-rst}
 .. attribute:: COMPRESS_OFFLINE_MANIFEST_STORAGE_ALIAS
 
     :Default: ``'dj_assets-offline'``
@@ -456,3 +501,4 @@ Offline settings
     If directly set by the user in ``STORAGES``, Compressor will use this
     storage, otherwise it otherwise will set a default storage, given by
     ``COMPRESS_OFFLINE_MANIFEST_STORAGE``.
+```

@@ -43,6 +43,11 @@ test = [
   "coverage",
   "ruff",
 ]
+docs = [
+  "sphinx>=7.0",
+  "myst-parser>=3.0",
+  "sphinx-rtd-theme>=2.0",
+]
 
 [tool.setuptools.dynamic]
 version = { attr = "dj_assets.__version__" }
