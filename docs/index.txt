@@ -36,12 +36,13 @@ Contents
  :maxdepth: 2
 
  quickstart
+ changes-from-django-compressor
  usage
  scenarios
  settings
  remote-storages
  behind-the-scenes
  jinja2
-  reactjs
+ reactjs
  contributing
  changelog
