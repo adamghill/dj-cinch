@@ -9,7 +9,7 @@
 
 ## v4.6 (2025-11-10)
 
-[Full list of changes from v4.5.1](https://github.com/django-dj_assets/django-dj_assets/compare/4.5.1...4.6)
+[Full list of changes from v4.5.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.5.1...4.6)
 
 - Fixed compatibility with latest BS4.
 - Removed top pin for rcssmin and rjsmin dependencies.
@@ -25,13 +25,13 @@
 
 ## v4.5.1 (2024-07-22)
 
-[Full list of changes from v4.5](https://github.com/django-dj_assets/django-dj_assets/compare/4.5...4.5.1)
+[Full list of changes from v4.5](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.5...4.5.1)
 
 - Fixed an error in v4.5 when using remote storages not defining a `path()` method.
 
 ## v4.5 (2024-05-17)
 
-[Full list of changes from v4.4](https://github.com/django-dj_assets/django-dj_assets/compare/4.4...4.5)
+[Full list of changes from v4.4](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.4...4.5)
 
 - Officially support Python 3.12 (requires lxml 4.9.3 or higher)
 - Drop support for Django versions before 4.2.
@@ -44,25 +44,25 @@
 
 ## v4.4 (2023-06-28)
 
-[Full list of changes from v4.3.1](https://github.com/django-dj_assets/django-dj_assets/compare/4.3.1...4.4)
+[Full list of changes from v4.3.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.3.1...4.4)
 
 - Officially support Django 4.2
 
 ## v4.3.1 (2023-01-22)
 
-[Full list of changes from v4.3](https://github.com/django-dj_assets/django-dj_assets/compare/4.3...4.3.1)
+[Full list of changes from v4.3](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.3...4.3.1)
 
 - Documentation fixes only
 
 ## v4.3 (2023-01-06)
 
-[Full list of changes from v4.2](https://github.com/django-dj_assets/django-dj_assets/compare/4.2...4.3)
+[Full list of changes from v4.2](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.2...4.3)
 
 - Officially support Python 3.11
 
 ## v4.2 (2023-01-06)
 
-[Full list of changes from v4.1](https://github.com/django-dj_assets/django-dj_assets/compare/4.1...4.2)
+[Full list of changes from v4.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.1...4.2)
 
 - Drop Python 3.6 and 3.7 support
 - Drop Django 2.2 and 3.1 support
@@ -74,19 +74,19 @@
 
 ## v4.1 (2022-08-03)
 
-[Full list of changes from v4.0](https://github.com/django-dj_assets/django-dj_assets/compare/4.0...4.1)
+[Full list of changes from v4.0](https://github.com/django-dj_compressor/django-dj_compressor/compare/4.0...4.1)
 
 - Add Django 4.1 compatibility
 
 - New setting `COMPRESS_OFFLINE_MANIFEST_STORAGE` to customize the offline manifest's file storage (#1112)
 
-  With this change the function `dj_assets.cache.get_offline_manifest_filename()` has been removed.
-  You can now use the new file storage `dj_assets.storage.default_offline_manifest_storage` to access the
+  With this change the function `dj_compressor.cache.get_offline_manifest_filename()` has been removed.
+  You can now use the new file storage `dj_compressor.storage.default_offline_manifest_storage` to access the
   location of the manifest.
 
 ## v4.0 (2022-03-23)
 
-[Full list of changes from v3.1](https://github.com/django-dj_assets/django-dj_assets/compare/3.1...4.0)
+[Full list of changes from v3.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/3.1...4.0)
 
 - Fix intermittent No such file or directory errors by changing strategy to
   deal with duplicate filenames in CompressorFileStorage
@@ -100,13 +100,13 @@
 
 ## v3.1 (2021-12-18)
 
-[Full list of changes from v3.0](https://github.com/django-dj_assets/django-dj_assets/compare/3.0...3.1)
+[Full list of changes from v3.0](https://github.com/django-dj_compressor/django-dj_compressor/compare/3.0...3.1)
 
 - Fix error with verbose offline compression when COMPRESS_OFFLINE_CONTEXT is a generator
 
 ## v3.0 (2021-12-12)
 
-[Full list of changes from v2.4.1](https://github.com/django-dj_assets/django-dj_assets/compare/2.4.1...3.0)
+[Full list of changes from v2.4.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.4.1...3.0)
 
 - Officially support Python 3.9 and 3.10 as well as Django 3.1, 3.2 and 4.0
 - Drop support for Django 1.11, 2.1 and 3.0
@@ -123,13 +123,13 @@
 
 ## v2.4.1 (2021-04-17)
 
-[Full list of changes from v2.4](https://github.com/django-dj_assets/django-dj_assets/compare/2.4...2.4.1)
+[Full list of changes from v2.4](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.4...2.4.1)
 
 - Raise proper `DeprecationWarning` for `COMPRESS_JS_FILTERS` and `COMPRESS_CSS_FILTERS`
 
 ## v2.4 (2019-12-31)
 
-[Full list of changes from v2.3](https://github.com/django-dj_assets/django-dj_assets/compare/2.3...2.4)
+[Full list of changes from v2.3](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.3...2.4)
 
 - Add support for Django 3.0 (#950, #967)
 - Officially support Python 3.8 (#967)
@@ -137,11 +137,11 @@
 - Add support for rel=preload (#951)
 - Add support for Calmjs (#957)
 
-Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines the existing `COMPRESS_CSS_FILTERS` and `COMPRESS_JS_FILTERS`. The latter are now deprecated. See [the docs](https://django-dj_assets.readthedocs.io/en/stable/settings/#django.conf.settings.COMPRESS_FILTERS) on how to use the new setting, the conversion is straightforward.
+Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines the existing `COMPRESS_CSS_FILTERS` and `COMPRESS_JS_FILTERS`. The latter are now deprecated. See [the docs](https://django-dj_compressor.readthedocs.io/en/stable/settings/#django.conf.settings.COMPRESS_FILTERS) on how to use the new setting, the conversion is straightforward.
 
 ## v2.3 (2019-05-31)
 
-[Full list of changes from v2.2](https://github.com/django-dj_assets/django-dj_assets/compare/2.2...2.3)
+[Full list of changes from v2.2](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.2...2.3)
 
 - Drop support for Django 1.8, 1.9 and 1.10
 - Add support for Django 2.1 and 2.2, as well as Python 3.7
@@ -157,7 +157,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v2.2 (2017-08-16)
 
-[Full list of changes from v2.1.1](https://github.com/django-dj_assets/django-dj_assets/compare/2.1.1...2.2)
+[Full list of changes from v2.1.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.1.1...2.2)
 
 - Switch from MD5 to SHA256 for hashes generation.
 - Add Django 1.11 compatibility
@@ -169,13 +169,13 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v2.1.1 (2017-02-02)
 
-[Full list of changes from v2.1](https://github.com/django-dj_assets/django-dj_assets/compare/2.1...2.1.1)
+[Full list of changes from v2.1](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.1...2.1.1)
 
 - Fix to file permissions issue with packaging.
 
 ## v2.1 (2016-08-09)
 
-[Full list of changes from v2.0](https://github.com/django-dj_assets/django-dj_assets/compare/2.0...2.1)
+[Full list of changes from v2.0](https://github.com/django-dj_compressor/django-dj_compressor/compare/2.0...2.1)
 
 - Add Django 1.10 compatibility
 - Add support for inheritance using a variable in offline compression
@@ -185,7 +185,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v2.0 (2016-01-07)
 
-[Full list of changes from v1.6](https://github.com/django-dj_assets/django-dj_assets/compare/1.6...2.0)
+[Full list of changes from v1.6](https://github.com/django-dj_compressor/django-dj_compressor/compare/1.6...2.0)
 
 - Add Django 1.9 compatibility
 - Remove official support for Django 1.4 and 1.7
@@ -200,7 +200,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v1.6 (2015-11-19)
 
-[Full list of changes from v1.5](https://github.com/django-dj_assets/django-dj_assets/compare/1.5...1.6)
+[Full list of changes from v1.5](https://github.com/django-dj_compressor/django-dj_compressor/compare/1.5...1.6)
 
 - Upgrade rcssmin and rjsmin
 - Apply CssAbsoluteFilter to precompiled css even when compression is disabled
@@ -213,7 +213,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v1.5 (2015-03-27)
 
-[Full list of changes from v1.4](https://github.com/django-dj_assets/django-dj_assets/compare/1.4...1.5)
+[Full list of changes from v1.4](https://github.com/django-dj_compressor/django-dj_compressor/compare/1.4...1.5)
 
 - Fix compress command and run automated tests for Django 1.8
 - Fix Django 1.8 warnings
@@ -256,7 +256,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 - *Backward incompatible changes*
 
   - Dropped support for Python 2.5. Removed `any` and `walk` compatibility
-    functions in `dj_assets.utils`.
+    functions in `dj_compressor.utils`.
 
   - Removed compatibility with some old django settings:
 
@@ -290,7 +290,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 - Added contributing docs. Be sure to check them out and start contributing!
 
-- Moved CI to Travis: <http://travis-ci.org/django-dj_assets/django-compressor>
+- Moved CI to Travis: <http://travis-ci.org/django-dj_compressor/django-compressor>
 
 - Introduced a new `compressed` context dictionary that is passed to
   the templates that are responsible for rendering the compressed snippets.
@@ -298,30 +298,30 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
   This is a **backwards-incompatible change** if you've overridden any of
   the included templates:
 
-  - `dj_assets/css_file.html`
-  - `dj_assets/css_inline.html`
-  - `dj_assets/js_file.html`
-  - `dj_assets/js_inline.html`
+  - `dj_compressor/css_file.html`
+  - `dj_compressor/css_inline.html`
+  - `dj_compressor/js_file.html`
+  - `dj_compressor/js_inline.html`
 
   The variables passed to those templates have been namespaced in a
   dictionary, so it's easy to fix your own templates.
 
-  For example, the old `dj_assets/js_file.html`:
+  For example, the old `dj_compressor/js_file.html`:
 
   ```
   <script type="text/javascript" src="{{ url }}"></script>
   ```
 
-  The new `dj_assets/js_file.html`:
+  The new `dj_compressor/js_file.html`:
 
   ```
   <script type="text/javascript" src="{{ compressed.url }}"></script>
   ```
 
-- Removed old templates named `dj_assets/css.html` and
-  `dj_assets/js.html` that were originally left for backwards
+- Removed old templates named `dj_compressor/css.html` and
+  `dj_compressor/js.html` that were originally left for backwards
   compatibility. If you've overridden them, just rename them to
-  `dj_assets/css_file.html` or `dj_assets/js_file.html` and
+  `dj_compressor/css_file.html` or `dj_compressor/js_file.html` and
   make sure you've accounted for the backwards incompatible change
   of the template context mentioned above.
 
@@ -330,9 +330,9 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
   if the YUI compressor is shipped as a script like
   `/usr/bin/yui-compressor`.
 
-- Changed the sender parameter of the {func}`~dj_assets.signals.post_compress`
-  signal to be either {class}`dj_assets.css.CssCompressor` or
-  {class}`dj_assets.js.JsCompressor` for easier customization.
+- Changed the sender parameter of the {func}`~dj_compressor.signals.post_compress`
+  signal to be either {class}`dj_compressor.css.CssCompressor` or
+  {class}`dj_compressor.js.JsCompressor` for easier customization.
 
 - Correctly handle offline compressing files that are found in `{% if %}`
   template blocks.
@@ -400,7 +400,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 ## v1.0.1
 
-- Fixed regression in `dj_assets.utils.staticfiles` compatibility
+- Fixed regression in `dj_compressor.utils.staticfiles` compatibility
   module.
 
 ## v1.0
@@ -415,11 +415,11 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
   now only has the form `'django_compressor.<KEY>'`.
 
   To revert to the previous way simply set the `COMPRESS_CACHE_KEY_FUNCTION`
-  to `'dj_assets.cache.socket_cachekey'`.
+  to `'dj_compressor.cache.socket_cachekey'`.
 
 - **BACKWARDS-INCOMPATIBLE** Renamed ambigously named
   `COMPRESS_DATA_URI_MAX_SIZE` setting to `COMPRESS_DATA_URI_MAX_SIZE`.
-  It's the maximum size the `dj_assets.filters.datauri.DataUriFilter`
+  It's the maximum size the `dj_compressor.filters.datauri.DataUriFilter`
   filter will embed files as data: URIs.
 
 - Added `COMPRESS_CSS_HASHING_METHOD` setting with the options `'mtime'`
@@ -446,7 +446,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 
 - Uses the current context when rendering the render templates.
 
-- Added {func}`post_compress<dj_assets.signals.post_compress>` signal.
+- Added {func}`post_compress<dj_compressor.signals.post_compress>` signal.
 
 ## v0.9.2
 
@@ -529,7 +529,7 @@ Major improvements and a lot of bugfixes, some of which are:
   to Django 1.3, compressor officially supports finding the files to
   compress using the app's finder API. Have a look at the documentation
   about {ref}`remote storages <remote_storages>` in case you want to use
-  those together with dj_assets.
+  those together with dj_compressor.
 
 - New `compress` management command which allows pre-running of what the
   compress template tag does.
@@ -547,7 +547,7 @@ Major improvements and a lot of bugfixes, some of which are:
   )
   ```
 
-- Added [cssmin] filter (`dj_assets.filters.CSSMinFilter`) based on
+- Added [cssmin] filter (`dj_compressor.filters.CSSMinFilter`) based on
   Zachary Voase's Python port of the YUI CSS compression algorithm.
 
 - Reimplemented the dog-piling prevention.
@@ -559,13 +559,13 @@ Major improvements and a lot of bugfixes, some of which are:
 - Added `mtime_cache` management command to add and/or remove all mtimes
   from the cache.
 
-- Moved docs to Read The Docs: <https://django-dj_assets.readthedocs.io/en/latest/>
+- Moved docs to Read The Docs: <https://django-dj_compressor.readthedocs.io/en/latest/>
 
-- Added optional `dj_assets.storage.GzipCompressorFileStorage` storage
+- Added optional `dj_compressor.storage.GzipCompressorFileStorage` storage
   backend that gzips of the saved files automatically for easier deployment.
 
 - Reimplemented a few filters on top of the new
-  `dj_assets.filters.base.CompilerFilter` to be a bit more DRY.
+  `dj_compressor.filters.base.CompilerFilter` to be a bit more DRY.
 
 - Added tox based test configuration, testing on Django 1.1-1.3 and Python
   2.5-2.7.

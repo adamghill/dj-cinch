@@ -41,6 +41,7 @@ minify = [
 test = [
   "coverage",
   "pytest",
+  "pytest-benchmark",
   "pytest-cov",
   "pytest-django",
   "ruff",

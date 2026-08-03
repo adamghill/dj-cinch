@@ -62,7 +62,7 @@ class AssetsSettings:
         "OFFLINE_MANIFEST_STORAGE": "dj_assets.storage.OfflineManifestFileStorage",
         # Placeholder used instead of ASSETS["URL"] during offline compression.
         # Affects manifest file contents only.
-        "URL_PLACEHOLDER": "/__compressor_url_placeholder__/",
+        "URL_PLACEHOLDER": "/__assets_url_placeholder__/",
     }
 
     def __getattr__(self, name):
