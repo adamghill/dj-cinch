@@ -24,8 +24,9 @@ in `benchmarks/offline.py` (4 workers, medians of 4 runs, nothing changed betwee
 ## Decision
 Not built yet. The large gain is with slow precompilers. `ASSETS["CACHEABLE_PRECOMPILERS"]` with a
 cache that outlives the process already covers the ones that compile each file on its own, and the
-ones with imports (Sass, bundlers) can't be skipped until they declare what they read. The slow
-storage case gets nearly the same from dropping one call ([follow-ups](../follow-ups.md)). Build it
+ones with imports (Sass, bundlers) can't be skipped until they declare what they read. Two
+simpler changes made since then took the slow storage project to 0.29 s and the one with 1,000
+templates without blocks to 0.21 s. Build it
 when a real project's build is slow for a reason those don't fix. If it is built:
 
 - It is opt-in.

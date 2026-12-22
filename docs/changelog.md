@@ -7,6 +7,8 @@
 - Fixed offline compression mixing up blocks that have the same content but a different kind,
   mode or name. The manifest keys changed, so run `manage.py compress` again after upgrading.
 - Fixed a race that could render the same node in two threads during offline compression.
+- `manage.py compress` no longer parses templates that can't contain a `{% compress %}` block. It
+  also no longer reports syntax errors in those templates.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.

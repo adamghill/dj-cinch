@@ -1,7 +1,8 @@
+import re
 from copy import copy
 
 from django import template
-from django.template import Context
+from django.template import Context, engines
 from django.template.base import Node, VariableNode, TextNode, NodeList
 from django.template.defaulttags import IfNode
 from django.template.loader import get_template
@@ -15,6 +16,9 @@ from django.template.loader_tags import (
 
 from dj_assets.exceptions import TemplateSyntaxError, TemplateDoesNotExist
 from dj_assets.templatetags.compress import CompressorNode
+
+
+TAG_NAME_PATTERN = re.compile(r"{%\s*([^\s%]+)")
 
 
 def handle_extendsnode(extendsnode, context):
@@ -101,6 +105,51 @@ def expand_blocknode(node, block_stack, block_context):
 class DjangoParser:
     def __init__(self, charset):
         self.charset = charset
+        self._block_tags = {}
+
+    def get_block_tags(self, engine):
+        """
+        Return the names of the tags that can put a compress node in a template:
+        ``extends``, because a child can fill a block inside its parent's compress
+        tag, and every tag that isn't Django's own, because it can build any node.
+        """
+        if engine not in self._block_tags:
+            names = {"extends"}
+            for library in [
+                *engine.template_builtins,
+                *engine.template_libraries.values(),
+            ]:
+                names.update(
+                    name
+                    for name, function in library.tags.items()
+                    if not getattr(function, "__module__", "").startswith("django.")
+                )
+            self._block_tags[engine] = names
+        return self._block_tags[engine]
+
+    def can_have_blocks(self, template_name):
+        """
+        Return False if the template's source shows that it has no compress nodes,
+        so it doesn't need to be parsed. If in doubt, return True.
+        """
+        for backend in engines.all():
+            engine = getattr(backend, "engine", None)
+            if engine is None:
+                return True
+            for loader in engine.template_loaders:
+                try:
+                    for origin in loader.get_template_sources(template_name):
+                        try:
+                            source = loader.get_contents(origin)
+                        except template.TemplateDoesNotExist:
+                            continue
+                        names = set(TAG_NAME_PATTERN.findall(source))
+                        return not names.isdisjoint(self.get_block_tags(engine))
+                except (AttributeError, NotImplementedError, OSError, UnicodeError):
+                    # A loader without sources, or an unreadable file: parsing the
+                    # template finds it or reports the error.
+                    return True
+        return True
 
     def parse(self, template_name):
         try:

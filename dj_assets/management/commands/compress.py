@@ -186,6 +186,8 @@ class Command(BaseCommand):
             log.write("Compressing... ")
 
         for template_name in templates:
+            if not parser.can_have_blocks(template_name):
+                continue
             try:
                 template = parser.parse(template_name)
                 template.template_name = template_name

@@ -7,13 +7,16 @@ from pathlib import Path
 from unittest.mock import patch
 
 from django.core.management import CommandError
-from django.template import Context
+from django.template import Context, Library
 from django.template.loader import get_template
 from django.test import SimpleTestCase
 
 from dj_assets.cache import flush_offline_manifest
+from dj_assets.exceptions import OfflineGenerationError, TemplateDoesNotExist
 from dj_assets.management.commands.compress import Command
+from dj_assets.offline.django import DjangoParser
 from dj_assets.storage import CompressorFileStorage
+from dj_assets.templatetags.compress import CompressorNode
 
 
 class OfflineProjectTestCase(SimpleTestCase):
@@ -180,3 +183,85 @@ class ForcedSaveTestCase(OfflineProjectTestCase):
                 self.compress()
         exists.assert_not_called()
         self.assertTrue(save.called)
+
+
+register = Library()
+
+
+@register.tag("js-bundle")
+def bundle(parser, token):
+    """A project's own tag that builds a compress node under another name."""
+    nodelist = parser.parse(("endbundle",))
+    parser.delete_first_token()
+    return CompressorNode(nodelist, "js", "file", None)
+
+
+class SkippedTemplateTestCase(OfflineProjectTestCase):
+    script = "<script>var a = 1;</script>"
+
+    def parsed(self):
+        with patch.object(DjangoParser, "parse", autospec=True) as parse:
+            parse.side_effect = TemplateDoesNotExist("not parsed in this test")
+            with self.assertRaises(OfflineGenerationError):
+                self.compress()
+        return {call.args[1] for call in parse.call_args_list}
+
+    def test_only_templates_that_can_have_a_block_are_parsed(self):
+        (self.templates / "plain.html").write_text(
+            "{% load static %}{% if a %}{% static 'a.js' %}{% else %}b{% endif %}"
+        )
+        self.write("block.html", "{% compress js %}{% endcompress %}")
+        (self.templates / "child.html").write_text("{% extends 'block.html' %}")
+        parsed = self.parsed()
+        self.assertNotIn("plain.html", parsed)
+        self.assertLessEqual({"block.html", "child.html"}, parsed)
+
+    def test_child_that_fills_its_parents_block(self):
+        self.write(
+            "base.html",
+            "{% compress js %}{% block js %}{% endblock %}{% endcompress %}",
+        )
+        (self.templates / "child.html").write_text(
+            "{% extends 'base.html' %}{% block js %}" + self.script + "{% endblock %}"
+        )
+        self.compress()
+        self.assertIn("CACHE/js/", self.render("child.html"))
+
+    def test_tags_without_spaces(self):
+        (self.templates / "a.html").write_text(
+            "{%load compress%}{%compress js%}" + self.script + "{%endcompress%}"
+        )
+        self.compress()
+        self.assertIn("CACHE/js/", self.render("a.html"))
+
+    def test_custom_tag_that_builds_a_compress_node(self):
+        engine = {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+            "DIRS": [str(self.templates)],
+            "OPTIONS": {"libraries": {"bundles": "tests.test_offline_command"}},
+        }
+        (self.templates / "a.html").write_text(
+            "{% load bundles %}{% js-bundle %}" + self.script + "{% endbundle %}"
+        )
+        with self.settings(TEMPLATES=[engine]):
+            self.compress()
+            self.assertIn("CACHE/js/", self.render("a.html"))
+
+    def test_first_template_directory_wins(self):
+        other = self.templates.parent / "other"
+        other.mkdir()
+        (other / "a.html").write_text("no block here")
+        (self.templates / "b.html").write_text("no block here")
+        block = "{% load compress %}{% compress js %}{% endcompress %}"
+        (self.templates / "a.html").write_text(block)
+        (other / "b.html").write_text(block)
+        engine = {
+            "BACKEND": "django.template.backends.django.DjangoTemplates",
+            "APP_DIRS": True,
+            "DIRS": [str(self.templates), str(other)],
+        }
+        with self.settings(TEMPLATES=[engine]):
+            parsed = self.parsed()
+        self.assertIn("a.html", parsed)
+        self.assertNotIn("b.html", parsed)
