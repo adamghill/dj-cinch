@@ -7,9 +7,6 @@ an ADR in [adr/](adr/README.md).
 Reviewed up to 4.7.0 and `f04f40b` (2026-11-19). The fork point is `d08bcab`. Its other changes don't
 apply here: they're for Jinja2, Brotli and its own test requirements, or are already in the fork.
 
-- **Replace the deprecated `codecs.open`** in `Compressor.get_filecontent` (upstream `24c0650`), but
-  with `open(filename, encoding=charset, newline="")`. Upstream left `newline` out, which turns CRLF
-  into LF and so changes the output and its hash for files with Windows line endings.
 - **Test on Django 6.1 and Python 3.15 in CI** (upstream `8d8a2eb`, `2bc8c46`). The suite passed on
   both on 2026-12-22, so only the matrix and the classifiers need to change.
 - **Decide whether to drop Django 4.2 and 5.1, and Python 3.10,** as upstream did. The shared

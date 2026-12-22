@@ -5,7 +5,7 @@ import os
 import re
 import sys
 from shutil import copytree, rmtree
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 
 from django.core.cache.backends import locmem
 from django.test import SimpleTestCase
@@ -605,3 +605,21 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
         with open(result_filename, "r") as f:
             result = f.read()
         self.assertTrue(test_css_content not in result)
+
+
+class GetFileContentTestCase(SimpleTestCase):
+    def read(self, content, charset):
+        with TemporaryDirectory() as directory:
+            path = os.path.join(directory, "a.js")
+            with open(path, "wb") as file:
+                file.write(content)
+            return JsCompressor("js").get_filecontent(path, charset)
+
+    def test_line_endings_are_kept(self):
+        self.assertEqual(self.read(b"a\r\nb\n", "utf-8"), "a\r\nb\n")
+
+    def test_byte_order_mark_is_removed(self):
+        self.assertEqual(self.read(b"\xef\xbb\xbfa", "utf-8"), "a")
+
+    def test_charset_is_used(self):
+        self.assertEqual(self.read(b"\xe9", "latin-1"), "\xe9")

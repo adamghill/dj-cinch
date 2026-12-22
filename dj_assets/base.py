@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import base64
-import codecs
 import hashlib
 import os
 from importlib import import_module
@@ -228,7 +227,8 @@ class Compressor:
         if charset == "utf-8":
             # Removes BOM
             charset = "utf-8-sig"
-        with codecs.open(filename, "r", charset) as fd:
+        # Keep line endings as they are: changing them would change the output hash.
+        with open(filename, encoding=charset, newline="") as fd:
             try:
                 return fd.read()
             except IOError as e:
