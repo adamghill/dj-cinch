@@ -2,6 +2,8 @@
 
 ## Next
 
+- `manage.py compress` now fails when the content of a `{% compress %}` block can't be
+  rendered. Before, the block was left out of the manifest and the command reported success.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.
 - Removed legacy parser support (Lxml, BeautifulSoup, html5lib) and their optional dependencies.

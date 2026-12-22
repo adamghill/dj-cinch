@@ -276,32 +276,42 @@ class Command(BaseCommand):
     def _compress_template(offline_manifest, nodes, parser, template, errors):
         for node, node_contexts in nodes.items():
             for context in node_contexts:
-                context.push()
-                if not parser.process_template(template, context):
-                    continue
-
-                parser.process_node(template, context, node)
-                rendered = parser.render_nodelist(template, context, node)
-                key = get_offline_hexdigest(rendered)
-
-                # Atomically check if the key exists in offline manifest.
-                # If it doesn't, set a placeholder key (None). This is to prevent
-                # concurrent _compress_template instances from rendering the
-                # same node, and then writing to the same file.
-                with offline_manifest_lock:
-                    if key in offline_manifest:
-                        continue
-
-                    offline_manifest[key] = None
-
-                node_id = id(node)
-
-                with node_locks_lock:
-                    node_lock = node_locks[node_id]
-
+                key = None
                 try:
-                    with node_lock:
-                        result = parser.render_node(template, context, node)
+                    with context.push():
+                        if not parser.process_template(template, context):
+                            continue
+
+                        parser.process_node(template, context, node)
+                        rendered = parser.render_nodelist(template, context, node)
+                        node_key = get_offline_hexdigest(rendered)
+
+                        # Atomically check if the key exists in offline manifest.
+                        # If it doesn't, set a placeholder key (None). This is to prevent
+                        # concurrent _compress_template instances from rendering the
+                        # same node, and then writing to the same file.
+                        with offline_manifest_lock:
+                            if node_key in offline_manifest:
+                                continue
+
+                            key = node_key
+                            offline_manifest[key] = None
+
+                        node_id = id(node)
+
+                        with node_locks_lock:
+                            node_lock = node_locks[node_id]
+
+                        try:
+                            with node_lock:
+                                result = parser.render_node(template, context, node)
+                        finally:
+                            with node_locks_lock:
+                                node_locks.pop(node_id, None)
+
+                        offline_manifest[key] = result.replace(
+                            settings.URL, settings.URL_PLACEHOLDER
+                        )
                 except Exception as e:
                     errors.append(
                         CommandError(
@@ -309,14 +319,9 @@ class Command(BaseCommand):
                             "%s" % (template.template_name, smart_str(e))
                         )
                     )
-                    del offline_manifest[key]
+                    if key is not None:
+                        del offline_manifest[key]
                     return
-                finally:
-                    with node_locks_lock:
-                        node_locks.pop(node_id, None)
-                result = result.replace(settings.URL, settings.URL_PLACEHOLDER)
-                offline_manifest[key] = result
-                context.pop()
 
     def handle_extensions(self, extensions=("html",)):
         """
