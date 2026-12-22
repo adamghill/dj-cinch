@@ -50,22 +50,21 @@ def get_mtime_cachekey(filename):
     return get_cachekey("mtime.%s" % get_hexdigest(filename))
 
 
-def get_offline_hexdigest(render_template_string):
-    return get_hexdigest(
-        # Make the hexdigest determination independent of STATIC_URL
-        render_template_string.replace(
-            # Cast ``settings.STATIC_URL`` to a string to allow it to be
-            # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
-            # as a *path prefix* to the output URL.
-            # See https://code.djangoproject.com/ticket/25598.
-            str(settings.STATIC_URL),
-            "",
-        )
+def get_offline_hexdigest(render_template_string, kind, mode, name=None):
+    """
+    Return the offline manifest key of a compress block: its rendered content
+    plus the tag arguments, because each of them changes the output.
+    """
+    # Make the hexdigest determination independent of STATIC_URL
+    content = render_template_string.replace(
+        # Cast ``settings.STATIC_URL`` to a string to allow it to be
+        # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
+        # as a *path prefix* to the output URL.
+        # See https://code.djangoproject.com/ticket/25598.
+        str(settings.STATIC_URL),
+        "",
     )
-
-
-def get_offline_cachekey(source):
-    return get_cachekey("offline.%s" % get_offline_hexdigest(source))
+    return get_hexdigest(json.dumps([kind, mode, name, content]))
 
 
 _offline_manifest = None

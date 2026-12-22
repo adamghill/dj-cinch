@@ -62,13 +62,13 @@ class CompressorMixin:
         """
         return (settings.ENABLED and settings.OFFLINE) or forced
 
-    def render_offline(self, context):
+    def render_offline(self, context, kind, mode, name=None):
         """
         If enabled and in offline mode, and not forced check the offline cache
         and return the result if given
         """
         original_content = self.get_original_content(context)
-        key = get_offline_hexdigest(original_content)
+        key = get_offline_hexdigest(original_content, kind, mode, name)
         offline_manifest = get_offline_manifest()
         if key in offline_manifest:
             return offline_manifest[key].replace(
@@ -99,15 +99,16 @@ class CompressorMixin:
     def render_compressed(
         self, context, kind, mode, name=None, forced=False, log=None, verbosity=0
     ):
+        name = name or getattr(self, "name", None)
+
         # See if it has been rendered offline
         if self.is_offline_compression_enabled(forced) and not forced:
-            return self.render_offline(context)
+            return self.render_offline(context, kind, mode, name)
 
         # Take a shortcut if we really don't have anything to do
         if not settings.ENABLED and not settings.PRECOMPILERS and not forced:
             return self.get_original_content(context)
 
-        name = name or getattr(self, "name", None)
         context["compressed"] = {"name": name}
         compressor = self.get_compressor(context, kind, log, verbosity)
 

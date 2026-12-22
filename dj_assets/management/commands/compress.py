@@ -284,7 +284,9 @@ class Command(BaseCommand):
 
                         parser.process_node(template, context, node)
                         rendered = parser.render_nodelist(template, context, node)
-                        node_key = get_offline_hexdigest(rendered)
+                        node_key = get_offline_hexdigest(
+                            rendered, node.kind, node.mode, node.name
+                        )
 
                         # Atomically check if the key exists in offline manifest.
                         # If it doesn't, set a placeholder key (None). This is to prevent

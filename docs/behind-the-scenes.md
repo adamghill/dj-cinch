@@ -17,7 +17,7 @@ even know which files are concerned actually, since it doesn't look inside the
 nodelist of the template block enclosed by the `compress` template tag.
 The offline cache manifest is just a json file, stored on disk inside the
 directory that holds the compressed files. The format of the manifest is simply
-a key-value dictionary, with the hash of the nodelist being the key,
+a key-value dictionary, with the hash of the nodelist and the tag's arguments being the key,
 and the HTML containing the element code for the combined file or piece of code
 being the value. The `compress` management command generates the
 offline manifest as well as the combined files referenced in the manifest.

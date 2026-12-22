@@ -61,3 +61,39 @@ class SwallowedErrorTestCase(OfflineProjectTestCase):
         )
         with self.assertRaisesMessage(CommandError, "bad.html"):
             self.compress()
+
+
+class ManifestKeyTestCase(OfflineProjectTestCase):
+    script = "<script>var a = 1;</script>{% endcompress %}"
+
+    def test_file_and_inline_blocks_keep_their_own_output(self):
+        self.write("file.html", "{% compress js %}" + self.script)
+        self.write("inline.html", "{% compress js inline %}" + self.script)
+        self.compress()
+        self.assertIn("src=", self.render("file.html"))
+        self.assertNotIn("src=", self.render("inline.html"))
+        self.assertIn("var a = 1;", self.render("inline.html"))
+
+    def test_block_names_keep_their_own_output(self):
+        self.write("one.html", "{% compress js file one %}" + self.script)
+        self.write("two.html", "{% compress js file two %}" + self.script)
+        self.compress()
+        self.assertIn("/one.", self.render("one.html"))
+        self.assertIn("/two.", self.render("two.html"))
+
+    def test_kinds_keep_their_own_output(self):
+        content = (
+            "<style>p { color: red; }</style><script>var a = 1;</script>"
+            "{% endcompress %}"
+        )
+        self.write("css.html", "{% compress css %}" + content)
+        self.write("js.html", "{% compress js %}" + content)
+        self.compress()
+        self.assertIn("CACHE/css/", self.render("css.html"))
+        self.assertIn("CACHE/js/", self.render("js.html"))
+
+    def test_identical_blocks_share_one_entry(self):
+        self.write("a.html", "{% compress js %}" + self.script)
+        self.write("b.html", "{% compress js %}" + self.script)
+        count, _ = self.compress()
+        self.assertEqual(count, 1)

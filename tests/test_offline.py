@@ -751,7 +751,7 @@ class TestCompressCommand(OfflineTestCaseMixin, TestCase):
         manifest_django = get_offline_manifest()
         manifest_django_expected = self._build_expected_manifest(
             {
-                "0fed9c02607acba22316a328075a81a74e0983ae79470daa9d3707a337623dc3": "ccc1059db3af"
+                "b84362e0c20e9d8bb89724a31e343be329b29f576c94c1f0feaa02153ffe6949": "ccc1059db3af"
             }
         )
         self.assertEqual(manifest_django, manifest_django_expected)
@@ -828,6 +828,10 @@ class OfflineCompressPerNodeLockingTestCase(TestCase):
     """
 
     class DummyNode:
+        kind = "js"
+        mode = "file"
+        name = None
+
         def __init__(self, rendered):
             self.rendered = rendered
 
