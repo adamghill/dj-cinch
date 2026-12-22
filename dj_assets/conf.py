@@ -2,6 +2,7 @@ import os
 
 from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
+from django.core.signals import setting_changed
 
 
 class AssetsSettings:
@@ -9,7 +10,10 @@ class AssetsSettings:
     Lazy settings accessor for dj-assets.
 
     Reads from ``django.conf.settings.ASSETS`` and falls back to the defaults
-    below. Any attribute not in the assets settings is delegated to Django's
+    below. A value is kept in the instance's ``__dict__`` after its first use, so
+    ``__getattr__`` isn't called for it again until a setting changes.
+
+    Any attribute not in the assets settings is delegated to Django's
     global settings object, so ``settings.STATIC_URL`` continues to work.
     """
 
@@ -65,6 +69,13 @@ class AssetsSettings:
         "URL_PLACEHOLDER": "/__assets_url_placeholder__/",
     }
 
+    def __init__(self):
+        setting_changed.connect(self._clear_cache)
+
+    def _clear_cache(self, **kwargs):
+        for name in self._defaults:
+            self.__dict__.pop(name, None)
+
     def __getattr__(self, name):
         if name.startswith("_"):
             raise AttributeError(name)
@@ -85,11 +96,16 @@ class AssetsSettings:
         if not isinstance(user_assets, dict):
             raise ImproperlyConfigured("The ASSETS setting must be a dictionary.")
 
+        cacheable = True
         if name in user_assets:
             value = user_assets[name]
         else:
-            default = self._defaults[name]
-            value = default() if callable(default) else default
+            value = self._defaults[name]
+            if callable(value):
+                # It follows a Django setting, which can change without a signal:
+                # Django's test runner assigns DEBUG directly.
+                cacheable = False
+                value = value()
 
         # Deep merge BACKENDS so users can override one kind without copying
         # the entire default dictionary.
@@ -100,6 +116,8 @@ class AssetsSettings:
         if configure_method:
             value = configure_method(value)
 
+        if cacheable:
+            self.__dict__[name] = value
         return value
 
     def _merge_backends(self, user_backends):
@@ -132,6 +150,7 @@ class AssetsSettings:
             user_assets = {}
             setattr(django_settings, "ASSETS", user_assets)
         user_assets[name] = value
+        self.__dict__.pop(name, None)
 
     def __delattr__(self, name):
         if name.startswith("_"):
@@ -141,6 +160,7 @@ class AssetsSettings:
         user_assets = getattr(django_settings, "ASSETS", None)
         if user_assets and name in user_assets:
             del user_assets[name]
+            self.__dict__.pop(name, None)
             return
 
         raise AttributeError(name)
