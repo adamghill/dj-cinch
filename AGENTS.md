@@ -4,8 +4,8 @@
 
 `dj-assets` is a Django library that combines and minifies linked/inline JavaScript or CSS in a Django template into cacheable static files. It is a fork of `django-compressor` with a pluggable backend architecture and a trimmed, modernized core.
 
-- Language: Python (>=3.10)
-- Framework: Django (4.2, 5.1, 5.2, 6.0)
+- Language: Python (>=3.11)
+- Framework: Django (5.2, 6.0, 6.1)
 - Package manager: `uv`
 - Build backend: setuptools
 - License: MIT
@@ -74,7 +74,7 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 ## Testing Notes
 
 - Tests are run via pytest using `tests/settings.py`.
-- The test matrix covers Python 3.10–3.14 against Django 4.2, 5.1, 5.2, and 6.0.
+- The test matrix covers Python 3.11–3.14 against Django 5.2, 6.0, and 6.1, with the same pairs as `../django-lib-conventions/templates/noxfile.py`.
 - `dj_assets.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
 - Coverage is collected with branch coverage, source-limited to `dj_assets`.
 
@@ -127,7 +127,7 @@ and `dj_assets.filters.CommandOutputFilter` (final-output command runner).
 ## Decision Records
 
 - Read `docs/adr/README.md` before proposing a design change or a speedup; it lists what was already rejected or deferred, and why.
-- When you choose between alternatives, or reject or defer an idea, add an ADR in `docs/adr/` and a row in its `README.md`. The format follows "Decision records" in `../django-lib-conventions/docs/conventions.md`; the rest of those conventions aren't adopted yet.
+- When you choose between alternatives, or reject or defer an idea, add an ADR in `docs/adr/` and a row in its `README.md`. The format follows "Decision records" in `../django-lib-conventions/docs/conventions.md`; of the rest, only the supported versions are adopted so far.
 - Known bugs, gaps and small tasks go in `docs/follow-ups.md`. Delete an entry when it's done.
 - Don't add plan files to the repo.
 

@@ -2,6 +2,8 @@
 
 ## Next
 
+- **Breaking:** Drop support for Python 3.10 and for Django 4.2 and 5.1.
+- Add support for Django 6.1.
 - Replaced the deprecated `codecs.open`.
 - `manage.py compress` now fails when the content of a `{% compress %}` block can't be
   rendered. Before, the block was left out of the manifest and the command reported success.
