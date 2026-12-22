@@ -1,0 +1,19 @@
+# Architecture decision records
+
+An ADR records a choice between alternatives, or an idea that was rejected or deferred. Known bugs,
+gaps and small tasks are in [../follow-ups.md](../follow-ups.md).
+
+Statuses: **Accepted** (in the code), **Proposed**, **Deferred**, **Rejected**.
+
+The Status line links the commits, PRs and branches that carry the decision, once they are pushed to
+dj-assets' own GitHub repo. Link only what is pushed: a commit that was rebased gets its new hash. A
+mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipeline.md).
+
+| # | Decision | Status |
+|---|---|---|
+| 0001 | [Fork django-compressor and keep its template tag API](0001-fork-django-compressor.md) | Accepted |
+| 0002 | [Backends own the pipeline; filters are one backend](0002-backends-own-the-pipeline.md) | Accepted |
+| 0003 | [Support only Django templates and the standard-library HTML parser](0003-django-templates-and-stdlib-parser-only.md) | Accepted |
+| 0004 | [Run external commands without a shell by default](0004-commands-run-without-a-shell.md) | Accepted |
+| 0005 | [Incremental offline compression, with fingerprints outside the manifest](0005-incremental-offline-compression.md) | Deferred (needs a benchmark) |
+| 0006 | [Offline speedups that are unsafe or worth too little](0006-rejected-offline-speedups.md) | Rejected |

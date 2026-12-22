@@ -22,6 +22,8 @@
   - `settings.py` — Django settings used when running tests.
   - `conftest.py` — Pytest configuration and fixtures.
 - `docs/` — Sphinx documentation (source suffix `.md`, uses `myst_parser` and `furo` theme).
+  - `adr/` — Architecture decision records (not part of the Sphinx build).
+  - `follow-ups.md` — Known bugs and small tasks (not part of the Sphinx build).
 - `justfile` — Common development commands.
 - `pyproject.toml` — Project metadata, dependencies, and tool configuration.
 
@@ -111,6 +113,13 @@ Use **filters inside `FiltersBackend`** for the legacy filter-chain behavior
 (URL rewriting, minification, simple pre/post-processing). Built-in command
 filters are `dj_assets.filters.CommandInputFilter` (per-hunk precompilation)
 and `dj_assets.filters.CommandOutputFilter` (final-output command runner).
+
+## Decision Records
+
+- Read `docs/adr/README.md` before proposing a design change or a speedup; it lists what was already rejected or deferred, and why.
+- When you choose between alternatives, or reject or defer an idea, add an ADR in `docs/adr/` and a row in its `README.md`. The format follows "Decision records" in `../django-lib-conventions/docs/conventions.md`; the rest of those conventions aren't adopted yet.
+- Known bugs, gaps and small tasks go in `docs/follow-ups.md`. Delete an entry when it's done.
+- Don't add plan files to the repo.
 
 ## CI
 
