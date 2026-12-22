@@ -6,6 +6,7 @@
   rendered. Before, the block was left out of the manifest and the command reported success.
 - Fixed offline compression mixing up blocks that have the same content but a different kind,
   mode or name. The manifest keys changed, so run `manage.py compress` again after upgrading.
+- Fixed a race that could render the same node in two threads during offline compression.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.
 - Removed legacy parser support (Lxml, BeautifulSoup, html5lib) and their optional dependencies.

@@ -4,9 +4,10 @@ import sys
 import concurrent.futures
 from threading import Lock
 
-from collections import OrderedDict, defaultdict
+from collections import OrderedDict
 from fnmatch import fnmatch
 from importlib import import_module
+from weakref import WeakKeyDictionary
 
 import django
 from django.core.management.base import BaseCommand, CommandError
@@ -33,7 +34,9 @@ from dj_assets.utils import get_mod_func
 
 offline_manifest_lock = Lock()
 node_locks_lock = Lock()
-node_locks = defaultdict(Lock)
+# Each node keeps its lock for as long as the node exists. Removing a lock after
+# a render would let a new thread skip the queue of threads waiting on it.
+node_locks = WeakKeyDictionary()
 
 
 class Command(BaseCommand):
@@ -299,17 +302,11 @@ class Command(BaseCommand):
                             key = node_key
                             offline_manifest[key] = None
 
-                        node_id = id(node)
-
                         with node_locks_lock:
-                            node_lock = node_locks[node_id]
+                            node_lock = node_locks.setdefault(node, Lock())
 
-                        try:
-                            with node_lock:
-                                result = parser.render_node(template, context, node)
-                        finally:
-                            with node_locks_lock:
-                                node_locks.pop(node_id, None)
+                        with node_lock:
+                            result = parser.render_node(template, context, node)
 
                         offline_manifest[key] = result.replace(
                             settings.URL, settings.URL_PLACEHOLDER

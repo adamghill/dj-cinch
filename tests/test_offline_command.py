@@ -1,5 +1,8 @@
 import io
 import tempfile
+import threading
+import time
+import types
 from pathlib import Path
 
 from django.core.management import CommandError
@@ -97,3 +100,69 @@ class ManifestKeyTestCase(OfflineProjectTestCase):
         self.write("b.html", "{% compress js %}" + self.script)
         count, _ = self.compress()
         self.assertEqual(count, 1)
+
+
+class NodeLockTestCase(OfflineProjectTestCase):
+    def test_late_thread_waits_for_the_lock_others_are_queued_on(self):
+        """
+        One thread renders, a second waits for the lock, and a third arrives
+        when the first is done. The third must not overlap the second.
+        """
+
+        class Node(types.SimpleNamespace):
+            __hash__ = object.__hash__
+
+        node = Node(kind="js", mode="file", name=None)
+        state_lock = threading.Lock()
+        active, max_active, calls = 0, 0, 0
+        first_started = threading.Event()
+        release_first = threading.Event()
+        second_started = threading.Event()
+
+        def render_node(template, context, node):
+            nonlocal active, max_active, calls
+            with state_lock:
+                calls += 1
+                call = calls
+                active += 1
+                max_active = max(max_active, active)
+            if call == 1:
+                first_started.set()
+                release_first.wait(5)
+            elif call == 2:
+                second_started.set()
+                time.sleep(0.3)
+            with state_lock:
+                active -= 1
+            return ""
+
+        parser = types.SimpleNamespace(
+            process_template=lambda template, context: True,
+            process_node=lambda template, context, node: None,
+            render_nodelist=lambda template, context, node: "content",
+            render_node=render_node,
+        )
+        template = types.SimpleNamespace(template_name="dummy.html")
+        errors = []
+
+        def start():
+            thread = threading.Thread(
+                target=Command._compress_template,
+                args=({}, {node: [Context()]}, parser, template, errors),
+            )
+            thread.start()
+            return thread
+
+        threads = [start()]
+        self.assertTrue(first_started.wait(5))
+        threads.append(start())
+        time.sleep(0.1)  # let the second thread queue on the lock
+        release_first.set()
+        self.assertTrue(second_started.wait(5))
+        threads.append(start())
+        for thread in threads:
+            thread.join(5)
+
+        self.assertEqual(errors, [])
+        self.assertEqual(calls, 3)
+        self.assertEqual(max_active, 1)
