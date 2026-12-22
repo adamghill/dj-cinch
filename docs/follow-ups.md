@@ -3,6 +3,27 @@
 Known bugs, gaps and small tasks. Delete an entry when it's done; a choice between alternatives gets
 an ADR in [adr/](adr/README.md).
 
+## Page render: slower than django-compressor
+- **Cache the settings.** With offline compression, a page with four blocks renders in 70 us;
+  django-compressor 4.7.0 takes 47 us (`uv run benchmarks/compare.py`, 2026-12-21, 10 cores, Django
+  5.2). `AssetsSettings.__getattr__` works a setting out again on every access, about 10 times per
+  block. With the values cached in a prototype, dj-assets took 47 to 49 us. The cache has to be
+  cleared on Django's `setting_changed` signal, when a setting is assigned or deleted on the object,
+  and it must keep a lazy `STATIC_URL` lazy (`OfflineCompressTestCaseWithLazyStringAlikeUrls`).
+
+  | Library | Build | Render a page | Files per page | Output |
+  |---|---|---|---|---|
+  | Django's hashed static files, no bundles | 0.75 s | 50 us | 7 | 2813 KiB |
+  | django-pipeline 4.2.0 | 2.01 s | 155 us | 4 | 2012 KiB |
+  | django-compressor 4.7.0 | 1.55 s | 47 us | 4 | 2072 KiB |
+  | dj-assets | 1.61 s | 70 us | 4 | 2072 KiB |
+
+  The build times of django-compressor and dj-assets are a tie: their ranges overlap.
+
+## Upstream
+- **Review django-compressor 4.7** (2026-11-12), released after the fork, for changes to port. One is
+  known: it replaces the deprecated `codecs.open`, which `Compressor.get_filecontent` still uses.
+
 ## Offline compression: speed
 In this order. The rejected ideas are in [0006](adr/0006-rejected-offline-speedups.md). Compare
 before and after with `uv run python benchmarks/offline.py` (generated projects, about 25 s). The

@@ -56,6 +56,9 @@ just coveragereport        # uv run coverage report
 ```bash
 # Time `manage.py compress` on generated projects (--help for the options)
 uv run python benchmarks/offline.py
+
+# Compare with django-compressor, django-pipeline and plain Django static files
+uv run benchmarks/compare.py
 ```
 
 ### Docs
