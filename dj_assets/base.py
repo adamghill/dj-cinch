@@ -439,7 +439,7 @@ class Compressor:
         the appropriate template with the file's URL.
         """
         new_filepath = self.get_filepath(content, basename=basename)
-        if not self.storage.exists(new_filepath) or forced:
+        if forced or not self.storage.exists(new_filepath):
             self.storage.save(new_filepath, ContentFile(content.encode(self.charset)))
         url = mark_safe(self.storage.url(new_filepath))
         context = {

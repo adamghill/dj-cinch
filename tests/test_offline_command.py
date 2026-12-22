@@ -4,6 +4,7 @@ import threading
 import time
 import types
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.management import CommandError
 from django.template import Context
@@ -12,6 +13,7 @@ from django.test import SimpleTestCase
 
 from dj_assets.cache import flush_offline_manifest
 from dj_assets.management.commands.compress import Command
+from dj_assets.storage import CompressorFileStorage
 
 
 class OfflineProjectTestCase(SimpleTestCase):
@@ -166,3 +168,15 @@ class NodeLockTestCase(OfflineProjectTestCase):
         self.assertEqual(errors, [])
         self.assertEqual(calls, 3)
         self.assertEqual(max_active, 1)
+
+
+class ForcedSaveTestCase(OfflineProjectTestCase):
+    def test_forced_output_does_not_ask_if_the_file_exists(self):
+        self.write(
+            "a.html", "{% compress js %}<script>var a = 1;</script>{% endcompress %}"
+        )
+        with patch.object(CompressorFileStorage, "exists") as exists:
+            with patch.object(CompressorFileStorage, "save") as save:
+                self.compress()
+        exists.assert_not_called()
+        self.assertTrue(save.called)
