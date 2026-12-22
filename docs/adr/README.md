@@ -15,5 +15,5 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0002 | [Backends own the pipeline; filters are one backend](0002-backends-own-the-pipeline.md) | Accepted |
 | 0003 | [Support only Django templates and the standard-library HTML parser](0003-django-templates-and-stdlib-parser-only.md) | Accepted |
 | 0004 | [Run external commands without a shell by default](0004-commands-run-without-a-shell.md) | Accepted |
-| 0005 | [Incremental offline compression, with fingerprints outside the manifest](0005-incremental-offline-compression.md) | Deferred (needs a benchmark) |
+| 0005 | [Incremental offline compression, with fingerprints outside the manifest](0005-incremental-offline-compression.md) | Deferred (needs a real project that gains) |
 | 0006 | [Offline speedups that are unsafe or worth too little](0006-rejected-offline-speedups.md) | Rejected |

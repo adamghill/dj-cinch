@@ -51,6 +51,13 @@ just format                # uv run ruff check --fix dj_assets; uv run ruff form
 just coveragereport        # uv run coverage report
 ```
 
+### Benchmarks
+
+```bash
+# Time `manage.py compress` on generated projects (--help for the options)
+uv run python benchmarks/offline.py
+```
+
 ### Docs
 
 ```bash
