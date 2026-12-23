@@ -6,13 +6,13 @@
 `dj-assets` processes and combines linked and inline JavaScript or CSS in a Django template into single cacheable static files. Optional minification is
 available via the `minify` extra.
 
-It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a trimmed, modernized core.
+It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](docs/changes-from-django-compressor.md) for details and the [migration guide](MIGRATION.md) for instructions.
 
 ## How it works
 
-In your templates, all HTML code between the tags `{% compress js/css %}` and
-`{% endcompress %}` is parsed and searched for CSS or JS. These styles and
-scripts are subsequently processed with optional, configurable backends.
+In your templates, all HTML code between the tags `{% compress css %}` and
+`{% endcompress %}` is parsed and searched for CSS. Likewise, `{% compress js %}` and
+`{% endcompress %}` is parsed and searched for JavaScript. Once found, the styles and scripts are subsequently processed with optional, configurable backends.
 
 As the final step the template tag outputs a `<script>` or `<link>`
 tag pointing to the optimized file. Alternatively it can also inline the
