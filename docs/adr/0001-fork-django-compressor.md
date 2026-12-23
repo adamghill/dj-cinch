@@ -18,5 +18,7 @@ change. The package name, the settings (one `DJ_ASSETS` dict) and the way the li
 - It is almost a drop-in replacement: templates move over unchanged, settings and custom filters
   don't. Every difference is listed in
   [changes-from-django-compressor.md](../changes-from-django-compressor.md).
-- Upstream fixes have to be ported by hand, because the package was renamed.
+- Upstream fixes have to be ported by hand, because the package was renamed. django-compressor is
+  reviewed up to 4.7.0 and `f04f40b` (2026-11-19), and what applies here is ported, except Python
+  3.15 support. The next review starts there.
 - The upstream copyright notices stay in `LICENSE`.

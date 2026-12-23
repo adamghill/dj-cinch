@@ -1,7 +1,6 @@
 # Architecture decision records
 
-An ADR records a choice between alternatives, or an idea that was rejected or deferred. Known bugs,
-gaps and small tasks are in [../follow-ups.md](../follow-ups.md).
+An ADR records a choice between alternatives, or an idea that was rejected or deferred.
 
 Statuses: **Accepted** (in the code), **Proposed**, **Deferred**, **Rejected**.
 
