@@ -1,6 +1,6 @@
 # 0007. Next offline speedups: CSS URLs, worker count, template walks
 
-Status: Proposed · 2026-12-22
+Status: Accepted · 2026-12-23
 
 ## Context
 On the site in `benchmarks/compare.py`, dj-assets builds as fast as django-compressor 4.7.0 (1.40 s and
