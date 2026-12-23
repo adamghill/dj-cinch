@@ -1,10 +1,13 @@
+import contextlib
 import gzip
 import os
 import sys
 import time
+import uuid
 from datetime import datetime
 from urllib.parse import urljoin
 
+from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage, InvalidStorageError, storages
 from django.utils.functional import LazyObject, SimpleLazyObject
 
@@ -64,13 +67,39 @@ class CompressorFileStorage(FileSystemStorage):
         return datetime.fromtimestamp(os.path.getmtime(self.path(name)))
 
     def save(self, filename, content):
-        temp_filename = super().save(filename, content)
-        # If a file already exists  in the target location, FileSystemStorage
-        # will generate an unique filename and save content there instead.
-        # When that happens, we move the file to the intended location using
-        # os.replace() (which is an atomic operation):
-        if temp_filename != filename:
+        # An existing file is never written again, because its name contains a hash
+        # of its content. So it must not be visible before it is complete: write it
+        # under another name, then move it with os.replace(), which is atomic.
+        temp_filename = f"{filename}.{uuid.uuid4().hex}.tmp"
+        try:
+            temp_filename = super().save(temp_filename, content)
             os.replace(self.path(temp_filename), self.path(filename))
+        except BaseException:
+            with contextlib.suppress(OSError):
+                os.remove(self.path(temp_filename))
+            raise
+
+        return filename
+
+    def save_with_copy(self, filename, content, suffix, compress):
+        """
+        Save the file and a compressed copy of it, with the same timestamps.
+        """
+        data = content.read()
+        if isinstance(data, str):
+            data = data.encode()
+        # The copy goes first: if the file exists, its copy has to exist too.
+        copy = CompressorFileStorage.save(
+            self, f"{filename}{suffix}", ContentFile(compress(data))
+        )
+        filename = CompressorFileStorage.save(self, filename, ContentFile(data))
+
+        # os.stat() returns nanosecond resolution on Linux, but os.utime()
+        # only sets microsecond resolution.  Set times on both files to
+        # ensure they are equal.
+        stamp = time.time()
+        os.utime(self.path(filename), (stamp, stamp))
+        os.utime(self.path(copy), (stamp, stamp))
 
         return filename
 
@@ -88,23 +117,7 @@ class GzipCompressorFileStorage(CompressorFileStorage):
     """
 
     def save(self, filename, content):
-        filename = super().save(filename, content)
-        orig_path = self.path(filename)
-        compressed_path = "%s.gz" % orig_path
-
-        with open(orig_path, "rb") as f_in, open(compressed_path, "wb") as f_out:
-            with gzip.GzipFile(fileobj=f_out, mode="wb") as gz_out:
-                gz_out.write(f_in.read())
-
-        # Ensure the file timestamps match.
-        # os.stat() returns nanosecond resolution on Linux, but os.utime()
-        # only sets microsecond resolution.  Set times on both files to
-        # ensure they are equal.
-        stamp = time.time()
-        os.utime(orig_path, (stamp, stamp))
-        os.utime(compressed_path, (stamp, stamp))
-
-        return filename
+        return self.save_with_copy(filename, content, ".gz", gzip.compress)
 
 
 if sys.version_info >= (3, 14):
@@ -118,20 +131,7 @@ if sys.version_info >= (3, 14):
         """
 
         def save(self, filename, content):
-            filename = super().save(filename, content)
-            orig_path = self.path(filename)
-            compressed_path = f"{orig_path}.zst"
-
-            with open(orig_path, "rb") as f_in:
-                with open(compressed_path, "wb") as f_out:
-                    f_out.write(zstd.compress(f_in.read()))
-
-            # Ensure the file timestamps match.
-            stamp = time.time()
-            os.utime(orig_path, (stamp, stamp))
-            os.utime(compressed_path, (stamp, stamp))
-
-            return filename
+            return self.save_with_copy(filename, content, ".zst", zstd.compress)
 
 
 class DefaultStorage(LazyObject):

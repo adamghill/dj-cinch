@@ -1,6 +1,8 @@
 import os
 import sys
 import unittest
+from shutil import rmtree
+from unittest import mock
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import storages
@@ -89,6 +91,50 @@ class StorageTestCase(TestCase):
         filename2 = self.default_storage.save("test.txt", ContentFile("yeah yeah"))
         self.assertEqual(filename1, filename2)
         self.assertNotIn("_", filename2)
+
+    def test_interrupted_save_leaves_no_file(self):
+        class BrokenFile(ContentFile):
+            def chunks(self, chunk_size=None):
+                yield b"half of the con"
+                raise OSError("No space left on device")
+
+        folder = os.path.join(settings.ROOT, "interrupted")
+        self.addCleanup(rmtree, folder, ignore_errors=True)
+        with self.assertRaises(OSError):
+            self.default_storage.save("interrupted/test.css", BrokenFile(b"content"))
+        self.assertEqual(os.listdir(folder), [])
+
+        # An existing file keeps its content
+        self.default_storage.save("interrupted/test.css", ContentFile(b"content"))
+        with self.assertRaises(OSError):
+            self.default_storage.save("interrupted/test.css", BrokenFile(b"content"))
+        self.assertEqual(os.listdir(folder), ["test.css"])
+        with self.default_storage.open("interrupted/test.css") as f:
+            self.assertEqual(f.read(), b"content")
+
+    def test_compressed_copy_is_saved_before_the_file(self):
+        """
+        The file is only written if it doesn't exist, so when it does, its
+        compressed copy has to be complete too.
+        """
+        storages_by_suffix = {".gz": GzipStorage()}
+        if sys.version_info >= (3, 14):
+            storages_by_suffix[".zst"] = ZstdStorage()
+        for suffix, companion_storage in storages_by_suffix.items():
+            with self.subTest(suffix):
+                name = f"order{suffix}/test.css"
+                folder = os.path.join(settings.ROOT, f"order{suffix}")
+                self.addCleanup(rmtree, folder, ignore_errors=True)
+                replaced = []
+                replace = os.replace
+
+                def record(source, target):
+                    replaced.append(os.path.basename(target))
+                    return replace(source, target)
+
+                with mock.patch("dj_assets.storage.os.replace", record):
+                    companion_storage.save(name, ContentFile("content"))
+                self.assertEqual(replaced, [f"test.css{suffix}", "test.css"])
 
     def test_offline_manifest_storage(self):
         storage.default_offline_manifest_storage.save(
