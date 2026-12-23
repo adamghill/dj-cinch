@@ -17,4 +17,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0004 | [Run external commands without a shell by default](0004-commands-run-without-a-shell.md) | Accepted |
 | 0005 | [Incremental offline compression, with fingerprints outside the manifest](0005-incremental-offline-compression.md) | Deferred (needs a real project that gains) |
 | 0006 | [Offline speedups that are unsafe or worth too little](0006-rejected-offline-speedups.md) | Rejected |
-| 0007 | [Next offline speedups: CSS URLs, worker count, template walks](0007-next-offline-speedups.md) | Accepted (not built yet) |
+| 0007 | [Next offline speedups: CSS URLs, worker count, template walks](0007-next-offline-speedups.md) | Accepted (step 1 of 3 built) |

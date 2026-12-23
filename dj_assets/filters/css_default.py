@@ -34,6 +34,7 @@ class CssAbsoluteFilter(FilterBase):
     def input(self, filename=None, basename=None, **kwargs):
         if not filename:
             return self.content
+        self._converted_urls = {}
         self.path = basename.replace(os.sep, "/")
         self.path = self.path.lstrip("/")
         if self.url.startswith(("http://", "https://")):
@@ -107,6 +108,14 @@ class CssAbsoluteFilter(FilterBase):
         full_url = self.add_suffix(full_url)
         return self.post_process_url(full_url)
 
+    def _convert_once(self, url):
+        """
+        Convert each distinct URL once per file, because it checks the disk.
+        """
+        if url not in self._converted_urls:
+            self._converted_urls[url] = self._converter(url)
+        return self._converted_urls[url]
+
     def post_process_url(self, url):
         """
         Extra URL processing, to be overridden in subclasses.
@@ -115,12 +124,12 @@ class CssAbsoluteFilter(FilterBase):
 
     def url_converter(self, matchobj):
         quote = matchobj.group(1)
-        converted_url = self._converter(matchobj.group(2))
+        converted_url = self._convert_once(matchobj.group(2))
         return "url(%s%s%s)" % (quote, converted_url, quote)
 
     def src_converter(self, matchobj):
         quote = matchobj.group(1)
-        converted_url = self._converter(matchobj.group(2))
+        converted_url = self._convert_once(matchobj.group(2))
         return "src=%s%s%s" % (quote, converted_url, quote)
 
 

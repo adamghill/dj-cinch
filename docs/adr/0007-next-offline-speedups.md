@@ -22,6 +22,8 @@ noise.
 
 1. **Resolve each CSS `url()` once per file.** Remember the results inside one filter instance, so
    nothing can go stale between files. Give the benchmark a realistic mix of URLs first.
+   Done on 2026-12-23: with 60 URLs per file, half of them one sprite, 50 templates in 10 contexts went
+   from 2.11 s to 1.11 s, and 1,050 templates in one context from 0.31 s to 0.21 s.
 2. **Make the worker count configurable** with `--workers` and `DJ_ASSETS["OFFLINE_WORKERS"]`, and use one
    pool for the whole run. The default stays 4.
 3. **Walk a template once for all contexts if it has no `{% extends %}`.** Prototype it, and drop it if

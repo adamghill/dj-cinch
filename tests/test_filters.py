@@ -461,6 +461,24 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
 
         self.assertEqual([css1, css2], list(css_node.hunks()))
 
+    def test_repeated_url_is_resolved_once_per_file(self):
+        filename = os.path.join(settings.ROOT, "css/url/test.css")
+        content = self.template % blankdict(url="../../")
+        filter = self.filter_class(content * 3)
+        with mock.patch.object(
+            filter, "guess_filename", wraps=filter.guess_filename
+        ) as guess_filename:
+            output = filter.input(filename=filename, basename="css/url/test.css")
+            self.assertEqual(guess_filename.call_count, 1)
+            # The same URL means another file when the CSS is in another folder
+            other = filter.input(filename=filename, basename="css/test.css")
+            self.assertEqual(guess_filename.call_count, 2)
+        single = self.filter_class(content)
+        self.assertEqual(
+            output, single.input(filename=filename, basename="css/url/test.css") * 3
+        )
+        self.assertNotEqual(output, other)
+
     def test_guess_filename(self):
         url = "%s/img/python.png" % settings.URL.rstrip("/")
         path = os.path.join(settings.ROOT, "img/python.png")

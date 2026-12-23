@@ -14,6 +14,7 @@
 - `manage.py compress` no longer parses templates that can't contain a `{% compress %}` block. It
   also no longer reports syntax errors in those templates.
 - `manage.py compress` makes one call less to the storage for each file it saves.
+- The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Settings are worked out once instead of on every access, which makes pages render faster.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.
