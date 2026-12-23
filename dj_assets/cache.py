@@ -25,11 +25,11 @@ def get_hexdigest(plaintext, length=None):
 
 
 def simple_cachekey(key):
-    return "django_compressor.%s" % force_str(key)
+    return "dj_assets.%s" % force_str(key)
 
 
 def socket_cachekey(key):
-    return "django_compressor.%s.%s" % (socket.gethostname(), force_str(key))
+    return "dj_assets.%s.%s" % (socket.gethostname(), force_str(key))
 
 
 def get_cachekey(*args, **kwargs):

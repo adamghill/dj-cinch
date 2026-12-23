@@ -570,7 +570,7 @@ class CacheTestCase(SimpleTestCase):
         cachemod._cachekey_func = None
 
     def test_get_cachekey_basic(self):
-        self.assertEqual(get_cachekey("foo"), "django_compressor.foo")
+        self.assertEqual(get_cachekey("foo"), "dj_assets.foo")
 
     @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": ".leading.dot"})
     def test_get_cachekey_leading_dot(self):
