@@ -39,7 +39,19 @@ PLAIN = "".join(
     for i in range(40)
 )
 SCRIPT = "function f%d(a, b) {\n  // add\n  return a + b;\n}\n"
-STYLE = ".c%d { color: red; background: url(img.png); }\n"
+
+
+def style(i):
+    """One rule. In a file of 300: 30 use a sprite, 20 their own image, 10 a data URI."""
+    if i % 10 == 0:
+        background = " background: url(img/sprite.png);"
+    elif i % 15 == 1:
+        background = f" background: url('img/{i}.png');"
+    elif i % 30 == 2:
+        background = " background: url(data:image/gif;base64,R0lGODlhAQABAAAAACw=);"
+    else:
+        background = ""
+    return f".c{i} {{ color: red;{background} }}\n"
 
 
 class RemoteStorage(Storage):
@@ -65,10 +77,13 @@ def generate(scenario, root):
     templates, static = root / "templates", root / "static"
     templates.mkdir(parents=True)
     static.mkdir()
+    (static / "img").mkdir()
+    for name in ["sprite", *range(300)]:
+        (static / "img" / f"{name}.png").write_bytes(b"png")
 
     def assets(name):
         (static / f"{name}.js").write_text("".join(SCRIPT % i for i in range(300)))
-        (static / f"{name}.css").write_text("".join(STYLE % i for i in range(300)))
+        (static / f"{name}.css").write_text("".join(map(style, range(300))))
 
     def page(name, body):
         (templates / f"{name}.html").write_text("{% load compress %}" + body)
@@ -158,7 +173,7 @@ def measure(scenario, root, workers, prepare=None):
     from dj_assets.management.commands.compress import Command
     from dj_assets.offline.django import DjangoParser
 
-    # The worker count isn't configurable yet (docs/follow-ups.md).
+    # The worker count isn't configurable yet (docs/adr/0007).
     executor = concurrent.futures.ThreadPoolExecutor
     concurrent.futures.ThreadPoolExecutor = lambda max_workers=None: executor(
         workers or max_workers
