@@ -4,8 +4,10 @@ import html.parser
 import os
 import re
 import sys
+from pathlib import Path
 from shutil import copytree, rmtree
 from tempfile import TemporaryDirectory, mkdtemp
+from unittest import mock
 
 from django.core.cache.backends import locmem
 from django.test import SimpleTestCase
@@ -307,6 +309,43 @@ class CompressorTestCase(SimpleTestCase):
     @override_settings(DJ_ASSETS={"ENABLED": False})
     def test_css_return_if_off(self):
         self.assertEqualCollapsed(self.css, self.css_node.output())
+
+    def test_cachekey_changes_with_the_configuration(self):
+        def cachekey(**options):
+            with override_settings(DJ_ASSETS={"ENABLED": True, **options}):
+                return CssCompressor("css", self.css).cachekey
+
+        minify = {"css": {"FILTERS": ["dj_assets.filters.minify.CssFilter"]}}
+        configurations = [
+            {},
+            {"BACKENDS": minify},
+            {"PRECOMPILERS": (("text/foobar", "foobar"),)},
+            {"CSS_HASHING_METHOD": "content"},
+            {"OUTPUT_DIR": "other"},
+            {"STORAGE": "dj_assets.storage.GzipCompressorFileStorage"},
+            {"SRI_HASHES": ("sha256",)},
+            {"BACKENDS": {"css": {"OPTIONS": {"config": Path("a.json")}}}},
+            {"BACKENDS": {"css": {"OPTIONS": {"config": Path("b.json")}}}},
+            {"BACKENDS": {"css": {"OPTIONS": {"targets": {"es6", "es5"}}}}},
+            {"BACKENDS": {"css": {"OPTIONS": {"targets": {"es6"}}}}},
+        ]
+        keys = [cachekey(**options) for options in configurations]
+        self.assertEqual(len(set(keys)), len(configurations))
+        self.assertEqual(keys, [cachekey(**options) for options in configurations])
+        # The other kind's backend doesn't matter
+        self.assertEqual(keys[0], cachekey(BACKENDS={"js": minify["css"]}))
+        with mock.patch("dj_assets.base.__version__", "0", create=True):
+            self.assertNotEqual(keys[0], cachekey())
+
+    def test_cachekey_is_the_same_in_every_process(self):
+        """An option's repr can contain its memory address, so it isn't used."""
+
+        def cachekey():
+            backend = {"OPTIONS": {"callback": lambda: None, "option": object()}}
+            with override_settings(DJ_ASSETS={"BACKENDS": {"css": backend}}):
+                return CssCompressor("css", self.css).cachekey
+
+        self.assertEqual(cachekey(), cachekey())
 
     def test_cachekey(self):
         is_cachekey = re.compile(r"\w{12}")

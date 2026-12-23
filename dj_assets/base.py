@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import os
 from importlib import import_module
 from typing import Any, Generator
@@ -10,9 +11,10 @@ from urllib.request import url2pathname
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.template.loader import render_to_string
-from django.utils.functional import cached_property
+from django.utils.functional import Promise, cached_property
 from django.utils.safestring import mark_safe
 
+from dj_assets import __version__
 from dj_assets.backends.base import BaseCompressorBackend
 from dj_assets.cache import get_hexdigest, get_mtime
 from dj_assets.conf import settings
@@ -69,6 +71,7 @@ class Compressor:
         if filters:
             backend_options["FILTERS"] = filters
 
+        self.backend_conf = [backend_conf["BACKEND"], backend_options]
         self.backend: BaseCompressorBackend = backend_cls(options=backend_options)
 
         if output_prefix is None:
@@ -256,15 +259,44 @@ class Compressor:
 
     @cached_property
     def cachekey(self) -> str:
+        """
+        The content plus everything else that changes the output, so an upgrade
+        or a changed setting doesn't return the old output.
+        """
         return get_hexdigest(
-            "".join(
-                [self.content]
-                + self.mtimes
-                + list(settings.SRI_HASHES)
-                + [settings.SRI_CROSSORIGIN or ""]
-            ).encode(self.charset),
+            json.dumps(
+                [
+                    __version__,
+                    self.content,
+                    self.mtimes,
+                    self.backend_conf,
+                    settings.PRECOMPILERS,
+                    settings.CSS_HASHING_METHOD,
+                    settings.SRI_HASHES,
+                    settings.SRI_CROSSORIGIN,
+                    settings.OUTPUT_DIR,
+                    settings.STORAGE,
+                    settings.STORAGE_ALIAS,
+                    str(settings.URL),
+                ],
+                default=self._cachekey_value,
+                skipkeys=True,
+            ),
             12,
         )
+
+    @staticmethod
+    def _cachekey_value(value: Any) -> Any:
+        """
+        Convert an option that isn't plain data. Its repr isn't used, because it
+        could contain a memory address, which differs in every process.
+        """
+        if isinstance(value, (set, frozenset)):
+            return sorted(value, key=str)
+        if isinstance(value, (os.PathLike, Promise)):
+            return str(value)
+        named = value if hasattr(value, "__qualname__") else type(value)
+        return f"{named.__module__}.{named.__qualname__}"
 
     def hunks(self, forced: bool = False) -> Generator[str, None, None]:
         """

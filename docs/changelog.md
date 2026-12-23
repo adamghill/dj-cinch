@@ -17,6 +17,8 @@
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed broken files that were never repaired. A file is now complete before it gets its final name,
   so a crash or a full disk can't leave half a file that keeps being served.
+- Fixed old output being served after a change to a setting or an upgrade. The cache key now
+  includes the configuration and the dj-assets version.
 - Settings are worked out once instead of on every access, which makes pages render faster.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.
