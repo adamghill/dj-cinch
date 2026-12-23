@@ -8,7 +8,5 @@ django-compressor is reviewed up to 4.7.0 and `f04f40b` (2026-11-19). What appli
 except Python 3.15, which the shared conventions don't include yet. Next time, start from there.
 
 ## Documentation
-- **The README links to `MIGRATION.md`, which doesn't exist.** The guide is
-  [changes-from-django-compressor.md](changes-from-django-compressor.md).
 - **`contributing.md` still describes django-compressor,** with a repo URL that the package rename
   broke.

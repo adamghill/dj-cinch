@@ -6,7 +6,7 @@
 `dj-assets` processes and combines linked and inline JavaScript or CSS in a Django template into single cacheable static files. Optional minification is
 available via the `minify` extra.
 
-It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](docs/changes-from-django-compressor.md) for details and the [migration guide](MIGRATION.md) for instructions.
+It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](docs/changes-from-django-compressor.md) for details.
 
 ## How it works
 
