@@ -36,7 +36,7 @@ COMPRESS_FILTERS = {
 New dj-assets style:
 
 ```
-ASSETS = {
+DJ_ASSETS = {
     "BACKENDS": {
         "css": {
             "BACKEND": "dj_assets.backends.filters.FiltersBackend",
@@ -107,7 +107,7 @@ class TerserFilter(CommandOutputFilter):
     command = "terser --compress --mangle"
 
 
-ASSETS = {
+DJ_ASSETS = {
     "BACKENDS": {
         "js": {
             "BACKEND": "dj_assets.backends.filters.FiltersBackend",
@@ -150,7 +150,7 @@ The `rcssmin` / `rjsmin` minifiers are available as an optional extra:
 pip install dj-assets[minify]
 ```
 
-Enable them by adding `CssFilter` and `JsFilter` to `ASSETS["BACKENDS"]`.
+Enable them by adding `CssFilter` and `JsFilter` to `DJ_ASSETS["BACKENDS"]`.
 
 Filters removed from the core package:
 
@@ -196,8 +196,8 @@ or keep using django-compressor.
 
 ## Settings changes
 
-- `COMPRESS_FILTERS` is deprecated. Use `ASSETS["BACKENDS"]` instead.
-- The default value of `ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]` is now
+- `COMPRESS_FILTERS` is deprecated. Use `DJ_ASSETS["BACKENDS"]` instead.
+- The default value of `DJ_ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]` is now
   `"dj_assets-offline"` (the typo `"compressor-offine"` was also fixed).
 - The parser is no longer configurable; only `dj_assets.parser.HtmlParser` is used.
 

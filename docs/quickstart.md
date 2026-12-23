@@ -32,14 +32,14 @@
   )
   ```
 
-- Define {attr}`ASSETS["ROOT"] <django.conf.settings.ASSETS["ROOT"]>` in settings
+- Define {attr}`DJ_ASSETS["ROOT"] <django.conf.settings.DJ_ASSETS["ROOT"]>` in settings
   if you don't already have `STATIC_ROOT` or if you want it in a different
   folder.
 
 ## Backends
 
 dj-assets processes assets through backends configured in
-{attr}`ASSETS["BACKENDS"] <django.conf.settings.ASSETS["BACKENDS"]>`. A backend is
+{attr}`DJ_ASSETS["BACKENDS"] <django.conf.settings.DJ_ASSETS["BACKENDS"]>`. A backend is
 a class that decides how an asset is parsed, combined, and written out. The
 built-in `FiltersBackend` applies a list of pluggable filter classes to the
 content. Because `FiltersBackend` is the default, each backend configuration may
@@ -49,14 +49,14 @@ The default CSS backend applies `CssAbsoluteFilter` (to normalize `url()` paths
 and add cache-busting hashes). The default JS backend has no filters.
 
 To enable minification, install the optional `minify` extra and add the
-built-in `CssFilter` and `JsFilter` to `ASSETS["BACKENDS"]`:
+built-in `CssFilter` and `JsFilter` to `DJ_ASSETS["BACKENDS"]`:
 
 ```bash
 pip install dj-assets[minify]
 ```
 
 ```python
-ASSETS["BACKENDS"] = {
+DJ_ASSETS["BACKENDS"] = {
     "css": {
         "BACKEND": "dj_assets.backends.filters.FiltersBackend",
         "FILTERS": [
@@ -77,7 +77,7 @@ To customize, provide a dotted path to a class implementing
 `dj_assets.backends.base.BaseCompressorBackend`:
 
 ```
-ASSETS["BACKENDS"] = {
+DJ_ASSETS["BACKENDS"] = {
     "css": {
         "BACKEND": "dj_assets.backends.filters.FiltersBackend",
         "FILTERS": [

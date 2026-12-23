@@ -80,7 +80,7 @@ class EsbuildBackend(BaseCompressorBackend):
 
 ```python
 # settings.py
-ASSETS["BACKENDS"] = {
+DJ_ASSETS["BACKENDS"] = {
     "css": {
         "BACKEND": "dj_assets.backends.filters.FiltersBackend",
         "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],

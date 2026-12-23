@@ -198,7 +198,7 @@ def setup(library, root):
             "js": ["dj_assets.filters.minify.JsFilter"],
         }
         extra = {
-            "ASSETS": {
+            "DJ_ASSETS": {
                 "ENABLED": True,
                 "OFFLINE": True,
                 "BACKENDS": {

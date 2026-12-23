@@ -147,7 +147,7 @@ def setup(scenario, root):
                 "DIRS": [str(root / "templates")],
             }
         ],
-        ASSETS=assets,
+        DJ_ASSETS=assets,
     )
     django.setup()
 

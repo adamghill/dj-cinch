@@ -18,4 +18,4 @@ are quoted.
 ## Consequences
 - A command such as `tool --out={outfile}` has to be rewritten so the placeholder stands alone, or
   use a subclass with `shell = True`.
-- Pipes and redirection in `ASSETS["PRECOMPILERS"]` command strings no longer work.
+- Pipes and redirection in `DJ_ASSETS["PRECOMPILERS"]` command strings no longer work.

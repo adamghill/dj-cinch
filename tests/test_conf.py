@@ -12,25 +12,25 @@ class ConfTestCase(SimpleTestCase):
         conf = AssetsSettings()
         self.assertEqual(conf.SRI_HASHES, ())
 
-    @override_settings(ASSETS={"SRI_HASHES": ("sha256", "SHA384")})
+    @override_settings(DJ_ASSETS={"SRI_HASHES": ("sha256", "SHA384")})
     def test_sri_hashes_normalized(self):
         conf = AssetsSettings()
         self.assertEqual(conf.SRI_HASHES, ("sha256", "sha384"))
 
-    @override_settings(ASSETS={"SRI_HASHES": "sha512"})
+    @override_settings(DJ_ASSETS={"SRI_HASHES": "sha512"})
     def test_sri_hashes_string(self):
         conf = AssetsSettings()
         self.assertEqual(conf.SRI_HASHES, ("sha512",))
 
-    @override_settings(ASSETS={"SRI_HASHES": ("md5",)})
+    @override_settings(DJ_ASSETS={"SRI_HASHES": ("md5",)})
     def test_sri_hashes_invalid(self):
         conf = AssetsSettings()
         with self.assertRaisesMessage(
-            Exception, "ASSETS['SRI_HASHES'] setting only supports"
+            Exception, "DJ_ASSETS['SRI_HASHES'] setting only supports"
         ):
             _ = conf.SRI_HASHES
 
-    @override_settings(ASSETS={"SRI_CROSSORIGIN": "anonymous"})
+    @override_settings(DJ_ASSETS={"SRI_CROSSORIGIN": "anonymous"})
     def test_sri_crossorigin(self):
         conf = AssetsSettings()
         self.assertEqual(conf.SRI_CROSSORIGIN, "anonymous")
@@ -47,7 +47,7 @@ class CachedSettingsTestCase(SimpleTestCase):
 
     def test_override_settings_replaces_cached_values(self):
         self.assertEqual(settings.OUTPUT_DIR, "CACHE")
-        with override_settings(ASSETS={"OUTPUT_DIR": "other"}):
+        with override_settings(DJ_ASSETS={"OUTPUT_DIR": "other"}):
             self.assertEqual(settings.OUTPUT_DIR, "other")
         self.assertEqual(settings.OUTPUT_DIR, "CACHE")
 
@@ -58,13 +58,13 @@ class CachedSettingsTestCase(SimpleTestCase):
                 self.assertIs(settings.ENABLED, False)
             self.assertIs(settings.ENABLED, True)
 
-    @override_settings(ASSETS={}, DEBUG=True)
+    @override_settings(DJ_ASSETS={}, DEBUG=True)
     def test_default_follows_debug_when_no_signal_is_sent(self):
         self.assertIs(settings.ENABLED, False)
         django_settings.DEBUG = False
         self.assertIs(settings.ENABLED, True)
 
-    @override_settings(ASSETS={})
+    @override_settings(DJ_ASSETS={})
     def test_assigning_and_deleting_replaces_cached_values(self):
         self.assertEqual(settings.OUTPUT_DIR, "CACHE")
         settings.OUTPUT_DIR = "other"

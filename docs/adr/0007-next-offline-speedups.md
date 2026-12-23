@@ -22,7 +22,7 @@ noise.
 
 1. **Resolve each CSS `url()` once per file.** Remember the results inside one filter instance, so
    nothing can go stale between files. Give the benchmark a realistic mix of URLs first.
-2. **Make the worker count configurable** with `--workers` and `ASSETS["OFFLINE_WORKERS"]`, and use one
+2. **Make the worker count configurable** with `--workers` and `DJ_ASSETS["OFFLINE_WORKERS"]`, and use one
    pool for the whole run. The default stays 4.
 3. **Walk a template once for all contexts if it has no `{% extends %}`.** Prototype it, and drop it if
    it gains less than 10%.

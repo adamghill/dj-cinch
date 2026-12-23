@@ -9,7 +9,7 @@ class AssetsSettings:
     """
     Lazy settings accessor for dj-assets.
 
-    Reads from ``django.conf.settings.ASSETS`` and falls back to the defaults
+    Reads from ``django.conf.settings.DJ_ASSETS`` and falls back to the defaults
     below. A value is kept in the instance's ``__dict__`` after its first use, so
     ``__getattr__`` isn't called for it again until a setting changes.
 
@@ -64,7 +64,7 @@ class AssetsSettings:
         "OFFLINE_MANIFEST": "manifest.json",
         "OFFLINE_MANIFEST_STORAGE_ALIAS": "dj_assets-offline",
         "OFFLINE_MANIFEST_STORAGE": "dj_assets.storage.OfflineManifestFileStorage",
-        # Placeholder used instead of ASSETS["URL"] during offline compression.
+        # Placeholder used instead of DJ_ASSETS["URL"] during offline compression.
         # Affects manifest file contents only.
         "URL_PLACEHOLDER": "/__assets_url_placeholder__/",
     }
@@ -92,9 +92,9 @@ class AssetsSettings:
         if name not in self._defaults:
             return getattr(django_settings, name)
 
-        user_assets = getattr(django_settings, "ASSETS", None) or {}
+        user_assets = getattr(django_settings, "DJ_ASSETS", None) or {}
         if not isinstance(user_assets, dict):
-            raise ImproperlyConfigured("The ASSETS setting must be a dictionary.")
+            raise ImproperlyConfigured("The DJ_ASSETS setting must be a dictionary.")
 
         cacheable = True
         if name in user_assets:
@@ -145,10 +145,10 @@ class AssetsSettings:
             object.__setattr__(self, name, value)
             return
 
-        user_assets = getattr(django_settings, "ASSETS", None)
+        user_assets = getattr(django_settings, "DJ_ASSETS", None)
         if user_assets is None:
             user_assets = {}
-            setattr(django_settings, "ASSETS", user_assets)
+            setattr(django_settings, "DJ_ASSETS", user_assets)
         user_assets[name] = value
         self.__dict__.pop(name, None)
 
@@ -157,7 +157,7 @@ class AssetsSettings:
             object.__delattr__(self, name)
             return
 
-        user_assets = getattr(django_settings, "ASSETS", None)
+        user_assets = getattr(django_settings, "DJ_ASSETS", None)
         if user_assets and name in user_assets:
             del user_assets[name]
             self.__dict__.pop(name, None)
@@ -171,7 +171,7 @@ class AssetsSettings:
             value = django_settings.STATIC_ROOT
         if value is None:
             raise ImproperlyConfigured(
-                "ASSETS['ROOT'] defaults to STATIC_ROOT, please define either"
+                "DJ_ASSETS['ROOT'] defaults to STATIC_ROOT, please define either"
             )
         return os.path.normcase(os.path.abspath(value))
 
@@ -181,7 +181,7 @@ class AssetsSettings:
             value = django_settings.STATIC_URL
         if not value.endswith("/"):
             raise ImproperlyConfigured(
-                "URL settings (e.g. ASSETS['URL']) must have a trailing slash"
+                "URL settings (e.g. DJ_ASSETS['URL']) must have a trailing slash"
             )
         return value
 
@@ -198,7 +198,7 @@ class AssetsSettings:
     def _configure_precompilers(self, value):
         if not isinstance(value, (list, tuple)):
             raise ImproperlyConfigured(
-                "The ASSETS['PRECOMPILERS'] setting "
+                "The DJ_ASSETS['PRECOMPILERS'] setting "
                 "must be a list or tuple. Check for "
                 "missing commas."
             )
@@ -211,7 +211,7 @@ class AssetsSettings:
             value = [value]
         if not isinstance(value, (list, tuple)):
             raise ImproperlyConfigured(
-                "The ASSETS['SRI_HASHES'] setting must be a list, tuple, or string."
+                "The DJ_ASSETS['SRI_HASHES'] setting must be a list, tuple, or string."
             )
         allowed = {"sha256", "sha384", "sha512"}
         normalized = []
@@ -219,7 +219,7 @@ class AssetsSettings:
             algo = str(algo).lower()
             if algo not in allowed:
                 raise ImproperlyConfigured(
-                    "The ASSETS['SRI_HASHES'] setting only supports %s."
+                    "The DJ_ASSETS['SRI_HASHES'] setting only supports %s."
                     % ", ".join(sorted(allowed))
                 )
             normalized.append(algo)
@@ -232,7 +232,7 @@ class AssetsSettings:
 
     def _configure_backends(self, value):
         if not isinstance(value, dict):
-            raise ImproperlyConfigured("ASSETS['BACKENDS'] must be a dictionary.")
+            raise ImproperlyConfigured("DJ_ASSETS['BACKENDS'] must be a dictionary.")
         return value
 
 

@@ -90,19 +90,19 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 
 Important Django settings (documented in `docs/settings.md`):
 
-- `ASSETS["ENABLED"]` — Toggle compression (default: opposite of `DEBUG`).
-- `ASSETS["BACKENDS"]` — Mapping of `css`/`js` to backend configuration.
+- `DJ_ASSETS["ENABLED"]` — Toggle compression (default: opposite of `DEBUG`).
+- `DJ_ASSETS["BACKENDS"]` — Mapping of `css`/`js` to backend configuration.
   - Built-in: `dj_assets.backends.default.SimpleCompressorBackend`, `dj_assets.backends.filters.FiltersBackend`.
-- `ASSETS["PRECOMPILERS"]` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
-- `ASSETS["STORAGE"]`, `ASSETS["ROOT"]`, `ASSETS["URL"]`, `ASSETS["OUTPUT_DIR"]` — Control where compressed files are written.
-- `ASSETS["SRI_HASHES"]` — Add Subresource Integrity hashes to output tags.
+- `DJ_ASSETS["PRECOMPILERS"]` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
+- `DJ_ASSETS["STORAGE"]`, `DJ_ASSETS["ROOT"]`, `DJ_ASSETS["URL"]`, `DJ_ASSETS["OUTPUT_DIR"]` — Control where compressed files are written.
+- `DJ_ASSETS["SRI_HASHES"]` — Add Subresource Integrity hashes to output tags.
 
 ## Backends vs Filters
 
 `dj-assets` distinguishes between **backends** and **filters**:
 
 - A **backend** is the top-level handler assigned to an asset kind in
-  `ASSETS["BACKENDS"]`. It implements `dj_assets.backends.base.BaseCompressorBackend`
+  `DJ_ASSETS["BACKENDS"]`. It implements `dj_assets.backends.base.BaseCompressorBackend`
   and receives the collected content (plus context such as `kind`, `filename`,
   and `charset`) in its `compress()` method. Backends own the full transformation
   pipeline and can run external tools, write companion files (source maps), or

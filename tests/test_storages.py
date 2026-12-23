@@ -46,7 +46,7 @@ class DummyPathNotImplementedStorage(Storage):
         raise NotImplementedError
 
 
-@override_settings(ASSETS={"ENABLED": True})
+@override_settings(DJ_ASSETS={"ENABLED": True})
 class StorageTestCase(TestCase):
     def setUp(self):
         self.default_storage = storage.default_storage
@@ -105,7 +105,7 @@ class StorageTestCase(TestCase):
 class CompressorFileNameTestCase(TestCase):
     @override_settings(
         DEBUG=False,
-        ASSETS={
+        DJ_ASSETS={
             "ENABLED": True,
             "STORAGE": ("tests.test_storages.DummyPathNotImplementedStorage"),
         },

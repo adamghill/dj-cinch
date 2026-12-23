@@ -11,7 +11,7 @@ heavy or unmaintained dependencies.
 ## Decision
 Fork it as dj-assets, with the import package `dj_assets`. Templates keep working as they are:
 `{% load compress %}`, `{% compress css %}`, `{% compress js %}` and `manage.py compress` don't
-change. The package name, the settings (one `ASSETS` dict) and the way the library is extended do.
+change. The package name, the settings (one `DJ_ASSETS` dict) and the way the library is extended do.
 
 ## Consequences
 - It is almost a drop-in replacement: templates move over unchanged, settings and custom filters

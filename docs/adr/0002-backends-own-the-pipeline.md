@@ -7,7 +7,7 @@ A filter takes a string and returns a string. It can't resolve imports from `nod
 source map beside the output, or treat CSS and JavaScript differently.
 
 ## Decision
-`ASSETS["BACKENDS"]` names one backend per asset kind. A backend subclasses `BaseCompressorBackend`
+`DJ_ASSETS["BACKENDS"]` names one backend per asset kind. A backend subclasses `BaseCompressorBackend`
 and gets the content plus its context (`kind`, `filename`, `charset`), so it controls the whole
 transformation. The old filter chain is one of them, `FiltersBackend`.
 

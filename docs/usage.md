@@ -64,8 +64,8 @@ Subresource Integrity (SRI) can be enabled for compiled file outputs:
 
 > ```django
 > # settings.py
-> ASSETS["SRI_HASHES"] = ("sha384",)
-> ASSETS["SRI_CROSSORIGIN"] = "anonymous"
+> DJ_ASSETS["SRI_HASHES"] = ("sha384",)
+> DJ_ASSETS["SRI_CROSSORIGIN"] = "anonymous"
 > ```
 >
 > ```django
@@ -119,21 +119,21 @@ Remember that django-compressor will try to {ref}`group outputs by media <css_no
 :::
 
 Linked files **must** be accessible via
-{attr}`~django.conf.settings.ASSETS["URL"]`.
+{attr}`~django.conf.settings.DJ_ASSETS["URL"]`.
 
-If the {attr}`~django.conf.settings.ASSETS["ENABLED"]` setting is `False`
+If the {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` setting is `False`
 (defaults to the opposite of DEBUG) the `compress` template tag does nothing
 and simply returns exactly what it was given.
 
 :::{note}
 If you've configured any
-{attr}`precompilers <django.conf.settings.ASSETS["PRECOMPILERS"]>`,
-setting {attr}`~django.conf.settings.ASSETS["ENABLED"]` to `False` won't
+{attr}`precompilers <django.conf.settings.DJ_ASSETS["PRECOMPILERS"]>`,
+setting {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` to `False` won't
 affect the processing of those files. Only the configured backend filters
 will be disabled.
 :::
 
-If both DEBUG and {attr}`~django.conf.settings.ASSETS["ENABLED"]` are set to
+If both DEBUG and {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` are set to
 `True`, incompressible files (off-site or non existent) will throw an
 exception. If DEBUG is `False` these files will be silently stripped.
 
@@ -141,7 +141,7 @@ exception. If DEBUG is `False` these files will be silently stripped.
 For production sites it is **strongly recommended** to use a real cache
 backend such as [memcached] to speed up the checks of compressed files.
 Make sure you set your Django cache backend appropriately (also see
-{attr}`~django.conf.settings.ASSETS["CACHE_BACKEND"]` and
+{attr}`~django.conf.settings.DJ_ASSETS["CACHE_BACKEND"]` and
 Django's [caching documentation]).
 :::
 
@@ -157,16 +157,16 @@ and the `{% compress %}` tag simply inserts links to the files in the
 offline cache (see {ref}`behind_the_scenes` for details). This results in better
 performance and enables certain deployment scenarios (see {ref}`scenarios`).
 
-To use offline compression, enable the {attr}`django.conf.settings.ASSETS["OFFLINE"]`
+To use offline compression, enable the {attr}`django.conf.settings.DJ_ASSETS["OFFLINE"]`
 setting and then run the `compress` management command to compress your assets
 and update the offline cache.
 
 The command parses all templates that can be found with the template
 loader (as specified in the [TEMPLATE_LOADERS] setting) and looks for
 `{% compress %}` blocks. It then will use the context as defined in
-{attr}`django.conf.settings.ASSETS["OFFLINE_CONTEXT"]` to render its
+{attr}`django.conf.settings.DJ_ASSETS["OFFLINE_CONTEXT"]` to render its
 content. So if you use any variables inside the `{% compress %}` blocks,
-make sure to list all values you require in `ASSETS["OFFLINE_CONTEXT"]`.
+make sure to list all values you require in `DJ_ASSETS["OFFLINE_CONTEXT"]`.
 It's similar to a template context and should be used if a variable is used
 in the blocks, e.g.:
 
@@ -183,14 +183,14 @@ Since this template requires a variable (`greeting`) you need to specify
 this in your settings before using the `compress` management command:
 
 ```
-ASSETS["OFFLINE_CONTEXT"] = {
+DJ_ASSETS["OFFLINE_CONTEXT"] = {
     'greeting': 'Hello there!',
 }
 ```
 
 The result of running the `compress` management command will be cached
 in a file called `manifest.json` using the {attr}`configured storage
-<django.conf.settings.ASSETS["STORAGE"]>` to be able to be transferred from your development
+<django.conf.settings.DJ_ASSETS["STORAGE"]>` to be able to be transferred from your development
 computer to the server easily.
 
 (signals)=

@@ -21,7 +21,7 @@ def blankdict(*args, **kwargs):
     return defaultdict(lambda: "", *args, **kwargs)
 
 
-@override_settings(ASSETS={"CACHEABLE_PRECOMPILERS": ("text/css",)})
+@override_settings(DJ_ASSETS={"CACHEABLE_PRECOMPILERS": ("text/css",)})
 class PrecompilerTestCase(TestCase):
     CHARSET = "utf-8"
 
@@ -259,7 +259,7 @@ class CommandInputFilterSecurityTests(TestCase):
             os.unlink(outfile.name)
 
 
-@override_settings(ASSETS={"ENABLED": True, "URL": "/static/"})
+@override_settings(DJ_ASSETS={"ENABLED": True, "URL": "/static/"})
 class CssAbsolutizingTestCase(TestCase):
     hashing_method = "mtime"
     hashing_func = staticmethod(get_hashed_mtime)
@@ -305,7 +305,7 @@ class CssAbsolutizingTestCase(TestCase):
             if hasattr(settings, "CSS_HASHING_METHOD"):
                 del settings.CSS_HASHING_METHOD
 
-    @override_settings(ASSETS={"CSS_HASHING_METHOD": None})
+    @override_settings(DJ_ASSETS={"CSS_HASHING_METHOD": None})
     def test_css_no_hash(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = self.template % blankdict(url="../../")
@@ -388,7 +388,7 @@ class CssAbsolutizingTestCase(TestCase):
 
     def test_css_absolute_filter_https(self):
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "URL": "https://static.example.com/",
                 "CSS_HASHING_METHOD": settings.CSS_HASHING_METHOD,
             }
@@ -505,7 +505,7 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
         )
 
 
-@override_settings(ASSETS={"URL": "http://static.example.com/"})
+@override_settings(DJ_ASSETS={"URL": "http://static.example.com/"})
 class CssAbsolutizingTestCaseWithDifferentURL(CssAbsolutizingTestCase):
     pass
 
@@ -516,7 +516,7 @@ class CssAbsolutizingTestCaseWithHash(CssAbsolutizingTestCase):
 
 
 @override_settings(
-    ASSETS={
+    DJ_ASSETS={
         "ENABLED": True,
         "URL": "/static/",
         "FILTERS": {"css": ["dj_assets.filters.css_default.CssRelativeFilter"]},
@@ -527,7 +527,7 @@ class CssRelativizingTestCase(CssAbsolutizingTestCase):
     expected_url_prefix = "../../"
 
     @override_settings(
-        ASSETS={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"}
+        DJ_ASSETS={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"}
     )
     def test_nested_cache_dir(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")

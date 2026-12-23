@@ -20,7 +20,7 @@ in-request compression beneficial if:
 ## Caveats
 
 - If deploying to a multi-server setup and using
-  {attr}`~django.conf.settings.ASSETS["PRECOMPILERS"]`, each binary is
+  {attr}`~django.conf.settings.DJ_ASSETS["PRECOMPILERS"]`, each binary is
   required to be installed on each application server.
 - Application servers may not have permissions to write to your static
   directories. For example, if deploying to a CDN (e.g. Amazon S3)
@@ -36,7 +36,7 @@ You will find offline compression beneficial if:
   application servers and a single static file server (CDN included).
   With offline compression, you typically run `manage.py compress`
   on a single utility server, meaning you only maintain
-  {attr}`~django.conf.settings.ASSETS["PRECOMPILERS"]` binaries in one
+  {attr}`~django.conf.settings.DJ_ASSETS["PRECOMPILERS"]` binaries in one
   location.
 - You store compressed files on a CDN.
 - You want the best possible performance.
@@ -46,12 +46,12 @@ You will find offline compression beneficial if:
 - If your templates have complex logic in how template inheritance is done
   (e.g. `{% extends context_variable %}`), then this becomes a problem,
   as offline compression will not have the context, unless you set it in
-  {attr}`~django.conf.settings.ASSETS["OFFLINE_CONTEXT"]`
+  {attr}`~django.conf.settings.DJ_ASSETS["OFFLINE_CONTEXT"]`
 - Due to the way the manifest file is used, while deploying across a
   multi-server setup, your application may use old templates with a new
   manifest, possibly rendering your pages incoherent. The current suggested
   solution for this is to change the
-  {attr}`~django.conf.settings.ASSETS["OFFLINE_MANIFEST"]` path for each new
+  {attr}`~django.conf.settings.DJ_ASSETS["OFFLINE_MANIFEST"]` path for each new
   version of your code. This will ensure that the old code uses old
   compressed output, and the new one appropriately as well.
 

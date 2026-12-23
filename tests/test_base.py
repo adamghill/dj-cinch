@@ -130,7 +130,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
         }
 
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "ENABLED": enabled,
                 "PRECOMPILERS": precompiler,
                 "BACKENDS": backends,
@@ -141,7 +141,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
             output = list(css_node.hunks())[0]
             self.assertEqual(output, expected_output)
 
-    @override_settings(ASSETS={"CSS_HASHING_METHOD": "content"})
+    @override_settings(DJ_ASSETS={"CSS_HASHING_METHOD": "content"})
     def test_precompiler_enables_absolute(self):
         """
         Tests whether specifying a precompiler also runs the CssAbsoluteFilter even if
@@ -200,7 +200,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
 
 
 @override_settings(
-    ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
+    DJ_ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
 )
 class CompressorTestCase(SimpleTestCase):
     def setUp(self):
@@ -275,7 +275,7 @@ class CompressorTestCase(SimpleTestCase):
         hunks = "\n".join([h for h in self.css_node.hunks()])
         self.assertEqual(out, hunks)
 
-    @override_settings(ASSETS={"SRI_HASHES": ("sha256", "sha384")})
+    @override_settings(DJ_ASSETS={"SRI_HASHES": ("sha256", "sha384")})
     def test_integrity_hashes(self):
         content = "body { background:#990; }\np { border:5px solid green;}\nbody { color:#fff; }"
         expected_sha256 = base64.b64encode(
@@ -304,7 +304,7 @@ class CompressorTestCase(SimpleTestCase):
                 % date,
             )
 
-    @override_settings(ASSETS={"ENABLED": False})
+    @override_settings(DJ_ASSETS={"ENABLED": False})
     def test_css_return_if_off(self):
         self.assertEqualCollapsed(self.css, self.css_node.output())
 
@@ -368,7 +368,7 @@ class CompressorTestCase(SimpleTestCase):
         output = css_tag("/static/CACHE/css/58a8c0714e59.css")
         self.assertEqual(output, self.css_node.output().strip())
 
-    @override_settings(ASSETS={"PRECOMPILERS": (), "ENABLED": False})
+    @override_settings(DJ_ASSETS={"PRECOMPILERS": (), "ENABLED": False})
     def test_js_return_if_off(self):
         self.assertEqualCollapsed(self.js, self.js_node.output())
 
@@ -376,23 +376,23 @@ class CompressorTestCase(SimpleTestCase):
         output = '<script src="/static/CACHE/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, self.js_node.output())
 
-    @override_settings(ASSETS={"OUTPUT_DIR": "custom"})
+    @override_settings(DJ_ASSETS={"OUTPUT_DIR": "custom"})
     def test_custom_output_dir1(self):
         output = '<script src="/static/custom/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(ASSETS={"OUTPUT_DIR": ""})
+    @override_settings(DJ_ASSETS={"OUTPUT_DIR": ""})
     def test_custom_output_dir2(self):
         output = '<script src="/static/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(ASSETS={"OUTPUT_DIR": "/custom/nested/"})
+    @override_settings(DJ_ASSETS={"OUTPUT_DIR": "/custom/nested/"})
     def test_custom_output_dir3(self):
         output = '<script src="/static/custom/nested/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
     @override_settings(
-        ASSETS={
+        DJ_ASSETS={
             "PRECOMPILERS": (("text/foobar", "tests.test_base.TestPrecompiler"),),
             "ENABLED": True,
         }
@@ -404,7 +404,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertEqual(output.style.contents[0], "OUTPUT")
 
     @override_settings(
-        ASSETS={
+        DJ_ASSETS={
             "PRECOMPILERS": (("text/foobar", "tests.test_base.NonexistentFilter"),),
             "ENABLED": True,
         }
@@ -415,7 +415,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertRaises(FilterDoesNotExist, css_node.output, "inline")
 
     @override_settings(
-        ASSETS={
+        DJ_ASSETS={
             "PRECOMPILERS": (("text/foobar", "./foo -I ./bar/baz"),),
             "ENABLED": True,
         }
@@ -452,7 +452,7 @@ class CssMediaTestCase(SimpleTestCase):
         self.assertEqual(media, [link.get("media", None) for link in links])
 
     @override_settings(
-        ASSETS={
+        DJ_ASSETS={
             "PRECOMPILERS": (
                 (
                     "text/foobar",
@@ -533,11 +533,11 @@ class CacheTestCase(SimpleTestCase):
     def test_get_cachekey_basic(self):
         self.assertEqual(get_cachekey("foo"), "django_compressor.foo")
 
-    @override_settings(ASSETS={"CACHE_KEY_FUNCTION": ".leading.dot"})
+    @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": ".leading.dot"})
     def test_get_cachekey_leading_dot(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
-    @override_settings(ASSETS={"CACHE_KEY_FUNCTION": "invalid.module"})
+    @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": "invalid.module"})
     def test_get_cachekey_invalid_mod(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
@@ -562,7 +562,7 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
             DEBUG=True,
             STATIC_ROOT=new_static_root,
             STATICFILES_DIRS=[settings.ROOT],
-            ASSETS={
+            DJ_ASSETS={
                 "ENABLED": True,
                 "PRECOMPILERS": (),
                 "DEBUG_TOGGLE": "nocompress",

@@ -35,7 +35,7 @@ class OfflineProjectTestCase(SimpleTestCase):
                     "DIRS": [str(self.templates)],
                 }
             ],
-            ASSETS={
+            DJ_ASSETS={
                 "ENABLED": True,
                 "OFFLINE": True,
                 "ROOT": str(Path(tmp.name, "static")),

@@ -46,7 +46,7 @@ class AnnotatingBackend(BaseCompressorBackend):
         return content + "\n/* custom backend */\n"
 
 
-@override_settings(ASSETS={"ENABLED": True, "URL": "/static/", "ROOT": None})
+@override_settings(DJ_ASSETS={"ENABLED": True, "URL": "/static/", "ROOT": None})
 class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     """Verify that third-party filters written for django-compressor still work."""
 
@@ -65,7 +65,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_filter_base_subclass_applies_input(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "BACKENDS": self._backend(
                     ["tests.test_third_party_compat.UppercaseCssFilter"]
                 )
@@ -77,7 +77,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_callback_output_filter_works(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "BACKENDS": self._backend(
                     ["tests.test_third_party_compat.BannerCssFilter"]
                 )
@@ -92,7 +92,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
 
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "BACKENDS": self._backend(["tests.test_third_party_compat.CatFilter"])
             }
         ):
@@ -102,7 +102,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_precompiler_filter_class_works(self):
         css = '<style type="text/x-scss">$color: red; body { color: $color; }</style>'
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "PRECOMPILERS": (
                     (
                         "text/x-scss",
@@ -125,7 +125,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_custom_backend_class_works(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            ASSETS={
+            DJ_ASSETS={
                 "BACKENDS": {
                     "css": {
                         "BACKEND": "tests.test_third_party_compat.AnnotatingBackend",

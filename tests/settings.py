@@ -55,5 +55,5 @@ MIDDLEWARE_CLASSES = []
 
 USE_TZ = True
 
-# dj-assets settings are grouped under a single ASSETS dict.
-ASSETS = {}
+# dj-assets settings are grouped under a single DJ_ASSETS dict.
+DJ_ASSETS = {}
