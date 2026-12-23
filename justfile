@@ -13,7 +13,7 @@ lint:
 
 # Run pytest
 test:
-    uv run python -m pytest --cov=dj_assets --cov-branch
+    uv run pytest --cov=dj_assets --cov-branch
 
 # Show coverage report
 coverage:
