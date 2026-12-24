@@ -3,12 +3,10 @@ name = "dj-assets"
 description = "Compresses linked and inline JavaScript or CSS into single cached files."
 readme = "README.md"
 license = "MIT"
-maintainers = [
-  { name = "Mathieu Pillard" },
-]
+authors = [ { name = "Adam Hill" } ]
 requires-python = ">=3.11"
 classifiers = [
-  "Development Status :: 5 - Production/Stable",
+  "Development Status :: 4 - Beta",
   "Framework :: Django",
   "Framework :: Django :: 5.2",
   "Framework :: Django :: 6.0",
