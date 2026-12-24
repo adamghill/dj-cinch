@@ -33,7 +33,12 @@ uv run python benchmarks/offline.py
 
 # Compare with django-compressor and other libraries
 uv run benchmarks/compare.py
+
+# Compare with django-compressor on real projects (downloads about 2 GB the first time)
+uv run python benchmarks/real_sites.py
 ```
+
+The results for real projects are in [Benchmarks](benchmarks.md).
 
 ## Documentation
 
