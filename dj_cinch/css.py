@@ -119,7 +119,12 @@ class CssCompressor(Compressor):
         return content
 
     def output(self, *args: Any, **kwargs: Any) -> str:
-        if settings.ENABLED or settings.PRECOMPILERS or kwargs.get("forced", False):
+        if (
+            settings.ENABLED
+            or settings.PRECOMPILERS
+            or kwargs.get("forced", False)
+            or getattr(self.backend, "run_with_compression_disabled", False)
+        ):
             # Populate self.split_content
             self.split_contents()
             if hasattr(self, "media_nodes"):
