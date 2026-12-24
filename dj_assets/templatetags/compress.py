@@ -11,6 +11,7 @@ from dj_assets.conf import settings
 from dj_assets.css import CssCompressor
 from dj_assets.exceptions import OfflineGenerationError
 from dj_assets.js import JsCompressor
+from dj_assets.utils.nonce import hide_nonce, show_nonce
 
 register = template.Library()
 
@@ -35,11 +36,13 @@ class CompressorMixin:
             )
         return COMPRESSOR_CLASSES[kind]
 
-    def get_compressor(self, context, kind, log, verbosity):
+    def get_compressor(self, context, kind, log, verbosity, content=None):
         cls = self.compressor_cls(kind)
+        if content is None:
+            content = self.get_original_content(context)
         return cls(
             kind,
-            content=self.get_original_content(context),
+            content=content,
             context=context,
             log=log,
             verbosity=verbosity,
@@ -71,7 +74,8 @@ class CompressorMixin:
         key = get_offline_hexdigest(original_content, kind, mode, name)
         offline_manifest = get_offline_manifest()
         if key in offline_manifest:
-            return offline_manifest[key].replace(
+            _, nonce = hide_nonce(original_content)
+            return show_nonce(offline_manifest[key], nonce).replace(
                 settings.URL_PLACEHOLDER,
                 # Cast ``settings.URL`` to a string to allow it to be
                 # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
@@ -110,14 +114,18 @@ class CompressorMixin:
             return self.get_original_content(context)
 
         context["compressed"] = {"name": name}
-        compressor = self.get_compressor(context, kind, log, verbosity)
+        content, nonce = hide_nonce(self.get_original_content(context))
+        if forced:
+            # The output goes to the offline manifest, which keeps the placeholder
+            nonce = None
+        compressor = self.get_compressor(context, kind, log, verbosity, content)
 
         # Check cache
         cache_key = None
         if settings.ENABLED and not forced:
             cache_key, cache_content = self.render_cached(compressor, kind, mode)
             if cache_content is not None:
-                return cache_content
+                return show_nonce(cache_content, nonce)
 
         file_basename = name or getattr(self, "basename", None)
         if file_basename is None:
@@ -127,7 +135,7 @@ class CompressorMixin:
         assert isinstance(rendered_output, str)
         if cache_key:
             cache_set(cache_key, rendered_output)
-        return rendered_output
+        return show_nonce(rendered_output, nonce)
 
 
 class CompressorNode(CompressorMixin, template.Node):

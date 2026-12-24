@@ -15,6 +15,8 @@
   also no longer reports syntax errors in those templates.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
+- The `nonce` attribute is kept in the output. It also no longer keeps a block out of the cache and the
+  offline manifest.
 - Fixed scripts with a `type` that isn't JavaScript, such as `module`, `importmap` and
   `application/json`. They were combined with the other scripts and lost their `type`. Now they stay
   as they are, unless a precompiler handles their type.

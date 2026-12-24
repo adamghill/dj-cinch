@@ -13,6 +13,7 @@ from django.utils.functional import SimpleLazyObject
 from dj_assets.conf import settings
 from dj_assets.storage import default_offline_manifest_storage
 from dj_assets.utils import get_mod_func
+from dj_assets.utils.nonce import hide_nonce
 
 _cachekey_func = None
 
@@ -55,8 +56,9 @@ def get_offline_hexdigest(render_template_string, kind, mode, name=None):
     Return the offline manifest key of a compress block: its rendered content
     plus the tag arguments, because each of them changes the output.
     """
-    # Make the hexdigest determination independent of STATIC_URL
-    content = render_template_string.replace(
+    # Make the hexdigest determination independent of STATIC_URL and the nonce
+    content, _ = hide_nonce(render_template_string)
+    content = content.replace(
         # Cast ``settings.STATIC_URL`` to a string to allow it to be
         # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
         # as a *path prefix* to the output URL.

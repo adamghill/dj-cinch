@@ -30,9 +30,12 @@ class CssCompressor(Compressor):
             if data:
                 self.split_content.append(data)
                 media = elem_attribs.get("media", None)
+                nonce = elem_attribs.get("nonce")
                 # Append to the previous node if it had the same media type
                 append_to_previous = (
-                    self.media_nodes and self.media_nodes[-1][0] == media
+                    self.media_nodes
+                    and self.media_nodes[-1][0] == media
+                    and self.media_nodes[-1][1].extra_context["nonce"] == nonce
                 )
                 # and we are not just precompiling, otherwise create a new node.
                 if append_to_previous and settings.ENABLED:
@@ -40,6 +43,7 @@ class CssCompressor(Compressor):
                 else:
                     node = self.copy(content=self.parser.elem_str(elem))
                     node.split_content.append(data)
+                    node.extra_context["nonce"] = nonce
                     self.media_nodes.append((media, node))
         return self.split_content
 

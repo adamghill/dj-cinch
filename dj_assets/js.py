@@ -65,13 +65,19 @@ class JsCompressor(Compressor):
                 extra = " defer"
             else:
                 extra = ""
-            # Append to the previous node if it had the same attribute
-            append_to_previous = self.extra_nodes and self.extra_nodes[-1][0] == extra
+            nonce = attribs.get("nonce")
+            # Append to the previous node if it had the same attributes
+            append_to_previous = (
+                self.extra_nodes
+                and self.extra_nodes[-1][0] == extra
+                and self.extra_nodes[-1][1].extra_context["nonce"] == nonce
+            )
             if append_to_previous and settings.ENABLED:
                 self.extra_nodes[-1][1].split_content.append(content)
             else:
                 node = self.copy(content=self.parser.elem_str(elem))
                 node.split_content.append(content)
+                node.extra_context["nonce"] = nonce
                 self.extra_nodes.append((extra, node))
         return self.split_content
 

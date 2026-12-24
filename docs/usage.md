@@ -124,6 +124,17 @@ aren't compressed. To process such a type, add a
 {attr}`precompiler <django.conf.settings.DJ_ASSETS["PRECOMPILERS"]>` for it. `preload` leaves them
 out, because the same block is on the page a second time without `preload`.
 
+A Content Security Policy `nonce` is kept, and it doesn't stop the output from being cached:
+
+> ```django
+> {% compress js inline %}
+> <script nonce="{{ csp_nonce }}">obj.value = "value";</script>
+> {% endcompress %}
+> ```
+
+With offline compression, always write the attribute, even when the value can be empty. If you override
+the `dj_assets/*.html` templates, add `compressed.nonce` to them.
+
 Linked files **must** be accessible via
 {attr}`~django.conf.settings.DJ_ASSETS["URL"]`.
 

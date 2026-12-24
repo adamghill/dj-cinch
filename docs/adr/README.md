@@ -18,3 +18,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0006 | [Offline speedups that are unsafe or worth too little](0006-rejected-offline-speedups.md) | Rejected |
 | 0007 | [Next offline speedups: CSS URLs, worker count, template walks](0007-next-offline-speedups.md) | Accepted (step 1 of 3 built) |
 | 0008 | [Leave scripts that aren't classic JavaScript as they are](0008-leave-other-scripts-as-they-are.md) | Accepted |
+| 0009 | [Keep the nonce out of cache keys with a placeholder](0009-nonce-placeholder.md) | Accepted |
