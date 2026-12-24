@@ -24,6 +24,10 @@ in-request compression beneficial if:
   required to be installed on each application server.
 - Application servers may not have permissions to write to your static
   directories. For example, if deploying to a CDN (e.g. Amazon S3)
+- The cached output links to a file. If the cache outlives the files, pages link
+  to files that don't exist until the cache entry expires. For example, containers
+  that start with an empty disk but share a Redis cache. Use offline compression,
+  keep the files on shared storage, or clear the cache when you deploy.
 
 ## Offline Compression
 
