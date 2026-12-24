@@ -35,8 +35,8 @@ Add a `CssImportFilter`, and put it in the default filters for CSS.
   shouldn't lose CSS either way.
 
 ## Consequences
-- Pages can look different after an upgrade, because rules that were ignored start to work. The changelog
-  has to say so.
+- Pages can look different after an upgrade, because imports that didn't load start to work, such as
+  `@import "sub/c.css"`. Blocks that raise an error since 0.1.0 start to compress. The changelog has to say so.
 - Finding imports needs a small tokenizer that skips comments and strings, not one more regular expression.
 - Moving an external import to the top also puts it before local rules that came first. That can't be
   avoided in one file.
