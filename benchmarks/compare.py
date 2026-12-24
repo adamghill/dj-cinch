@@ -104,6 +104,15 @@ def bundles(kind):
     return {"site": shared} | {f"page{i}": [f"page{i}.{kind}"] for i in range(PAGES)}
 
 
+def background(i):
+    """In a file of 200 rules, 20 use a sprite and 13 an image of their own."""
+    if i % 10 == 0:
+        return "  background: url(sprite.png);\n"
+    if i % 15 == 1:
+        return f"  background: url({i}.png);\n"
+    return ""
+
+
 def generate(root):
     source = root / "source"
     source.mkdir(parents=True)
@@ -117,12 +126,12 @@ def generate(root):
         )
         (source / f"{name}.css").write_text(
             "".join(
-                f".{name}_{i} {{\n  /* color */\n  color: red;\n"
-                "  background: url(img.png);\n}\n"
+                f".{name}_{i} {{\n  /* color */\n  color: red;\n{background(i)}}}\n"
                 for i in range(200)
             )
         )
-    (source / "img.png").write_bytes(b"png")
+    for name in ["sprite", *range(200)]:
+        (source / f"{name}.png").write_bytes(b"png")
     for library, page in LIBRARIES.items():
         templates = root / library / "templates"
         templates.mkdir(parents=True)
