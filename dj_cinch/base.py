@@ -354,6 +354,7 @@ class Compressor:
                 "method": METHOD_INPUT,
                 "elem": elem,
                 "kind": kind,
+                "resource_kind": self.resource_kind,
                 "basename": basename,
                 "charset": charset,
             }
@@ -396,7 +397,9 @@ class Compressor:
         Passes the concatenated content to the 'output' methods
         of the compressor filters.
         """
-        return self.backend.compress(content, method=METHOD_OUTPUT)
+        return self.backend.compress(
+            content, method=METHOD_OUTPUT, resource_kind=self.resource_kind
+        )
 
     def filter_input(self, forced: bool = False) -> list[str]:
         """

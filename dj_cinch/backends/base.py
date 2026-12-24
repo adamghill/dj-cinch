@@ -12,7 +12,7 @@ class BaseCompressorBackend:
         Process the content and return the compressed string.
 
         :param content: The content to compress (str).
-        :param kwargs: Additional context (e.g., filename, charset).
+        :param kwargs: Additional context (e.g., resource_kind, filename, charset).
         :return: Compressed content (str).
         """
         raise NotImplementedError

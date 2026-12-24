@@ -49,8 +49,8 @@ A **filter** only operates on the already-collected content string. The legacy
 
 A **backend** controls every step for its asset kind. Its `compress()` method is called
 with `method="input"` for each file or inline script in a block, with context such as
-`filename` and `charset`, and then with `method="output"` for the combined content. This
-means a backend can:
+`filename` and `charset`, and then with `method="output"` for the combined content. Every
+call gets `resource_kind`, which is `"css"` or `"js"`. This means a backend can:
 
 - Run external tools that need the real path of a source file.
 - Use different strategies for CSS and JavaScript instead of the same abstraction.

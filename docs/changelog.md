@@ -59,6 +59,10 @@
   times faster with offline compression.
 - A cached page no longer creates the backend and serializes the settings for every block.
 - Settings are worked out once instead of on every access, which makes pages render faster.
+- Fixed the type that `FiltersBackend` gives to filters. It is `css` or `js` again, as in django-compressor,
+  instead of `file`, `inline` or nothing. Backends get it as `resource_kind`.
+- Fixed the attributes of tags that aren't precompiled when `ENABLED` is off and `PRECOMPILERS` is set. `async`
+  became `async="None"`, and quotes and ampersands in values weren't escaped.
 - Removed Jinja2 template support. dj-cinch now only supports the Django template
   language for in-request and offline compression.
 - Removed legacy parser support (Lxml, BeautifulSoup, html5lib) and their optional dependencies.
