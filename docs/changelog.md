@@ -443,7 +443,7 @@ Note: in 2.3, a new setting `COMPRESS_FILTERS` has been introduced that combines
 - Fixed a bug introduced in 1.0 which would prevent the proper deactivation
   of the compression in production.
 
-- Added a [Jinja2] {doc}`contrib extension </jinja2>`.
+- Added a [Jinja2] contrib extension.
 
 - Made sure the rel attribute of link tags can be mixed case.
 

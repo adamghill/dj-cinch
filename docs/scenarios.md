@@ -2,13 +2,13 @@
 
 # Common Deployment Scenarios
 
-This document presents the most typical scenarios in which Django Compressor
+This document presents the most typical scenarios in which dj-assets
 can be configured, and should help you decide which method you may want to
 use for your stack.
 
 ## In-Request Compression
 
-This is the default method of compression. Where-in Django Compressor will
+This is the default method of compression. Where-in dj-assets will
 go through the steps outlined in {ref}`behind_the_scenes`. You will find
 in-request compression beneficial if:
 
@@ -32,7 +32,7 @@ in-request compression beneficial if:
 ## Offline Compression
 
 This method decouples the compression outside of the request
-(see {ref}`behind_the_Scenes`) and can prove beneficial in the speed,
+(see {ref}`behind_the_scenes`) and can prove beneficial in the speed,
 and in many scenarios, the maintainability of your deployment.
 You will find offline compression beneficial if:
 

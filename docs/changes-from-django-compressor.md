@@ -1,14 +1,5 @@
 # Changes from django-compressor
 
-(django-sekizai_support)=
-
-## Removed django-sekizai support
-
-The ``django-sekizai`` integration from django-compressor has been removed in
-favor of keeping the core package dependency-free. If you need equivalent
-functionality, manage your asset blocks with standard Django template
-inheritance or a custom template tag.
-
 dj-assets is a maintained fork of django-compressor. It keeps the template
 tag API and core behavior, but the package, settings, and extensibility model
 have changed.
@@ -89,7 +80,7 @@ command filters:
   cached variant of `CommandInputFilter`.
 
 The old names `CompilerFilter` and `CachedCompilerFilter` are no longer
-available. Update any imports and references::
+available. Update any imports and references:
 
 ```python
 from dj_assets.filters import CommandInputFilter, CachedCommandInputFilter
@@ -129,11 +120,13 @@ their raw values, so filenames containing shell metacharacters cannot inject
 commands.
 
 If your precompiler genuinely needs shell features (pipes, redirection, etc.),
-opt back in by setting `shell = True` on a subclass::
+opt back in by setting `shell = True` on a subclass:
 
-    class ShellCompiler(CommandInputFilter):
-        shell = True
-        command = "cat {infile} > {outfile}"
+```python
+class ShellCompiler(CommandInputFilter):
+    shell = True
+    command = "cat {infile} > {outfile}"
+```
 
 When `shell=True` is enabled, `infile` and `outfile` are still quoted before
 being interpolated into the command string.
@@ -174,6 +167,15 @@ Parser backends removed:
 Only the standard-library HTML parser remains; the parser is no longer
 configurable.
 
+(django-sekizai_support)=
+
+## Removed django-sekizai support
+
+The ``django-sekizai`` integration from django-compressor has been removed in
+favor of keeping the core package dependency-free. If you need equivalent
+functionality, manage your asset blocks with standard Django template
+inheritance or a custom template tag.
+
 ## Removed Jinja2 support
 
 Jinja2 offline and in-request compression support has been removed. dj-assets only
@@ -183,9 +185,8 @@ or keep using django-compressor.
 
 ## Other removals
 
-- `django-sekizai` integration has been removed.
-- `compressor.models` and the related database table are gone; compressed output
-  is stored on the configured storage backend only.
+- `BrotliCompressorFileStorage` has been removed. `ZstdCompressorFileStorage` is new, and needs
+  Python 3.14.
 
 ## Packaging and tooling changes
 
@@ -197,7 +198,9 @@ or keep using django-compressor.
 
 ## Settings changes
 
-- `COMPRESS_FILTERS` is deprecated. Use `DJ_ASSETS["BACKENDS"]` instead.
+- The `COMPRESS_*` settings are ignored. They are keys of the `DJ_ASSETS` dictionary now, without the
+  prefix: `COMPRESS_OFFLINE` is `DJ_ASSETS["OFFLINE"]`.
+- `COMPRESS_FILTERS` and `COMPRESS_COMPRESSORS` are gone. Use `DJ_ASSETS["BACKENDS"]` instead.
 - The default value of `DJ_ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]` is now
   `"dj_assets-offline"` (the typo `"compressor-offine"` was also fixed).
 - The parser is no longer configurable; only `dj_assets.parser.HtmlParser` is used.

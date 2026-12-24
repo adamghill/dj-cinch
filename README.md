@@ -47,7 +47,7 @@ pip install dj-assets[minify]
 ## Basic usage
 
 ```html+django
-{% load compress %}
+{% load compress static %}
 
 {% compress css %}
 <link rel="stylesheet" href="{% static 'css/one.css' %}" type="text/css">
@@ -66,7 +66,8 @@ pip install dj-assets[minify]
 
 1. Install `dj-assets` and remove `django-compressor`.
 2. Add `"dj_assets"` (with an underscore) to `INSTALLED_APPS`.
-3. Replace the old `COMPRESS_FILTERS` with `DJ_ASSETS["BACKENDS"]`.
+3. Move the `COMPRESS_*` settings to the `DJ_ASSETS` dictionary, and replace `COMPRESS_FILTERS` with
+   `DJ_ASSETS["BACKENDS"]`.
 4. Update imports from `compressor` to `dj_assets`.
 
 See [Changes from django-compressor](docs/changes-from-django-compressor.md) for the full migration guide.

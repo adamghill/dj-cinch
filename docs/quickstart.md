@@ -40,10 +40,9 @@
 
 dj-assets processes assets through backends configured in
 {attr}`DJ_ASSETS["BACKENDS"] <django.conf.settings.DJ_ASSETS["BACKENDS"]>`. A backend is
-a class that decides how an asset is parsed, combined, and written out. The
+a class that decides how the content of an asset kind is transformed. The
 built-in `FiltersBackend` applies a list of pluggable filter classes to the
-content. Because `FiltersBackend` is the default, each backend configuration may
-include a `FILTERS` option with the classes to run.
+content. Its `FILTERS` option lists the classes to run.
 
 The default CSS backend applies `CssAbsoluteFilter` (to normalize `url()` paths
 and add cache-busting hashes). The default JS backend has no filters.
@@ -56,40 +55,32 @@ pip install dj-assets[minify]
 ```
 
 ```python
-DJ_ASSETS["BACKENDS"] = {
-    "css": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": [
-            "dj_assets.filters.css_default.CssAbsoluteFilter",
-            "dj_assets.filters.minify.CssFilter",
-        ],
-    },
-    "js": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": [
-            "dj_assets.filters.minify.JsFilter",
-        ],
+DJ_ASSETS = {
+    "BACKENDS": {
+        "css": {
+            "FILTERS": [
+                "dj_assets.filters.css_default.CssAbsoluteFilter",
+                "dj_assets.filters.minify.CssFilter",
+            ],
+        },
+        "js": {
+            "FILTERS": [
+                "dj_assets.filters.minify.JsFilter",
+            ],
+        },
     },
 }
 ```
 
-To customize, provide a dotted path to a class implementing
-`dj_assets.backends.base.BaseCompressorBackend`:
+Your own filter classes go in the same lists. To replace the whole backend, set `BACKEND` to the
+dotted path of a class that implements `dj_assets.backends.base.BaseCompressorBackend`:
 
-```
-DJ_ASSETS["BACKENDS"] = {
-    "css": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": [
-            "dj_assets.filters.css_default.CssAbsoluteFilter",
-            "myapp.filters.MinifyCss",
-        ],
-    },
-    "js": {
-        "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-        "FILTERS": [
-            "myapp.filters.MinifyJs",
-        ],
+```python
+DJ_ASSETS = {
+    "BACKENDS": {
+        "js": {
+            "BACKEND": "myapp.backends.MyBackend",
+        },
     },
 }
 ```
@@ -100,7 +91,6 @@ DJ_ASSETS["BACKENDS"] = {
 
 If you write a backend that relies on an external tool (for example a
 `CommandInputFilter` or `CommandOutputFilter` subclass), install the required
-binary or package yourself. dj-assets's core has no required optional
-dependencies.
+binary or package yourself. dj-assets itself only depends on Django.
 
 [staticfiles]: https://docs.djangoproject.com/en/stable/ref/contrib/staticfiles/

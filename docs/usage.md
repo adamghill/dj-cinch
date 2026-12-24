@@ -24,7 +24,7 @@ Basic example:
 Result:
 
 > ```django
-> <link rel="stylesheet" href="/static/CACHE/css/output.f7c661b7a124.css" type="text/css" charset="utf-8">
+> <link rel="stylesheet" href="/static/CACHE/css/output.f7c661b7a124.css" type="text/css">
 > ```
 
 Adding the `inline` parameter will put the content directly to the
@@ -40,7 +40,7 @@ rendered page instead of a file:
 Result:
 
 > ```django
-> <script type="text/javascript" charset="utf-8">
+> <script>
 > obj = {};
 > obj.value = "value";
 > </script>
@@ -93,7 +93,7 @@ accessed in the {ref}`post_compress signal <signals>` in the `context` parameter
 Result:
 
 > ```django
-> <script type="text/javascript" src="/static/CACHE/js/base.3f33b9146e12.js" charset="utf-8"></script>
+> <script src="/static/CACHE/js/base.3f33b9146e12.js"></script>
 > ```
 
 Javascript `async` and `defer` are supported:
@@ -110,12 +110,12 @@ Javascript `async` and `defer` are supported:
 Result:
 
 > ```django
-> <script async src="/static/CACHE/js/output.ccbb802fbf33.js"></script>
-> <script defer src="/static/CACHE/js/output.5bd495b0eb05.js"></script>
+> <script src="/static/CACHE/js/output.ccbb802fbf33.js" async></script>
+> <script src="/static/CACHE/js/output.5bd495b0eb05.js" defer></script>
 > ```
 
 :::{note}
-Remember that django-compressor will try to {ref}`group outputs by media <css_notes>`.
+Remember that dj-assets will try to {ref}`group outputs by media <css_notes>`.
 :::
 
 Scripts that can't be combined stay in their place, exactly as they are: modules
@@ -150,9 +150,8 @@ affect the processing of those files. Only the configured backend filters
 will be disabled.
 :::
 
-If both DEBUG and {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` are set to
-`True`, incompressible files (off-site or non existent) will throw an
-exception. If DEBUG is `False` these files will be silently stripped.
+A file that can't be compressed, because it doesn't exist or is on another site, raises an
+`UncompressableFileError`, whether `DEBUG` is on or off. Leave such a tag out of the block.
 
 :::{warning}
 For production sites it is **strongly recommended** to use a real cache
@@ -167,7 +166,7 @@ Django's [caching documentation]).
 
 ## Offline Compression
 
-Django Compressor has the ability to run the compression "offline",
+dj-assets has the ability to run the compression "offline",
 i.e. outside of the request/response loop -- independent from user requests.
 If offline compression is enabled, no new files are generated during a request
 and the `{% compress %}` tag simply inserts links to the files in the
@@ -179,7 +178,7 @@ setting and then run the `compress` management command to compress your assets
 and update the offline cache.
 
 The command parses all templates that can be found with the template
-loader (as specified in the [TEMPLATE_LOADERS] setting) and looks for
+loaders (as specified in the [TEMPLATES] setting) and looks for
 `{% compress %}` blocks. It then will use the context as defined in
 {attr}`django.conf.settings.DJ_ASSETS["OFFLINE_CONTEXT"]` to render its
 content. So if you use any variables inside the `{% compress %}` blocks,
@@ -206,9 +205,9 @@ DJ_ASSETS["OFFLINE_CONTEXT"] = {
 ```
 
 The result of running the `compress` management command will be cached
-in a file called `manifest.json` using the {attr}`configured storage
-<django.conf.settings.DJ_ASSETS["STORAGE"]>` to be able to be transferred from your development
-computer to the server easily.
+in a file called `manifest.json`, next to the compressed files. The
+{attr}`~django.conf.settings.DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]` setting changes where it is
+saved. Copy it to the server together with the compressed files.
 
 (signals)=
 
@@ -218,22 +217,14 @@ computer to the server easily.
 .. function:: dj_assets.signals.post_compress(sender, type, mode, context)
 ```
 
-Django Compressor includes a `post_compress` signal that enables you to
+dj-assets includes a `post_compress` signal that enables you to
 listen for changes to your compressed CSS/JS. This is useful, for example, if
-you need the exact filenames for use in an HTML5 manifest file. The signal
+you need the exact filenames in a service worker. The signal
 sends the following arguments:
 
 `sender`
 
-: Either {class}`dj_assets.css.CssCompressor` or
-  {class}`dj_assets.js.JsCompressor`.
-
-  :::{versionchanged} 1.2
-  :::
-
-  The sender is now one of the supported Compressor classes for
-  easier limitation to only one of them, previously it was a string
-  named `'django-compressor'`.
+: Either `dj_assets.css.CssCompressor` or `dj_assets.js.JsCompressor`.
 
 `type`
 
@@ -241,14 +232,14 @@ sends the following arguments:
 
 `mode`
 
-: Either "`file`" or "`inline`".
+: "`file`", "`inline`" or "`preload`".
 
 `context`
 
 : The context dictionary used to render the output of the compress template
   tag.
 
-  If `mode` is "`file`" the dictionary named `compressed` in the
+  If `mode` is "`file`" or "`preload`" the dictionary named `compressed` in the
   context will contain a "`url`" key that maps to the relative URL for
   the compressed asset.
 
@@ -291,5 +282,5 @@ downloading CSS for irrelevant media types.
 - Avoid @import! Simply list all your CSS files in the HTML, they'll be combined anyway.
 
 [caching documentation]: https://docs.djangoproject.com/en/stable/topics/cache/#memcached
-[memcached]: http://memcached.org/
-[template_loaders]: http://docs.djangoproject.com/en/stable/ref/settings/#template-loaders
+[memcached]: https://memcached.org/
+[templates]: https://docs.djangoproject.com/en/stable/ref/settings/#templates

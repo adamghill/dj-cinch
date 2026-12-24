@@ -10,6 +10,15 @@ dj-assets has a number of settings that control its behavior.
 They are configured as keys in the ``DJ_ASSETS`` dictionary inside your
 ``django.conf.settings``, and they've been given sensible defaults.
 
+Examples such as `DJ_ASSETS["OFFLINE"] = True` change a key of a dictionary that already exists, so start
+with `DJ_ASSETS = {}` or put the key in the dictionary:
+
+```python
+DJ_ASSETS = {
+    "OFFLINE": True,
+}
+```
+
 ## Base settings
 
 ```{eval-rst}
@@ -33,15 +42,15 @@ They are configured as keys in the ``DJ_ASSETS`` dictionary inside your
         {% load compress %}
 
         {% compress js %}
-        <script type="text/javascript" src="/static/js/site-base.js" />
-        <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee" />
+        <script type="text/javascript" src="/static/js/site-base.js"></script>
+        <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee"></script>
         {% endcompress %}
 
     With ``DJ_ASSETS["ENABLED"]`` set to ``False`` this would give you something
     like this::
 
         <script type="text/javascript" src="/static/js/site-base.js"></script>
-        <script type="text/javascript" src="/static/CACHE/js/awesome.8dd1a2872443.js" charset="utf-8"></script>
+        <script src="/static/CACHE/js/awesome.8dd1a2872443.js"></script>
 ```
 
 ```{eval-rst}
@@ -159,6 +168,16 @@ implementing `input` and/or `output` methods. `CommandInputFilter` was
 formerly named `CompilerFilter`.
 
 ```{eval-rst}
+.. attribute:: DJ_ASSETS["CSS_HASHING_METHOD"]
+
+    :Default: ``'mtime'``
+
+    How the CSS URL filters make the hash that they add to local ``url()`` files,
+    so a browser notices a changed image: ``'mtime'`` uses the modification time
+    and ``'content'`` the content of the file. ``None`` adds nothing.
+```
+
+```{eval-rst}
 .. attribute:: DJ_ASSETS["PRECOMPILERS"]
 
     :Default: ``()``
@@ -171,12 +190,13 @@ formerly named `CompilerFilter`.
         The mimetype of the file or inline code that should be compiled.
 
     #. command_or_filter
-        The command to call on each of the files. Modern Python string
-        formatting will be provided for the two placeholders ``{infile}`` and
-        ``{outfile}`` whose existence in the command string also triggers the
-        actual creation of those temporary files. If not given in the command
-        string, dj-assets will use ``stdin`` and ``stdout`` respectively
-        instead.
+        The command to call on each of the files. ``{infile}`` is replaced with
+        the path of the file, or of a temporary file for inline code, and
+        ``{outfile}`` with the path of a temporary file for the result. Without
+        them, dj-assets uses ``stdin`` and ``stdout``.
+
+        The command doesn't run in a shell. Each placeholder has to be an
+        argument of its own, and ``<``, ``>`` and ``|`` don't work.
 
         Alternatively, you may provide the fully qualified class name of a
         filter you wish to use as a precompiler.
@@ -186,20 +206,16 @@ formerly named `CompilerFilter`.
         DJ_ASSETS["PRECOMPILERS"] = (
             ('text/coffeescript', 'coffee --compile --stdio'),
             ('text/less', 'lessc {infile} {outfile}'),
-            ('text/x-sass', 'sass {infile} {outfile}'),
-            ('text/x-scss', 'sass --scss {infile} {outfile}'),
-            ('text/stylus', 'stylus < {infile} > {outfile}'),
+            ('text/x-sass', 'sass {infile}'),
+            ('text/x-scss', 'sass {infile}'),
+            ('text/stylus', 'stylus --print {infile}'),
             ('text/foobar', 'path.to.MyPrecompilerFilter'),
         )
 
     .. note::
-        Depending on the implementation, some precompilers might not support
-        outputting to something else than ``stdout``, so you'll need to omit the
-        ``{outfile}`` parameter when working with those. For instance, if you
-        are using the Ruby version of lessc, you'll need to set up the
-        precompiler like this::
-
-            ('text/less', 'lessc {infile}'),
+        Leave ``{outfile}`` out if a command can only write to ``stdout``, or
+        writes more files. For example, ``sass`` saves a source map next to its
+        output file, but not if it writes to ``stdout``.
 
     With that setting (and `CoffeeScript <http://coffeescript.org/>`__ installed), you could add the following
     code to your templates:
@@ -209,7 +225,7 @@ formerly named `CompilerFilter`.
         {% load compress %}
 
         {% compress js %}
-        <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee" />
+        <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee"></script>
         <script type="text/coffeescript" charset="utf-8">
         # Functions:
         square = (x) -> x * x
@@ -218,7 +234,7 @@ formerly named `CompilerFilter`.
 
     This would give you something like this::
 
-        <script type="text/javascript" src="/static/CACHE/js/output.8dd1a2872443.js" charset="utf-8"></script>
+        <script src="/static/CACHE/js/output.8dd1a2872443.js"></script>
 
     The same works for `less <http://lesscss.org/>`__, too:
 
@@ -239,7 +255,7 @@ formerly named `CompilerFilter`.
 
     Which would be rendered something like::
 
-        <link rel="stylesheet" href="/static/CACHE/css/output.8ccf8d877f18.css" type="text/css" charset="utf-8">
+        <link rel="stylesheet" href="/static/CACHE/css/output.8ccf8d877f18.css" type="text/css">
 
     .. _less: http://lesscss.org/
     .. _CoffeeScript: http://coffeescript.org/
@@ -276,9 +292,8 @@ formerly named `CompilerFilter`.
     The alias into Django's ``STORAGES`` setting that will be used to save
     compressed files.
 
-    If directly set by the user in ``STORAGES``, Compressor will use this
-    storage, otherwise it otherwise will set a default storage, given by
-    ``DJ_ASSETS["STORAGE"]``.
+    If ``STORAGES`` has this alias, dj-assets uses that storage. Otherwise it
+    uses the one in ``DJ_ASSETS["STORAGE"]``.
 ```
 
 ## Caching settings
@@ -355,8 +370,8 @@ formerly named `CompilerFilter`.
 
     :Default: None
 
-    The name of the GET variable that toggles the debug mode and prevents Django
-    Compressor from performing the actual compression. Only useful for debugging.
+    The name of the GET variable that toggles the debug mode and prevents
+    dj-assets from performing the actual compression. Only useful for debugging.
 
     .. warning::
 
@@ -371,7 +386,7 @@ formerly named `CompilerFilter`.
 
         This only works for pages that are rendered using the
         `RequestContext <http://docs.djangoproject.com/en/dev/ref/templates/api/#django.template.RequestContext>`__
-        and the ``django.core.context_processors.request`` context processor.
+        and the ``django.template.context_processors.request`` context processor.
 ```
 
 ```{eval-rst}
@@ -406,7 +421,8 @@ formerly named `CompilerFilter`.
     the contents of ``{% compress %}`` template tags and saving the result in the
     offline cache.
 
-    If available, the ``STATIC_URL`` setting is also added to the context.
+    If you set it and your blocks use ``{{ STATIC_URL }}``, add ``STATIC_URL`` too.
+    ``{% static %}`` doesn't need it.
 
     .. note::
 
@@ -470,8 +486,7 @@ formerly named `CompilerFilter`.
         from dj_assets.storage import OfflineManifestFileStorage
         from django.conf import settings
         class PrivateOfflineManifestFileStorage(OfflineManifestFileStorage):
-            def __init__(self, *args, **kwargs):
-                super().__init__(settings.BASE_DIR, None, *args, **kwargs)
+            location = settings.BASE_DIR
 ```
 
 ```{eval-rst}
@@ -500,9 +515,18 @@ formerly named `CompilerFilter`.
     :Default: ``'dj_assets-offline'``
 
     The alias into Django's ``STORAGES`` setting that will be used to save
-    compressed files.
+    the offline manifest.
 
-    If directly set by the user in ``STORAGES``, Compressor will use this
-    storage, otherwise it otherwise will set a default storage, given by
-    ``DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]``.
+    If ``STORAGES`` has this alias, dj-assets uses that storage. Otherwise it
+    uses the one in ``DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]``.
+```
+
+```{eval-rst}
+.. attribute:: DJ_ASSETS["URL_PLACEHOLDER"]
+
+    :Default: ``'/__assets_url_placeholder__/'``
+
+    What the offline manifest contains instead of ``DJ_ASSETS["URL"]``. The real
+    URL is put in when a page is rendered, so the URL can change without running
+    ``manage.py compress`` again.
 ```
