@@ -1,4 +1,4 @@
-# 0019. Keep the `kind` argument of backends and filters
+# 0018. Keep the `kind` argument of backends and filters
 
 Status: Rejected (the rename) · 2026-12-24
 

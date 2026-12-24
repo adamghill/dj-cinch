@@ -27,5 +27,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0015 | [Inline local CSS imports](0015-inline-css-imports.md) | Proposed |
 | 0016 | [Write gzip and zstd copies together](0016-gzip-and-zstd-together.md) | Proposed |
 | 0017 | [Don't bring back Brotli](0017-no-brotli.md) | Rejected |
-| 0018 | [Rename the library to dj-cinch](0018-rename-to-dj-cinch.md) | Accepted |
-| 0019 | [Keep the `kind` argument of backends and filters](0019-keep-the-kind-argument.md) | Rejected (the rename) |
+| 0018 | [Keep the `kind` argument of backends and filters](0018-keep-the-kind-argument.md) | Rejected (the rename) |
