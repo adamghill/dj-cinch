@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 import shlex
+import signal
 import subprocess
 
 from importlib import import_module
@@ -197,6 +199,14 @@ class CommandInputFilter(FilterBase):
                 argv.append(token)
         return argv
 
+    def _stop(self, proc: subprocess.Popen) -> None:
+        if self.shell and system() != "Windows":
+            # Killing only the shell leaves its commands running
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
+            proc.kill()
+        proc.communicate()
+
     def _run_command(self, **kwargs: Any) -> str:
         encoding = self.default_encoding
         options = dict(self.options)
@@ -235,6 +245,8 @@ class CommandInputFilter(FilterBase):
                 proc = subprocess.Popen(
                     command,
                     shell=True,
+                    # The shell and its commands are stopped together
+                    start_new_session=system() != "Windows",
                     cwd=self.cwd,
                     stdout=self.stdout,
                     stdin=self.stdin,
@@ -249,11 +261,18 @@ class CommandInputFilter(FilterBase):
                     stdin=self.stdin,
                     stderr=self.stderr,
                 )
-            if self.infile is None:
-                # if infile is None then send content to process' stdin
-                filtered, err = proc.communicate(self.content.encode(encoding))
-            else:
-                filtered, err = proc.communicate()
+            # if infile is None then send content to process' stdin
+            content = self.content.encode(encoding) if self.infile is None else None
+            timeout = settings.COMMAND_TIMEOUT
+            try:
+                filtered, err = proc.communicate(content, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                self._stop(proc)
+                raise FilterError(
+                    "%s (%r) was stopped because it took longer than %s seconds. "
+                    "DJ_ASSETS['COMMAND_TIMEOUT'] sets the limit."
+                    % (self.__class__.__name__, self.command, timeout)
+                )
             filtered, err = filtered.decode(encoding), err.decode(encoding)
         except (IOError, OSError) as e:
             raise FilterError(

@@ -323,6 +323,16 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
+.. attribute:: DJ_ASSETS["COMMAND_TIMEOUT"]
+
+    :Default: ``60``
+
+    The number of seconds a precompiler or command filter may take. A command that
+    takes longer is stopped and raises an error, so it can't block a web worker
+    forever. ``None`` waits without a limit.
+```
+
+```{eval-rst}
 .. attribute:: DJ_ASSETS["CACHEABLE_PRECOMPILERS"]
 
     :Default: ``()``

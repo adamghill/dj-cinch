@@ -42,6 +42,8 @@ class AssetsSettings:
         "CSS_HASHING_METHOD": "mtime",
         "PRECOMPILERS": (),
         "CACHEABLE_PRECOMPILERS": (),
+        # stop an external command that takes longer; None waits forever
+        "COMMAND_TIMEOUT": 60,  # seconds
         # Subresource Integrity (SRI) settings for compiled assets.
         "SRI_HASHES": (),
         "SRI_CROSSORIGIN": None,

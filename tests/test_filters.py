@@ -2,6 +2,7 @@ import io
 import os
 import sys
 import tempfile
+import time
 from collections import defaultdict
 from unittest import mock
 
@@ -235,6 +236,25 @@ class CommandInputFilterSecurityTests(TestCase):
         )
         with self.assertRaises(FilterError):
             compiler.input()
+
+    def test_command_that_hangs_is_stopped(self):
+        class ShellFilter(CommandInputFilter):
+            shell = True
+
+        sleep = '%s -c "import time; time.sleep(30)"' % sys.executable
+        for filter_class, command in (
+            (CommandInputFilter, sleep),
+            # The shell starts a second process, which has to be stopped too
+            (ShellFilter, f"{sleep}; true"),
+        ):
+            with (
+                self.subTest(filter_class.__name__),
+                override_settings(DJ_ASSETS={"COMMAND_TIMEOUT": 0.2}),
+            ):
+                start = time.monotonic()
+                with self.assertRaisesMessage(FilterError, "COMMAND_TIMEOUT"):
+                    filter_class("content", command=command).input()
+                self.assertLess(time.monotonic() - start, 10)
 
     @mock.patch.object(CommandInputFilter, "shell", True)
     def test_shell_true_still_executes_command(self):
