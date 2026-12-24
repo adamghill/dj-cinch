@@ -29,3 +29,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0017 | [Don't bring back Brotli](0017-no-brotli.md) | Rejected |
 | 0018 | [Rename the library to dj-cinch](0018-rename-to-dj-cinch.md) | Accepted |
 | 0019 | [Keep the `kind` argument of backends and filters](0019-keep-the-kind-argument.md) | Rejected (the rename) |
+| 0020 | [Keep the git history, but start a new changelog](0020-keep-history-new-changelog.md) | Accepted |
