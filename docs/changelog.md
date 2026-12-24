@@ -11,6 +11,7 @@
   rendered. Before, the block was left out of the manifest and the command reported success.
 - Fixed offline compression mixing up blocks that have the same content but a different kind,
   mode or name. The manifest keys changed, so run `manage.py compress` again after upgrading.
+- The offline manifest has the same order in every run, so it only changes if a block does.
 - Fixed a race that could render the same node in two threads during offline compression.
 - `manage.py compress` no longer parses templates that can't contain a `{% compress %}` block. It
   also no longer reports syntax errors in those templates.

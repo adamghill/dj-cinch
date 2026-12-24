@@ -55,6 +55,17 @@ def _compress_forked(share):
     return _forked["compress"](share)
 
 
+def _add_place(places, key, place):
+    # Several blocks can have the same key: the first one counts
+    places[key] = min(places.get(key, place), place)
+
+
+def _in_order(offline_manifest, places):
+    return OrderedDict(
+        sorted(offline_manifest.items(), key=lambda entry: places[entry[0]])
+    )
+
+
 class Command(BaseCommand):
     help = "Compress content outside of the request/response cycle"
 
@@ -191,6 +202,8 @@ class Command(BaseCommand):
                     and any(fnmatch(name, "*%s" % glob) for glob in extensions)
                 )
 
+        # The order of a set of strings is different in each run
+        templates = sorted(templates)
         if not templates:
             raise OfflineGenerationError(
                 "No templates found. Make sure your "
@@ -219,13 +232,11 @@ class Command(BaseCommand):
 
         args = (contexts, verbosity, log, workers, processes)
         if processes > 1:
-            offline_manifest, nodes_count, errors = self._compress_in_processes(
-                sorted(templates), *args
-            )
+            compress = self._compress_in_processes
         else:
-            offline_manifest, nodes_count, errors = self._compress_templates(
-                templates, *args
-            )
+            compress = self._compress_templates
+        offline_manifest, places, nodes_count, errors = compress(templates, *args)
+        offline_manifest = _in_order(offline_manifest, places)
         contexts_count = len(contexts)
 
         # If errors exist, raise the first one in the list
@@ -259,37 +270,41 @@ class Command(BaseCommand):
         _forked["compress"] = lambda share: self._compress_share(
             templates[share::processes], contexts, verbosity, workers, processes
         )
-        offline_manifest = OrderedDict()
+        offline_manifest = {}
+        places = {}
         nodes_count = 0
         errors = []
         try:
             with concurrent.futures.ProcessPoolExecutor(
                 max_workers=processes, mp_context=multiprocess
             ) as pool:
-                for manifest, count, messages, output in pool.map(
+                for manifest, share_places, count, messages, output in pool.map(
                     _compress_forked, range(processes)
                 ):
                     offline_manifest.update(manifest)
+                    for key, place in share_places.items():
+                        _add_place(places, key, place)
                     nodes_count += count
                     errors.extend(map(CommandError, messages))
                     log.write(output)
         finally:
             _forked.clear()
-        return offline_manifest, nodes_count, errors
+        return offline_manifest, places, nodes_count, errors
 
     def _compress_share(self, templates, contexts, verbosity, workers, processes):
         log = io.StringIO()
-        manifest, count, errors = self._compress_templates(
+        manifest, places, count, errors = self._compress_templates(
             templates, contexts, verbosity, log, workers, processes
         )
-        return manifest, count, [str(error) for error in errors], log.getvalue()
+        messages = [str(error) for error in errors]
+        return manifest, places, count, messages, log.getvalue()
 
     def _compress_templates(
         self, templates, contexts, verbosity, log, workers, processes
     ):
         """
-        Return the manifest entries of the templates, the number of compress nodes
-        and the errors.
+        Return the manifest entries of the templates, the place of each entry, the
+        number of compress nodes and the errors.
         """
         # Threads that wait make place for others, but only up to a limit: the
         # commands they wait for need a CPU too.
@@ -299,7 +314,10 @@ class Command(BaseCommand):
         parser = self.__get_parser()
         fine_templates = []
         nodes_count = 0
-        offline_manifest = OrderedDict()
+        offline_manifest = {}
+        # Threads finish in any order, so every entry needs its place: the context,
+        # the template and the block.
+        places = {}
         errors = []
         constant_nodes = set()
         # Commands can run while other templates are parsed. Without them, there is
@@ -315,13 +333,15 @@ class Command(BaseCommand):
             concurrent.futures.ThreadPoolExecutor(max_workers=threads) as pool,
         ):
 
-            def start(jobs):
+            def start(index, jobs):
                 while jobs:
                     nodes, template = jobs.pop(0)
                     pool.submit(
                         self._compress_in_slot,
                         slots,
                         offline_manifest,
+                        places,
+                        index,
                         nodes,
                         parser,
                         template,
@@ -370,10 +390,10 @@ class Command(BaseCommand):
 
                         jobs.append((template_nodes, template))
                     if has_commands:
-                        start(jobs)
-                start(jobs)
+                        start(index, jobs)
+                start(index, jobs)
 
-        return offline_manifest, nodes_count, errors
+        return offline_manifest, places, nodes_count, errors
 
     @staticmethod
     def _parse_templates(parser, templates, verbosity, log):
@@ -412,8 +432,11 @@ class Command(BaseCommand):
             cls._compress_template(*args)
 
     @staticmethod
-    def _compress_template(offline_manifest, nodes, parser, template, errors):
-        for node, node_contexts in nodes.items():
+    def _compress_template(
+        offline_manifest, places, context_index, nodes, parser, template, errors
+    ):
+        for node_index, (node, node_contexts) in enumerate(nodes.items()):
+            place = (context_index, template.template_name, node_index)
             for context in node_contexts:
                 key = None
                 try:
@@ -432,6 +455,7 @@ class Command(BaseCommand):
                         # concurrent _compress_template instances from rendering the
                         # same node, and then writing to the same file.
                         with offline_manifest_lock:
+                            _add_place(places, node_key, place)
                             if node_key in offline_manifest:
                                 continue
 

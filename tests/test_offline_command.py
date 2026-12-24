@@ -256,7 +256,7 @@ class NodeLockTestCase(OfflineProjectTestCase):
         def start():
             thread = threading.Thread(
                 target=Command._compress_template,
-                args=({}, {node: [Context()]}, parser, template, errors),
+                args=({}, {}, 0, {node: [Context()]}, parser, template, errors),
             )
             thread.start()
             return thread
@@ -417,6 +417,34 @@ class ProcessesTestCase(OfflineProjectTestCase):
     def test_invalid_process_count(self):
         with self.assertRaisesMessage(CommandError, "at least 1"):
             self.run_with(-1)
+
+
+class ManifestOrderTestCase(OfflineProjectTestCase):
+    def test_order_does_not_depend_on_which_block_is_ready_first(self):
+        def context(name, delay):
+            # Django calls it when a block is rendered
+            return {"name": name, "wait": lambda: time.sleep(delay) or ""}
+
+        contexts = [context("x", 0.1), context("y", 0.05), context("z", 0)]
+        for template in "cab":
+            self.write(
+                f"{template}.html",
+                "{% compress js inline %}<script>{{ wait }}shared()</script>"
+                "{% endcompress %}{% compress js inline %}<script>{{ wait }}"
+                f"{template}.{{{{ name }}}}</script>{{% endcompress %}}",
+            )
+        expected = ["shared()"] + [f"{t}.{c}" for c in "xyz" for t in "abc"]
+        assets = {**django_settings.DJ_ASSETS, "OFFLINE_CONTEXT": contexts}
+        with self.settings(DJ_ASSETS=assets):
+            for processes in (1, 2):
+                with self.subTest(processes):
+                    Command().handle_inner(
+                        verbosity=0, log=io.StringIO(), processes=processes
+                    )
+                    self.assertEqual(
+                        list(get_offline_manifest().values()),
+                        [f"<script>{script};</script>" for script in expected],
+                    )
 
 
 class InheritedBlockTestCase(OfflineProjectTestCase):

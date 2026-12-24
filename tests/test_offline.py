@@ -881,7 +881,9 @@ class OfflineCompressPerNodeLockingTestCase(TestCase):
             template_name = "dummy.html"
 
         template = DummyTemplate()
-        Command._compress_template(offline_manifest, nodes, parser, template, errors)
+        Command._compress_template(
+            offline_manifest, {}, 0, nodes, parser, template, errors
+        )
 
     def _assert_concurrency(self, nodes_1, nodes_2, expected_max_active):
         # Shared state to measure concurrency
