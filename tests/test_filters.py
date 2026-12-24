@@ -481,6 +481,15 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
 
         self.assertEqual([css1, css2], list(css_node.hunks()))
 
+    def test_symlink_has_the_hash_of_its_target(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target, link = os.path.join(folder, "a.png"), os.path.join(folder, "b.png")
+            with open(target, "wb") as f:
+                f.write(b"png")
+            os.utime(target, (1000, 1000))
+            os.symlink(target, link)
+            self.assertEqual(self.hashing_func(link), self.hashing_func(target))
+
     def test_repeated_url_is_resolved_once_per_file(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = self.template % blankdict(url="../../")

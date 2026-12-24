@@ -133,7 +133,6 @@ def get_mtimes(filenames):
 
 def get_hashed_mtime(filename, length=12):
     try:
-        filename = os.path.realpath(filename)
         mtime = str(int(get_mtime(filename)))
     except OSError:
         return None
@@ -141,11 +140,6 @@ def get_hashed_mtime(filename, length=12):
 
 
 def get_hashed_content(filename, length=12):
-    try:
-        filename = os.path.realpath(filename)
-    except OSError:
-        return None
-
     # should we make sure that file is utf-8 encoded?
     with open(filename, "rb") as file:
         return get_hexdigest(file.read(), length)
