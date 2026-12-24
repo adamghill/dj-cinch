@@ -3,7 +3,7 @@ from unittest import mock
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from dj_assets.cache import get_offline_hexdigest
+from dj_assets.cache import _get_offline_hexdigest, get_offline_hexdigest
 from dj_assets.templatetags.compress import CompressorNode
 from dj_assets.utils.nonce import NONCE_PLACEHOLDER, hide_nonce, show_nonce
 from tests.test_templatetags import COFFEESCRIPT_PRECOMPILERS, render
@@ -91,6 +91,26 @@ class NonceTestCase(TestCase):
                 self.compress('<script nonce="{{ csp_nonce }}">a()</script>'),
                 '<script nonce="first">a()</script>',
             )
+
+    def test_offline_key_is_worked_out_once(self):
+        """Neither the nonce nor STATIC_URL is part of it."""
+        content = '<script nonce="%s" src="%sa.js"></script>'
+        with mock.patch(
+            "dj_assets.cache.get_hexdigest", side_effect=["one", "two", "three"]
+        ):
+            _get_offline_hexdigest.cache_clear()
+            self.addCleanup(_get_offline_hexdigest.cache_clear)
+            for nonce in ("first", "second"):
+                key = get_offline_hexdigest(content % (nonce, "/static/"), "js", "file")
+                self.assertEqual(key, "one")
+            key = get_offline_hexdigest(content % ("first", "/static/"), "js", "inline")
+            self.assertEqual(key, "two")
+
+        _get_offline_hexdigest.cache_clear()
+        key = get_offline_hexdigest(content % ("a", "/static/"), "js", "file")
+        with override_settings(STATIC_URL="/other/"):
+            other = get_offline_hexdigest(content % ("a", "/other/"), "js", "file")
+        self.assertEqual(key, other)
 
     def test_offline(self):
         """The nonce isn't known when the manifest is written."""

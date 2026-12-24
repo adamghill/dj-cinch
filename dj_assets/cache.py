@@ -3,6 +3,7 @@ import hashlib
 import os
 import socket
 import time
+from functools import lru_cache
 from importlib import import_module
 
 from django.core.cache import caches
@@ -59,14 +60,17 @@ def get_offline_hexdigest(render_template_string, kind, mode, name=None):
     """
     # Make the hexdigest determination independent of STATIC_URL and the nonce
     content, _ = hide_nonce(render_template_string)
-    content = content.replace(
-        # Cast ``settings.STATIC_URL`` to a string to allow it to be
-        # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
-        # as a *path prefix* to the output URL.
-        # See https://code.djangoproject.com/ticket/25598.
-        str(settings.STATIC_URL),
-        "",
-    )
+    # Cast ``settings.STATIC_URL`` to a string to allow it to be
+    # a string-alike object to e.g. add ``SCRIPT_NAME`` WSGI param
+    # as a *path prefix* to the output URL.
+    # See https://code.djangoproject.com/ticket/25598.
+    return _get_offline_hexdigest(content, kind, mode, name, str(settings.STATIC_URL))
+
+
+# The same blocks are rendered on every page.
+@lru_cache(maxsize=1024)
+def _get_offline_hexdigest(content, kind, mode, name, static_url):
+    content = content.replace(static_url, "")
     return get_hexdigest(json.dumps([kind, mode, name, content]))
 
 
