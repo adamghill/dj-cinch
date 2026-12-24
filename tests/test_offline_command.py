@@ -107,6 +107,29 @@ class ManifestKeyTestCase(OfflineProjectTestCase):
         self.assertEqual(count, 1)
 
 
+class SharedParentTestCase(OfflineProjectTestCase):
+    def test_children_of_a_parent_with_the_block_inside_an_if(self):
+        self.write(
+            "base.html",
+            "{% if not x %}{% compress js inline %}<script>"
+            "{% block js %}base{% endblock %}()</script>{% endcompress %}{% endif %}",
+        )
+        names = ("a", "b", "c")
+        for name in names:
+            (self.templates / f"{name}.html").write_text(
+                '{% extends "base.html" %}{% block js %}child_'
+                + name
+                + "{% endblock %}"
+            )
+        count, _ = self.compress()
+        self.assertEqual(count, 4)
+        self.assertEqual(self.render("base.html"), "<script>base();</script>")
+        for name in names:
+            self.assertEqual(
+                self.render(f"{name}.html"), f"<script>child_{name}();</script>"
+            )
+
+
 class NodeLockTestCase(OfflineProjectTestCase):
     def test_late_thread_waits_for_the_lock_others_are_queued_on(self):
         """

@@ -69,14 +69,15 @@ def remove_block_nodes(nodelist, block_stack, block_context):
         else:
             # IfNode has nodelist as a @property so we can not modify it
             if isinstance(node, IfNode):
+                # and the copy needs its own list, or it would change the original
                 node = copy(node)
-                for i, (condition, sub_nodelist) in enumerate(
-                    node.conditions_nodelists
-                ):
-                    sub_nodelist = remove_block_nodes(
-                        sub_nodelist, block_stack, block_context
+                node.conditions_nodelists = [
+                    (
+                        condition,
+                        remove_block_nodes(sub_nodelist, block_stack, block_context),
                     )
-                    node.conditions_nodelists[i] = (condition, sub_nodelist)
+                    for condition, sub_nodelist in node.conditions_nodelists
+                ]
             else:
                 for attr in node.child_nodelists:
                     sub_nodelist = getattr(node, attr, None)

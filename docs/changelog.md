@@ -15,6 +15,8 @@
   also no longer reports syntax errors in those templates.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
+- Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.
+  The first child template replaced the content for all the others, so their pages raised an error.
 - Error messages name the current settings, such as `DJ_ASSETS['ENABLED']`, instead of `COMPRESS_ENABLED`.
 - An external command that takes longer than 60 seconds is stopped and raises an error. Before, it
   could block a web worker forever. `DJ_ASSETS["COMMAND_TIMEOUT"]` changes the limit.
