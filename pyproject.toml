@@ -28,6 +28,8 @@ dependencies = [
 
 urls.Homepage = "https://github.com/adamghill/dj-cinch"
 urls.Source = "https://github.com/adamghill/dj-cinch"
+urls.Issues = "https://github.com/adamghill/dj-cinch/issues"
+urls.Changelog = "https://github.com/adamghill/dj-cinch/blob/main/docs/changelog.md"
 
 [project.optional-dependencies]
 minify = [
