@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.1.0
 
 - The first release of dj-cinch is 0.1.0. The versions below are django-compressor's.
 - **Breaking:** Drop support for Python 3.10 and for Django 4.2 and 5.1.

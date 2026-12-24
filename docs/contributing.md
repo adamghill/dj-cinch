@@ -43,3 +43,9 @@ The docs are written in Markdown and built with [Sphinx](https://www.sphinx-doc.
 uv sync --extra docs
 uv run --no-sync sphinx-build -E -b html docs docs/_build/html
 ```
+
+## Releases
+
+1. Set `__version__` in `dj_cinch/__init__.py` and rename the "Next" heading in `docs/changelog.md`.
+2. Publish a GitHub release with that version as its tag, such as `0.1.0`. The `Publish` workflow builds
+   the package and uploads it to PyPI. It stops if the tag and the version differ.
