@@ -71,6 +71,27 @@ class TemplatetagTestCase(TestCase):
         out = css_tag("/static/CACHE/css/block_name.393dbcddb48e.css")
         self.assertEqual(out, render(template, self.context))
 
+    def test_same_content_with_another_block_name(self):
+        names = []
+
+        def listener(sender, context, **kwargs):
+            names.append(context["compressed"]["name"])
+
+        post_compress.connect(listener)
+        self.addCleanup(post_compress.disconnect, listener)
+        content = "<script>same_content_with_another_block_name()</script>"
+        for tag, filename in (
+            ("js file first", "first"),
+            ("js file second", "second"),
+            ("js", "output"),
+        ):
+            template = "{% load compress %}{% compress TAG %}CONTENT{% endcompress %}"
+            template = template.replace("TAG", tag).replace("CONTENT", content)
+            for _ in range(2):
+                self.assertIn(f"/js/{filename}.", render(template, self.context))
+        # The second render of each one comes from the cache
+        self.assertEqual(names, ["first", "second", None])
+
     def test_missing_rel_leaves_empty_result(self):
         template = """{% load compress %}{% compress css %}
 <link href="{{ STATIC_URL }}css/one.css" type="text/css">

@@ -44,6 +44,8 @@
   that are already broken aren't repaired: delete them.
 - Fixed old output being served after a change to a setting or an upgrade. The cache key now
   includes the configuration and the dj-cinch version.
+- Fixed blocks with the same content but a different name getting each other's file name. The name is
+  now a part of the cache key.
 - Cache keys start with `dj_cinch.` instead of `django_compressor.`, so a project that switches
   over doesn't get django-compressor's cached output.
 - A cached page gets the modification times of all files in a block with one call to the cache, instead

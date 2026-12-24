@@ -98,12 +98,12 @@ class CompressorMixin:
                 "is the original content:\n\n%s" % (key, original_content)
             )
 
-    def render_cached(self, compressor, kind, mode):
+    def render_cached(self, compressor, kind, mode, name=None):
         """
         If enabled checks the cache for the given compressor's cache key
         and return a tuple of cache key and output
         """
-        cache_key = get_templatetag_cachekey(compressor, mode, kind)
+        cache_key = get_templatetag_cachekey(compressor, mode, kind, name)
         cache_content = cache_get(cache_key)
         return cache_key, cache_content
 
@@ -127,14 +127,17 @@ class CompressorMixin:
             nonce = None
         compressor = self.get_compressor(context, kind, log, verbosity, content)
 
+        file_basename = name or getattr(self, "basename", None)
+
         # Check cache
         cache_key = None
         if settings.ENABLED and not forced:
-            cache_key, cache_content = self.render_cached(compressor, kind, mode)
+            cache_key, cache_content = self.render_cached(
+                compressor, kind, mode, file_basename
+            )
             if cache_content is not None:
                 return show_nonce(cache_content, nonce)
 
-        file_basename = name or getattr(self, "basename", None)
         if file_basename is None:
             file_basename = "output"
 

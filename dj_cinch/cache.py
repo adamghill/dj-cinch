@@ -102,8 +102,12 @@ def write_offline_manifest(manifest):
     flush_offline_manifest()
 
 
-def get_templatetag_cachekey(compressor, mode, kind):
-    return get_cachekey("templatetag.%s.%s.%s" % (compressor.cachekey, mode, kind))
+def get_templatetag_cachekey(compressor, mode, kind, name=None):
+    key = "templatetag.%s.%s.%s" % (compressor.cachekey, mode, kind)
+    if name:
+        # A name can have characters that aren't allowed in a cache key
+        key = "%s.%s" % (key, get_hexdigest(name, 12))
+    return get_cachekey(key)
 
 
 def get_mtime(filename):
