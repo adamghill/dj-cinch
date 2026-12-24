@@ -22,3 +22,8 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0010 | [Remember which files a block refers to](0010-remember-source-files.md) | Accepted |
 | 0011 | [Render the content of a constant block once](0011-render-constant-blocks-once.md) | Accepted |
 | 0012 | [Offline speedups measured on real projects](0012-offline-speedups-from-real-projects.md) | Accepted |
+| 0013 | [Make import maps from the static files](0013-import-maps.md) | Deferred (until after the first release) |
+| 0014 | [Give backends the whole block](0014-backends-get-the-whole-block.md) | Proposed |
+| 0015 | [Inline local CSS imports](0015-inline-css-imports.md) | Proposed |
+| 0016 | [Write gzip and zstd copies together](0016-gzip-and-zstd-together.md) | Proposed |
+| 0017 | [Don't bring back Brotli](0017-no-brotli.md) | Rejected |
