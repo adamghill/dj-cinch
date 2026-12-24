@@ -27,21 +27,69 @@ of the request/response cycle by using the Django management command
 
 ## Installation
 
-Add `dj-cinch` to your dependencies and include `dj_cinch` in
-`INSTALLED_APPS`:
+1. Install `dj-cinch`:
 
-```python
-INSTALLED_APPS = (
-    ...,
-    "dj_cinch",
-)
-```
+   ```bash
+   pip install dj-cinch
+   ```
 
-To enable minification, install the optional `minify` extra and add the
-`CssFilter` and `JsFilter` to `DJ_CINCH["BACKENDS"]`:
+2. Add `dj_cinch` (with an underscore) to `INSTALLED_APPS`:
+
+   ```python
+   INSTALLED_APPS = (
+       # other apps
+       "dj_cinch",
+   )
+   ```
+
+3. If you use Django's `staticfiles` app, which new projects do by default, add the
+   `dj-cinch` finder to `STATICFILES_FINDERS`:
+
+   ```python
+   STATICFILES_FINDERS = (
+       "django.contrib.staticfiles.finders.FileSystemFinder",
+       "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+       # other finders
+       "dj_cinch.finders.CompressorFinder",
+   )
+   ```
+
+4. Set `STATIC_ROOT` if you don't have it already. The compressed files are written there,
+   unless you set `DJ_CINCH["ROOT"]` to a different folder:
+
+   ```python
+   STATIC_ROOT = BASE_DIR / "staticfiles"
+   ```
+
+Compression is off while `DEBUG` is `True`. To try it in development, set
+`DJ_CINCH = {"ENABLED": True}`.
+
+### Minification
+
+To enable minification, install the optional `minify` extra:
 
 ```bash
-pip install dj-cinch[minify]
+pip install "dj-cinch[minify]"
+```
+
+Then add `CssFilter` and `JsFilter` to `DJ_CINCH["BACKENDS"]`:
+
+```python
+DJ_CINCH = {
+    "BACKENDS": {
+        "css": {
+            "FILTERS": [
+                "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                "dj_cinch.filters.minify.CssFilter",
+            ],
+        },
+        "js": {
+            "FILTERS": [
+                "dj_cinch.filters.minify.JsFilter",
+            ],
+        },
+    },
+}
 ```
 
 ## Basic usage
