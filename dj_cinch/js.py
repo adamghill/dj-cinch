@@ -65,6 +65,8 @@ class JsCompressor(Compressor):
                 extra = " defer"
             else:
                 extra = ""
+            if "nomodule" in attribs:
+                extra += " nomodule"
             nonce = attribs.get("nonce")
             # Append to the previous node if it had the same attributes
             append_to_previous = (
@@ -78,6 +80,7 @@ class JsCompressor(Compressor):
                 node = self.copy(content=self.parser.elem_str(elem))
                 node.split_content.append(content)
                 node.extra_context["nonce"] = nonce
+                node.extra_context["nomodule"] = "nomodule" in attribs
                 self.extra_nodes.append((extra, node))
         return self.split_content
 
@@ -93,6 +96,9 @@ class JsCompressor(Compressor):
                         # tag would be there twice.
                         if mode != "preload":
                             ret.append(subnode)
+                        continue
+                    if mode == "preload" and subnode.extra_context["nomodule"]:
+                        # Browsers that support preload don't run these scripts
                         continue
                     subnode.extra_context.update({"extra": extra})
                     ret.append(subnode.output(mode, *args, **kwargs))
