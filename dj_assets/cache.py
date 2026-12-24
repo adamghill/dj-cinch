@@ -110,6 +110,25 @@ def get_mtime(filename):
     return os.path.getmtime(filename)
 
 
+def get_mtimes(filenames):
+    """
+    Return the mtime of each file, in order, with one call to the cache.
+    """
+    if not settings.MTIME_DELAY or len(filenames) < 2:
+        return [get_mtime(filename) for filename in filenames]
+    keys = {filename: get_mtime_cachekey(filename) for filename in filenames}
+    mtimes = cache.get_many(keys.values())
+    missing = {
+        key: os.path.getmtime(filename)
+        for filename, key in keys.items()
+        if key not in mtimes
+    }
+    if missing:
+        cache.set_many(missing, settings.MTIME_DELAY)
+        mtimes.update(missing)
+    return [mtimes[keys[filename]] for filename in filenames]
+
+
 def get_hashed_mtime(filename, length=12):
     try:
         filename = os.path.realpath(filename)

@@ -24,6 +24,8 @@
   includes the configuration and the dj-assets version.
 - Cache keys start with `dj_assets.` instead of `django_compressor.`, so a project that switches
   over doesn't get django-compressor's cached output.
+- A cached page gets the modification times of all files in a block with one call to the cache, instead
+  of one call per file.
 - Settings are worked out once instead of on every access, which makes pages render faster.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.

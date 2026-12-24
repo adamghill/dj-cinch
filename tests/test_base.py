@@ -15,7 +15,7 @@ from django.test.utils import override_settings
 
 from dj_assets import cache as cachemod
 from dj_assets.base import SOURCE_FILE, SOURCE_HUNK
-from dj_assets.cache import get_cachekey, get_precompiler_cachekey
+from dj_assets.cache import get_cachekey, get_mtimes, get_precompiler_cachekey
 from dj_assets.conf import settings
 from dj_assets.css import CssCompressor
 from dj_assets.exceptions import FilterDoesNotExist, FilterError
@@ -579,6 +579,41 @@ class CacheTestCase(SimpleTestCase):
     @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": "invalid.module"})
     def test_get_cachekey_invalid_mod(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
+
+    def test_get_mtimes_makes_one_call_to_the_cache(self):
+        class CountingCache(locmem.LocMemCache):
+            calls = []
+
+            def get(self, *args, **kwargs):
+                self.calls.append("get")
+                return super().get(*args, **kwargs)
+
+            def get_many(self, keys, version=None):
+                self.calls.append("get_many")
+                values = {key: locmem.LocMemCache.get(self, key) for key in keys}
+                return {k: v for k, v in values.items() if v is not None}
+
+        cache = CountingCache("get_mtimes", {})
+        self.addCleanup(cache.clear)
+        with TemporaryDirectory() as folder, mock.patch.object(cachemod, "cache", cache):
+            filenames = [os.path.join(folder, name) for name in "abc"]
+            for i, filename in enumerate(filenames):
+                Path(filename).touch()
+                os.utime(filename, (i, i))
+            filenames.append(filenames[0])
+            for _ in range(2):
+                cache.calls.clear()
+                self.assertEqual(get_mtimes(filenames), [0, 1, 2, 0])
+                self.assertEqual(cache.calls, ["get_many"])
+
+            # Only the file that isn't cached is looked up again
+            os.utime(filenames[0], (9, 9))
+            os.utime(filenames[1], (9, 9))
+            cache.delete(cachemod.get_mtime_cachekey(filenames[1]))
+            self.assertEqual(get_mtimes(filenames), [0, 9, 2, 0])
+
+            with override_settings(DJ_ASSETS={"MTIME_DELAY": 0}):
+                self.assertEqual(get_mtimes(filenames), [9, 9, 2, 9])
 
     def test_get_precompiler_cachekey(self):
         try:
