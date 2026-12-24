@@ -112,13 +112,17 @@ DJ_CINCH = {
 
 `dj-cinch` keeps the same template tag API, but the package and settings have changed:
 
-1. Install `dj-cinch` and remove `django-compressor`.
+1. Install `dj-cinch` and remove `django-compressor`, unless you use plugins for it (see below).
 2. Add `"dj_cinch"` (with an underscore) to `INSTALLED_APPS`.
 3. Move the `COMPRESS_*` settings to the `DJ_CINCH` dictionary, and replace `COMPRESS_FILTERS` with
    `DJ_CINCH["BACKENDS"]`.
 4. Update imports from `compressor` to `dj_cinch`.
 
 See [Changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for the full migration guide.
+
+Most filters and precompilers written for django-compressor work without changes, if django-compressor stays
+installed but isn't in `INSTALLED_APPS`. See
+[django-compressor plugins](https://github.com/adamghill/dj-cinch/blob/main/docs/django-compressor-plugins.md).
 
 ## Configuration
 
