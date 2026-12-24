@@ -9,7 +9,7 @@ if apps.is_installed("django.contrib.staticfiles"):
 
     if "dj_assets.finders.CompressorFinder" not in settings.STATICFILES_FINDERS:
         raise ImproperlyConfigured(
-            "When using Django Compressor together with staticfiles, "
+            "When using dj-assets together with staticfiles, "
             "please add 'dj_assets.finders.CompressorFinder' to the "
             "STATICFILES_FINDERS setting."
         )

@@ -38,7 +38,7 @@ class Command(BaseCommand):
                 "--follow-links",
                 dest="follow_links",
                 action="store_true",
-                help="Follow symlinks when traversing the COMPRESS_ROOT "
+                help="Follow symlinks when traversing the DJ_ASSETS['ROOT'] "
                 "(which defaults to STATIC_ROOT). Be aware that using this "
                 "can lead to infinite recursion if a link points to a parent "
                 "directory of itself.",
@@ -84,7 +84,7 @@ class Command(BaseCommand):
         if not settings.MTIME_DELAY:
             raise CommandError(
                 "mtime caching is currently disabled. Please "
-                "set the COMPRESS_MTIME_DELAY setting to a number of seconds."
+                "set the DJ_ASSETS['MTIME_DELAY'] setting to a number of seconds."
             )
 
         files_to_add = set()

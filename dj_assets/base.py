@@ -60,7 +60,7 @@ class Compressor:
         backend_conf = settings.BACKENDS.get(resource_kind)
         if not backend_conf:
             raise ImproperlyConfigured(
-                f"No COMPRESS_BACKENDS defined for '{resource_kind}'"
+                f"No DJ_ASSETS['BACKENDS'] defined for '{resource_kind}'"
             )
 
         from django.utils.module_loading import import_string
@@ -144,7 +144,7 @@ class Compressor:
         if not url.startswith(base_url):
             raise UncompressableFileError(
                 "'%s' isn't accessible via "
-                "COMPRESS_URL ('%s') and can't be "
+                "DJ_ASSETS['URL'] ('%s') and can't be "
                 "compressed" % (url, base_url)
             )
         basename = url.replace(base_url, "", 1)
@@ -179,7 +179,7 @@ class Compressor:
         filename = None
         # First try finding the file using the storage class.
         # This is skipped in DEBUG mode as files might be outdated in
-        # compressor's final destination (COMPRESS_ROOT) during development
+        # compressor's final destination (DJ_ASSETS['ROOT']) during development
         if not settings.DEBUG:
             try:
                 # call path first so remote storages don't make it to exists,
@@ -215,7 +215,7 @@ class Compressor:
             return filename
         # or just raise an exception as the last resort
         raise UncompressableFileError(
-            "'%s' could not be found in the COMPRESS_ROOT '%s'%s"
+            "'%s' could not be found in the DJ_ASSETS['ROOT'] '%s'%s"
             % (
                 basename,
                 settings.ROOT,
@@ -397,7 +397,7 @@ class Compressor:
                 return False, content
             raise CompressorError(
                 "Couldn't find any precompiler in "
-                "COMPRESS_PRECOMPILERS setting for "
+                "DJ_ASSETS['PRECOMPILERS'] setting for "
                 "mimetype '%s'." % mimetype
             )
 

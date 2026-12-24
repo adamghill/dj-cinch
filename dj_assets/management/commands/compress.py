@@ -60,14 +60,14 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             help="Force the generation of compressed content even if the "
-            "COMPRESS_ENABLED setting is not True.",
+            "DJ_ASSETS['ENABLED'] setting is not True.",
             dest="force",
         )
         parser.add_argument(
             "--follow-links",
             default=False,
             action="store_true",
-            help="Follow symlinks when traversing the COMPRESS_ROOT "
+            help="Follow symlinks when traversing the DJ_ASSETS['ROOT'] "
             "(which defaults to STATIC_ROOT). Be aware that using this "
             "can lead to infinite recursion if a link points to a parent "
             "directory of itself.",
@@ -351,14 +351,14 @@ class Command(BaseCommand):
     def handle_inner(self, **options):
         if not settings.ENABLED and not options.get("force"):
             raise CommandError(
-                "Compressor is disabled. Set the COMPRESS_ENABLED "
+                "dj-assets is disabled. Set the DJ_ASSETS['ENABLED'] "
                 "setting or use --force to override."
             )
         if not settings.OFFLINE:
             if not options.get("force"):
                 raise CommandError(
                     "Offline compression is disabled. Set "
-                    "COMPRESS_OFFLINE or use the --force to override."
+                    "DJ_ASSETS['OFFLINE'] or use the --force to override."
                 )
 
         log = options.get("log", sys.stdout)

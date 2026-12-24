@@ -52,7 +52,7 @@ class CssAbsoluteFilter(FilterBase):
     def guess_filename(self, url):
         local_path = url
         if self.has_scheme:
-            # COMPRESS_URL had a protocol,
+            # DJ_ASSETS['URL'] had a protocol,
             # remove it and the hostname from our path.
             local_path = local_path.replace(self.protocol + self.host, "", 1)
         # remove url fragment, if any
@@ -60,7 +60,7 @@ class CssAbsoluteFilter(FilterBase):
         # remove querystring, if any
         local_path = local_path.rsplit("?", 1)[0]
         # Now, we just need to check if we can find
-        # the path from COMPRESS_URL in our url
+        # the path from DJ_ASSETS['URL'] in our url
         if local_path.startswith(self.url_path):
             local_path = local_path.replace(self.url_path, "", 1)
         # Re-build the local full path by adding root
@@ -83,7 +83,7 @@ class CssAbsoluteFilter(FilterBase):
             suffix = get_hashed_content(filename)
         else:
             raise FilterError(
-                "COMPRESS_CSS_HASHING_METHOD is configured "
+                "DJ_ASSETS['CSS_HASHING_METHOD'] is configured "
                 "with an unknown method (%s)." % settings.CSS_HASHING_METHOD
             )
         fragment = None

@@ -191,7 +191,7 @@ class DjangoParser:
         nodelist = []
         if isinstance(node, Node):
             for attr in node.child_nodelists:
-                # see https://github.com/django-dj_assets/django-dj_assets/pull/825
+                # see https://github.com/django-compressor/django-compressor/pull/825
                 # and linked issues/PRs for a discussion on the `None) or []` part
                 nodelist += getattr(node, attr, None) or []
         else:

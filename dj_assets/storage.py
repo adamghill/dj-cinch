@@ -27,10 +27,10 @@ def get_storage(alias=None, storage_class=None):
 
 class CompressorFileStorage(FileSystemStorage):
     """
-    Standard file system storage for files handled by django-dj_assets.
+    Standard file system storage for files handled by dj-assets.
 
-    The defaults for ``location`` and ``base_url`` are ``COMPRESS_ROOT`` and
-    ``COMPRESS_URL``.
+    The defaults for ``location`` and ``base_url`` are ``DJ_ASSETS['ROOT']`` and
+    ``DJ_ASSETS['URL']``.
 
     """
 
