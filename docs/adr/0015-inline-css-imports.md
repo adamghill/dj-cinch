@@ -27,8 +27,10 @@ Add a `CssImportFilter`, and put it in the default filters for CSS.
   failure. Do this first if [0014](0014-backends-get-the-whole-block.md) takes long.
 - **Only move imports to the top.** The browser then loads them one after another, and moving a local file
   above the rules before it changes which rule wins.
-- **Leave it to a tool** such as Lightning CSS or esbuild in a custom backend. That stays possible, but
-  the default shouldn't lose CSS.
+- **Leave it to Lightning CSS.** As an output filter ([lightningcss.md](../lightningcss.md)) it stops with an
+  error for an `@import` below other rules, but doesn't inline it. Its `--bundle` option does, but leaves the
+  `url()` paths of the imported file as they are, so they break if it is in another folder. The default
+  shouldn't lose CSS either way.
 
 ## Consequences
 - Pages can look different after an upgrade, because rules that were ignored start to work. The changelog
