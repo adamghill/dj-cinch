@@ -42,7 +42,8 @@ noise.
   could get an old hash.
 - **Reuse the nodes of every template.** `{% extends %}` can depend on the context, so
   [0006](0006-rejected-offline-speedups.md) rejects it. Step 3 is the part that is safe.
-- **Speed up page render.** The gap to django-compressor is about 3 us per page.
+- **Speed up page render.** Left out here because the gap to django-compressor was about 3 us per page.
+  It was done later: see [0010](0010-remember-source-files.md).
 - **Incremental builds.** Deferred in [0005](0005-incremental-offline-compression.md).
 
 ## Consequences

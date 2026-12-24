@@ -320,6 +320,9 @@ formerly named `CompilerFilter`.
     file. Should be smaller than
     :attr:`~django.conf.settings.DJ_ASSETS["REBUILD_TIMEOUT"]` and
     :attr:`~django.conf.settings.DJ_ASSETS["MINT_DELAY"]`.
+
+    Unless ``DEBUG`` is on, each process also remembers which files a block
+    refers to for this long, but at most 10 seconds. ``0`` turns that off.
 ```
 
 ```{eval-rst}

@@ -16,7 +16,7 @@
   - `templatetags/compress.py` — The `{% compress %}` template tag.
   - `backends/` — Pluggable compression backends.
   - `filters/` — Built-in filters (CSS URL normalization, etc.).
-  - `parser/` — HTML/Django/Jinja2 template parsing.
+  - `parser/` — HTML parsing with the standard library.
   - `offline/` — Offline compression support (`compress` management command).
 - `tests/` — Test suite.
   - `settings.py` — Django settings used when running tests.
