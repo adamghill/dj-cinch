@@ -20,5 +20,5 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0008 | [Leave scripts that aren't classic JavaScript as they are](0008-leave-other-scripts-as-they-are.md) | Accepted |
 | 0009 | [Keep the nonce out of cache keys with a placeholder](0009-nonce-placeholder.md) | Accepted |
 | 0010 | [Remember which files a block refers to](0010-remember-source-files.md) | Accepted |
-| 0011 | [Render the content of a constant block once](0011-render-constant-blocks-once.md) | Proposed |
-| 0012 | [Offline speedups measured on real projects](0012-offline-speedups-from-real-projects.md) | Proposed |
+| 0011 | [Render the content of a constant block once](0011-render-constant-blocks-once.md) | Accepted |
+| 0012 | [Offline speedups measured on real projects](0012-offline-speedups-from-real-projects.md) | Accepted |

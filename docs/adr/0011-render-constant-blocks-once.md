@@ -1,6 +1,6 @@
 # 0011. Render the content of a constant block once
 
-Status: Proposed · 2026-12-24
+Status: Accepted · 2026-12-24
 
 ## Context
 With offline compression, about 70% of a page render was Django's `{% static %}` inside the compress

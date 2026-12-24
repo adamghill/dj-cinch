@@ -1,6 +1,6 @@
 # 0012. Offline speedups measured on real projects
 
-Status: Proposed · 2026-12-24
+Status: Accepted · 2026-12-24
 
 ## Context
 The generated projects in `benchmarks/offline.py` said that dj-assets was twice as fast as
