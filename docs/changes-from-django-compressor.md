@@ -56,22 +56,23 @@ A **filter** only operates on the already-collected content string. The legacy
 `COMPRESS_FILTERS` setting forced every asset kind through the same
 "concatenate, then run a list of filters" pipeline.
 
-A **backend** receives the collected content plus context such as `kind`,
-`filename`, and `charset`, and controls the entire transformation. This means a
-backend can:
+A **backend** controls every step for its asset kind. Its `compress()` method is called
+with `method="input"` for each file or inline script in a block, with context such as
+`filename` and `charset`, and then with `method="output"` for the combined content. This
+means a backend can:
 
-- Run external tools that need real source paths, such as `esbuild` or `vite`.
-- Resolve imports from `node_modules`.
-- Emit companion artifacts such as source maps.
+- Run external tools that need the real path of a source file.
 - Use different strategies for CSS and JavaScript instead of the same abstraction.
+
+It returns one string, so it can't write other files such as source maps, and it doesn't
+get the paths of all files in a block at once.
 
 `FiltersBackend` is the drop-in compatibility backend that applies the legacy
 filter classes in order. For anything that does not fit the string-in/string-out
 filter model, write a backend by subclassing
 `dj_assets.backends.base.BaseCompressorBackend`.
 
-See {ref}`reactjs-support` for a concrete example that bundles JSX/React with
-`esbuild` as a custom backend.
+Bundling JSX/React with `esbuild` doesn't need a backend. See {ref}`reactjs-support`.
 
 ## `CompilerFilter` renamed to `CommandInputFilter`
 

@@ -116,10 +116,10 @@ They are configured as keys in the ``DJ_ASSETS`` dictionary inside your
 
     The main difference between a backend and a filter is the scope of control:
 
-    - A **backend** receives the collected content and context (``kind``,
-      ``filename``, ``charset``, etc.) and owns the entire transformation. It
-      can run external tools, read original source paths, write companion
-      files, and resolve imports.
+    - A **backend** owns every step for its asset kind. It is called for each
+      file or inline script, with its ``filename`` and ``charset``, and then for
+      the combined content. It returns one string, so it can't write companion
+      files such as source maps.
     - A **filter** operates inside ``FiltersBackend`` on a single
       already-collected content string. Filters are useful for content-only
       transforms such as URL rewriting or minification.
@@ -132,8 +132,8 @@ They are configured as keys in the ``DJ_ASSETS`` dictionary inside your
       filter classes (the legacy filter API) in order. Accepts ``FILTERS`` with
       the list of filter classes to apply.
 
-    For an example of a custom backend that bundles JSX/React with ``esbuild``,
-    see {ref}`reactjs-support`.
+    Bundling JSX/React with ``esbuild`` doesn't need a custom backend, see
+    :ref:`reactjs-support`.
 ```
 
 

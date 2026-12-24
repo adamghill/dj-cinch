@@ -102,10 +102,11 @@ Important Django settings (documented in `docs/settings.md`):
 
 - A **backend** is the top-level handler assigned to an asset kind in
   `DJ_ASSETS["BACKENDS"]`. It implements `dj_assets.backends.base.BaseCompressorBackend`
-  and receives the collected content (plus context such as `kind`, `filename`,
-  and `charset`) in its `compress()` method. Backends own the full transformation
-  pipeline and can run external tools, write companion files (source maps), or
-  resolve imports across multiple source files.
+  and owns the pipeline for that kind. `compress()` is called with `method="input"`
+  for each file or inline script (plus context such as `filename` and `charset`),
+  then with `method="output"` for the combined content. It returns one string, so it
+  can't write companion files (source maps) or see all source paths at once; ADR 0014
+  proposes that.
 
 - A **filter** is a string-in/string-out class used inside `FiltersBackend`.
   Filters operate on the already-collected content and cannot change the overall
@@ -114,9 +115,10 @@ Important Django settings (documented in `docs/settings.md`):
 
 Use a **custom backend** when the legacy filter chain is not enough, for example:
 
-- Bundling JSX/React with `esbuild` or `vite` (resolving `node_modules` imports).
-- Producing source maps alongside the compressed output.
-- Running a tool that needs real file paths instead of a single concatenated string.
+- Running a tool that needs the real path of each file, with logic that a command string can't express.
+- Handling the input and output steps together, or CSS and JavaScript differently.
+
+Bundling JSX/React with `esbuild` only needs a precompiler (`docs/reactjs.md`).
 
 Use **filters inside `FiltersBackend`** for the legacy filter-chain behavior
 (URL rewriting, minification, simple pre/post-processing). Built-in command
@@ -141,4 +143,4 @@ GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Te
 - `docs/settings.md` — All available settings.
 - `docs/behind-the-scenes.md` — How compression works.
 - `docs/changes-from-django-compressor.md` — Migration notes from django-compressor.
-- `docs/reactjs.md` — Concrete custom backend example using esbuild to bundle JSX/React.
+- `docs/reactjs.md` — Bundling JSX/React with esbuild as a precompiler.
