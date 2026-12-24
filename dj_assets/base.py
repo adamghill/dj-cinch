@@ -14,6 +14,7 @@ from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.template.loader import render_to_string
 from django.utils.functional import Promise, cached_property
+from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
 from dj_assets import __version__
@@ -35,6 +36,9 @@ from dj_assets.utils import get_mod_func, staticfiles
 # Some constants for nicer handling.
 SOURCE_HUNK, SOURCE_FILE = "inline", "file"
 METHOD_INPUT, METHOD_OUTPUT = "input", "output"
+
+# The last configuration of each kind and its JSON, for the cache key
+_configurations: dict[str, tuple[list[Any], str]] = {}
 
 
 class Compressor:
@@ -66,16 +70,12 @@ class Compressor:
                 f"No DJ_ASSETS['BACKENDS'] defined for '{resource_kind}'"
             )
 
-        from django.utils.module_loading import import_string
-
-        backend_cls = import_string(backend_conf["BACKEND"])
         backend_options = backend_conf.get("OPTIONS", backend_conf).copy()
         # If filters passed explicitly (legacy support), override options
         if filters:
             backend_options["FILTERS"] = filters
 
         self.backend_conf = [backend_conf["BACKEND"], backend_options]
-        self.backend: BaseCompressorBackend = backend_cls(options=backend_options)
 
         if output_prefix is None:
             self.output_prefix = resource_kind
@@ -92,6 +92,12 @@ class Compressor:
         self._storage = None
         self.log = log
         self.verbosity = verbosity
+
+    @cached_property
+    def backend(self) -> BaseCompressorBackend:
+        # Not needed if the output is in the cache
+        backend, options = self.backend_conf
+        return import_string(backend)(options=options)
 
     def copy(self, **kwargs: Any) -> Compressor:
         keywords: dict[str, Any] = dict(
@@ -280,26 +286,32 @@ class Compressor:
         or a changed setting doesn't return the old output.
         """
         return get_hexdigest(
-            json.dumps(
-                [
-                    __version__,
-                    self.content,
-                    self.mtimes,
-                    self.backend_conf,
-                    settings.PRECOMPILERS,
-                    settings.CSS_HASHING_METHOD,
-                    settings.SRI_HASHES,
-                    settings.SRI_CROSSORIGIN,
-                    settings.OUTPUT_DIR,
-                    settings.STORAGE,
-                    settings.STORAGE_ALIAS,
-                    str(settings.URL),
-                ],
-                default=self._cachekey_value,
-                skipkeys=True,
-            ),
-            12,
+            json.dumps([self.content, self.mtimes, self.configuration]), 12
         )
+
+    @property
+    def configuration(self) -> str:
+        """
+        Every setting that changes the output, as JSON. It is the same for every
+        block until a setting changes.
+        """
+        values = [
+            __version__,
+            self.backend_conf,
+            settings.PRECOMPILERS,
+            settings.CSS_HASHING_METHOD,
+            settings.SRI_HASHES,
+            settings.SRI_CROSSORIGIN,
+            settings.OUTPUT_DIR,
+            settings.STORAGE,
+            settings.STORAGE_ALIAS,
+            str(settings.URL),
+        ]
+        known = _configurations.get(self.resource_kind)
+        if known is None or known[0] != values:
+            dumped = json.dumps(values, default=self._cachekey_value, skipkeys=True)
+            known = _configurations[self.resource_kind] = (values, dumped)
+        return known[1]
 
     @staticmethod
     def _cachekey_value(value: Any) -> Any:
