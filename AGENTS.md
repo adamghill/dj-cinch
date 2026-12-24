@@ -34,20 +34,17 @@ Use `uv` for dependency management and the `just` recipes in `justfile`:
 # Install all dependencies (including test and docs extras)
 just setup                 # uv sync --all-extras
 
-# Run the full test/lint suite
-just test                  # lint + runtests + coveragereport
+# Run the tests with coverage
+just test                  # uv run pytest --cov=dj_assets --cov-branch
 
-# Run only tests
-just runtests              # uv run python -m pytest --cov=dj_assets --cov-branch
-
-# Run only linting
+# Run linting
 just lint                  # uv run ruff check dj_assets; uv run ruff format --check dj_assets
 
 # Format code
 just format                # uv run ruff check --fix dj_assets; uv run ruff format dj_assets
 
 # Show coverage report
-just coveragereport        # uv run coverage report
+just coverage              # uv run coverage report
 ```
 
 ### Benchmarks
