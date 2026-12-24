@@ -18,7 +18,11 @@ from dj_assets.base import SOURCE_FILE, SOURCE_HUNK
 from dj_assets.cache import get_cachekey, get_mtimes, get_precompiler_cachekey
 from dj_assets.conf import settings
 from dj_assets.css import CssCompressor
-from dj_assets.exceptions import FilterDoesNotExist, FilterError
+from dj_assets.exceptions import (
+    FilterDoesNotExist,
+    FilterError,
+    UncompressableFileError,
+)
 from dj_assets.js import JsCompressor
 from dj_assets.storage import DefaultStorage
 
@@ -563,6 +567,78 @@ class JSWithParensTestCase(SimpleTestCase):
         content = js_node.filter_input()
         self.assertEqual(content[0], "obj = {};;")
         self.assertEqual(content[1], "pollos = {};")
+
+
+class SourceFilesCacheTestCase(SimpleTestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name, "a.js")
+        self.file.write_text("a()")
+        self.assets = {"ENABLED": True, "ROOT": folder.name, "MTIME_DELAY": 5}
+        cachemod.cache.clear()
+        self.addCleanup(cachemod.cache.clear)
+
+    def compressor(self, content='<script src="/static/a.js"></script>'):
+        return JsCompressor("js", content)
+
+    def lookups(self, times=3, **options):
+        with (
+            override_settings(DJ_ASSETS=self.assets, **options),
+            mock.patch.object(
+                JsCompressor, "get_filename", return_value=str(self.file)
+            ) as get_filename,
+        ):
+            for _ in range(times):
+                self.compressor().cachekey
+        return get_filename.call_count
+
+    def test_files_are_looked_up_once(self):
+        self.assertEqual(self.lookups(), 1)
+
+    def test_files_are_looked_up_again_later(self):
+        with mock.patch("dj_assets.cache.time.monotonic", side_effect=[0, 4.9, 5]):
+            self.assertEqual(self.lookups(), 2)
+
+    def test_a_long_mtime_delay_is_capped(self):
+        self.assets["MTIME_DELAY"] = 3600
+        with mock.patch("dj_assets.cache.time.monotonic", side_effect=[0, 9.9, 10]):
+            self.assertEqual(self.lookups(), 2)
+
+    def test_not_in_debug_or_without_mtime_delay(self):
+        self.assertEqual(self.lookups(DEBUG=True), 3)
+        self.assets["MTIME_DELAY"] = 0
+        self.assertEqual(self.lookups(), 3)
+
+    def test_number_of_entries_is_limited(self):
+        with (
+            override_settings(DJ_ASSETS=self.assets),
+            mock.patch.object(cachemod.source_files_cache, "max_entries", 3),
+        ):
+            for i in range(10):
+                self.compressor(f"<script>a({i})</script>").cachekey
+                self.assertLessEqual(len(cachemod.source_files_cache._entries), 3)
+
+    def test_changed_file_changes_the_key(self):
+        with override_settings(DJ_ASSETS=self.assets):
+            key = self.compressor().cachekey
+            os.utime(self.file, (1, 1))
+            cachemod.cache.clear()
+            self.assertNotEqual(self.compressor().cachekey, key)
+
+    def test_deleted_file_is_looked_up_again(self):
+        with override_settings(DJ_ASSETS=self.assets):
+            self.compressor().cachekey
+            self.file.unlink()
+            cachemod.cache.clear()
+            with self.assertRaises(UncompressableFileError):
+                self.compressor().cachekey
+
+    def test_css_and_js_are_kept_apart(self):
+        content = '<style>a{}</style><script src="/static/a.js"></script>'
+        with override_settings(DJ_ASSETS=self.assets):
+            self.assertEqual(CssCompressor("css", content).mtimes, [])
+            self.assertEqual(len(self.compressor(content).mtimes), 1)
 
 
 class CacheTestCase(SimpleTestCase):

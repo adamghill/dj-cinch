@@ -7,6 +7,7 @@ from importlib import import_module
 
 from django.core.cache import caches
 from django.core.files.base import ContentFile
+from django.core.signals import setting_changed
 from django.utils.encoding import force_str, smart_bytes
 from django.utils.functional import SimpleLazyObject
 
@@ -129,6 +130,41 @@ def get_mtimes(filenames):
         cache.set_many(missing, settings.MTIME_DELAY)
         mtimes.update(missing)
     return [mtimes[keys[filename]] for filename in filenames]
+
+
+class SourceFilesCache:
+    """
+    Remembers for a few seconds which files a block refers to. Finding them means
+    parsing the HTML and checking the disk, for every render of a cached page.
+    """
+
+    max_age = 10  # seconds
+    max_entries = 1024
+
+    def __init__(self):
+        self._entries = {}
+        setting_changed.connect(self.clear)
+
+    def clear(self, **kwargs):
+        self._entries = {}
+
+    def get(self, key, find):
+        # In development, a file can move to another folder at any time.
+        max_age = 0 if settings.DEBUG else min(settings.MTIME_DELAY or 0, self.max_age)
+        if not max_age:
+            return find()
+        now = time.monotonic()
+        entry = self._entries.get(key)
+        if entry is not None and now < entry[0]:
+            return entry[1]
+        filenames = find()
+        if len(self._entries) >= self.max_entries:
+            self.clear()
+        self._entries[key] = (now + max_age, filenames)
+        return filenames
+
+
+source_files_cache = SourceFilesCache()
 
 
 def get_hashed_mtime(filename, length=12):

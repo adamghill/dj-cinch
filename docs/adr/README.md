@@ -19,3 +19,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0007 | [Next offline speedups: CSS URLs, worker count, template walks](0007-next-offline-speedups.md) | Accepted (step 3 was too small a gain) |
 | 0008 | [Leave scripts that aren't classic JavaScript as they are](0008-leave-other-scripts-as-they-are.md) | Accepted |
 | 0009 | [Keep the nonce out of cache keys with a placeholder](0009-nonce-placeholder.md) | Accepted |
+| 0010 | [Remember which files a block refers to](0010-remember-source-files.md) | Accepted |

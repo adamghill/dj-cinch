@@ -16,7 +16,7 @@ from django.utils.safestring import mark_safe
 
 from dj_assets import __version__
 from dj_assets.backends.base import BaseCompressorBackend
-from dj_assets.cache import get_hexdigest, get_mtimes
+from dj_assets.cache import get_hexdigest, get_mtimes, source_files_cache
 from dj_assets.conf import settings
 from dj_assets.exceptions import (
     CompressorError,
@@ -251,12 +251,24 @@ class Compressor:
 
     @cached_property
     def mtimes(self) -> list[str]:
-        filenames = [
+        filenames = source_files_cache.get(
+            (type(self), self.storage, get_hexdigest(self.content)),
+            self.get_source_files,
+        )
+        try:
+            mtimes = get_mtimes(filenames)
+        except FileNotFoundError:
+            # A file was moved or deleted after it was remembered
+            source_files_cache.clear()
+            mtimes = get_mtimes(self.get_source_files())
+        return [str(mtime) for mtime in mtimes]
+
+    def get_source_files(self) -> list[str]:
+        return [
             value
             for kind, value, basename, elem in self.split_contents()
             if kind == SOURCE_FILE
         ]
-        return [str(mtime) for mtime in get_mtimes(filenames)]
 
     @cached_property
     def cachekey(self) -> str:
