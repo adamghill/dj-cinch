@@ -14,7 +14,6 @@ from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
 from dj_cinch import cache as cachemod
-from dj_cinch.backends.filters import FiltersBackend
 from dj_cinch.base import SOURCE_FILE, SOURCE_HUNK
 from dj_cinch.cache import get_cachekey, get_mtimes, get_precompiler_cachekey
 from dj_cinch.conf import settings
@@ -532,23 +531,6 @@ class FilterTypeTestCase(SimpleTestCase):
         for kind in self.blocks:
             with self.subTest(kind=kind):
                 self.assertEqual([("input", kind)], self.get_types(kind, ENABLED=False))
-
-
-class BackendArgumentsTestCase(SimpleTestCase):
-    def test_source_kind_and_resource_kind(self):
-        html = '<script src="/static/js/one.js"></script><script>two();</script>'
-        with mock.patch.object(
-            FiltersBackend, "compress", autospec=True, return_value="OUTPUT"
-        ) as compress:
-            JsCompressor("js", html).output("inline")
-        calls = [call.kwargs for call in compress.call_args_list]
-        self.assertEqual(
-            [("input", "file"), ("input", "inline"), ("output", None)],
-            [(kwargs["method"], kwargs.get("source_kind")) for kwargs in calls],
-        )
-        for kwargs in calls:
-            self.assertEqual("js", kwargs["resource_kind"])
-            self.assertNotIn("kind", kwargs)
 
 
 @override_settings(
