@@ -34,6 +34,7 @@ from dj_assets.exceptions import (
     TemplateDoesNotExist,
 )
 from dj_assets.offline.workers import Workers
+from dj_assets.templatetags.compress import CompressorNode
 from dj_assets.utils import get_mod_func
 
 DEFAULT_WORKERS = 4
@@ -328,6 +329,7 @@ class Command(BaseCommand):
         nodes_count = 0
         offline_manifest = OrderedDict()
         errors = []
+        constant_nodes = set()
 
         # One pool for all contexts, so none of them waits for the slowest block of
         # the one before.
@@ -354,6 +356,15 @@ class Command(BaseCommand):
                         )
                         for node in nodes:
                             nodes_count += 1
+                            # Templates share the nodes they inherit, and this one
+                            # has the same output in each of them
+                            if (
+                                type(node) is CompressorNode
+                                and node.has_constant_content()
+                            ):
+                                if node in constant_nodes:
+                                    continue
+                                constant_nodes.add(node)
                             template_nodes.setdefault(node, []).append(context)
 
                 for template, nodes in compressor_nodes.items():

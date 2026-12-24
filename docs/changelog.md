@@ -20,6 +20,8 @@
   waits for one of them no longer counts as one of the 4 that are compressed at the same time.
 - `manage.py compress --processes` divides the templates over several processes. With 4 of them, a project
   with hundreds of templates compresses about 3 times faster. It isn't available on Windows.
+- `manage.py compress` is faster for templates with a shared parent. A block they inherit is rendered once, if
+  it has the same content in each of them, and only the nodes that a child changes are copied.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.

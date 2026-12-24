@@ -13,7 +13,6 @@ from django.template.loader_tags import (
     BlockContext,
 )
 
-
 from dj_assets.exceptions import TemplateSyntaxError, TemplateDoesNotExist
 from dj_assets.templatetags.compress import CompressorNode
 
@@ -53,11 +52,21 @@ def handle_extendsnode(extendsnode, context):
 
 
 def remove_block_nodes(nodelist, block_stack, block_context):
+    """
+    Return the nodes with each block replaced by its content. Without any blocks
+    inside, that is the same list: only nodes that change are copied.
+    """
     new_nodelist = NodeList()
-    for node in nodelist:
+    changed = False
+    for original in nodelist:
+        node = original
+        if isinstance(node, TextNode):
+            new_nodelist.append(node)
+            continue
         if isinstance(node, VariableNode):
             var_name = node.filter_expression.token.strip()
             if var_name == "block.super":
+                changed = True
                 if not block_stack:
                     continue
                 node = block_context.get_block(block_stack[-1].name)
@@ -66,29 +75,37 @@ def remove_block_nodes(nodelist, block_stack, block_context):
         if isinstance(node, BlockNode):
             expanded_block = expand_blocknode(node, block_stack, block_context)
             new_nodelist.extend(expanded_block)
+            changed = True
         else:
             # IfNode has nodelist as a @property so we can not modify it
             if isinstance(node, IfNode):
                 # and the copy needs its own list, or it would change the original
-                node = copy(node)
-                node.conditions_nodelists = [
+                conditions_nodelists = [
                     (
                         condition,
                         remove_block_nodes(sub_nodelist, block_stack, block_context),
                     )
                     for condition, sub_nodelist in node.conditions_nodelists
                 ]
+                if any(
+                    new[1] is not old[1]
+                    for new, old in zip(conditions_nodelists, node.conditions_nodelists)
+                ):
+                    node = copy(node)
+                    node.conditions_nodelists = conditions_nodelists
             else:
                 for attr in node.child_nodelists:
                     sub_nodelist = getattr(node, attr, None)
                     if sub_nodelist:
-                        sub_nodelist = remove_block_nodes(
+                        new_sub_nodelist = remove_block_nodes(
                             sub_nodelist, block_stack, block_context
                         )
-                        node = copy(node)
-                        setattr(node, attr, sub_nodelist)
+                        if new_sub_nodelist is not sub_nodelist:
+                            node = copy(node)
+                            setattr(node, attr, new_sub_nodelist)
             new_nodelist.append(node)
-    return new_nodelist
+            changed = changed or node is not original
+    return new_nodelist if changed else nodelist
 
 
 def expand_blocknode(node, block_stack, block_context):
@@ -207,6 +224,8 @@ class DjangoParser:
                 forced=True
             ):
                 yield node
+            elif isinstance(node, (TextNode, VariableNode)):
+                continue
             else:
                 for node in self.walk_nodes(node, original, context):
                     yield node

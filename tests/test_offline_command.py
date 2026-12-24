@@ -412,3 +412,40 @@ class ProcessesTestCase(OfflineProjectTestCase):
     def test_invalid_process_count(self):
         with self.assertRaisesMessage(CommandError, "at least 1"):
             self.run_with(-1)
+
+
+class InheritedBlockTestCase(OfflineProjectTestCase):
+    def write_children(self, script):
+        self.write(
+            "base.html",
+            f"{{% if x %}}{{% endif %}}{{% compress js inline %}}<script>{script}"
+            "</script>{% endcompress %}{% block body %}{% endblock %}",
+        )
+        for name in "abc":
+            (self.templates / f"{name}.html").write_text(
+                '{% extends "base.html" %}{% block js %}'
+                + name
+                + "{% endblock %}{% block body %}{% endblock %}"
+            )
+
+    def rendered_nodes(self):
+        with patch.object(
+            DjangoParser, "render_nodelist", autospec=True
+        ) as render_nodelist:
+            render_nodelist.side_effect = lambda self, template, context, node: (
+                node.nodelist.render(context)
+            )
+            count, _ = self.compress()
+        return count, render_nodelist.call_count
+
+    def test_constant_block_is_rendered_once(self):
+        self.write_children("base()")
+        self.assertEqual(self.rendered_nodes(), (1, 1))
+        for name in ("base", "a", "b", "c"):
+            self.assertEqual(self.render(f"{name}.html"), "<script>base();</script>")
+
+    def test_block_that_children_change(self):
+        self.write_children("{% block js %}base{% endblock %}()")
+        self.assertEqual(self.rendered_nodes(), (4, 4))
+        for name in ("base", "a", "b", "c"):
+            self.assertEqual(self.render(f"{name}.html"), f"<script>{name}();</script>")

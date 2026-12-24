@@ -185,12 +185,18 @@ class CompressorNode(CompressorMixin, template.Node):
         self.name = name
         self.is_constant = bool(nodelist) and all(map(is_constant, nodelist))
 
+    def has_constant_content(self):
+        """
+        Return True if the content is the same in every render.
+        """
+        return (
+            self.is_constant
+            and not django_settings.DEBUG
+            and has_constant_urls(staticfiles_storage.__class__)
+        )
+
     def get_original_content(self, context):
-        if (
-            not self.is_constant
-            or django_settings.DEBUG
-            or not has_constant_urls(staticfiles_storage.__class__)
-        ):
+        if not self.has_constant_content():
             return self.nodelist.render(context)
         # Cast the URLs to strings, because a string-alike object can add the
         # SCRIPT_NAME WSGI param of the current request.
