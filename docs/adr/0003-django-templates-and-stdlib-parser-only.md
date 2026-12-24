@@ -17,4 +17,4 @@ parser, and there is no setting to change it.
 ## Consequences
 - The core package depends only on Django.
 - Projects that compress Jinja2 templates have to stay on django-compressor.
-- Don't bring back `DJ_ASSETS["PARSER"]`. A parsing problem is fixed in `HtmlParser`.
+- Don't bring back `DJ_CINCH["PARSER"]`. A parsing problem is fixed in `HtmlParser`.

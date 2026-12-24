@@ -8,12 +8,12 @@ setup:
 
 # Run linting with ruff
 lint:
-    uv run ruff check dj_assets
-    uv run ruff format --check dj_assets
+    uv run ruff check dj_cinch
+    uv run ruff format --check dj_cinch
 
 # Run pytest
 test:
-    uv run pytest --cov=dj_assets --cov-branch
+    uv run pytest --cov=dj_cinch --cov-branch
 
 # Show coverage report
 coverage:
@@ -21,5 +21,5 @@ coverage:
 
 # Format code with ruff
 format:
-    uv run ruff check --fix dj_assets
-    uv run ruff format dj_assets
+    uv run ruff check --fix dj_cinch
+    uv run ruff format dj_cinch

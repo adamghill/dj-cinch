@@ -1,7 +1,7 @@
 from django.test import TestCase
 
-from dj_assets.finders import CompressorFinder
-from dj_assets.storage import CompressorFileStorage
+from dj_cinch.finders import CompressorFinder
+from dj_cinch.storage import CompressorFileStorage
 
 
 class FinderTestCase(TestCase):

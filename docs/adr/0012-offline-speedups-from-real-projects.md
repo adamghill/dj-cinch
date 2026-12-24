@@ -3,7 +3,7 @@
 Status: Accepted · 2026-12-24
 
 ## Context
-The generated projects in `benchmarks/offline.py` said that dj-assets was twice as fast as
+The generated projects in `benchmarks/offline.py` said that dj-cinch was twice as fast as
 django-compressor. On pretix (467 templates) it was 6% slower, and on eventyay (724 templates, 108
 blocks) equally fast. A trace of eventyay showed why:
 
@@ -43,7 +43,7 @@ blocks) equally fast. A trace of eventyay showed why:
 ## Consequences
 - A Sass partial that changes during a build can be missed by a later block. Duplicate blocks already
   worked that way. Nothing is kept for the next build ([0006](0006-rejected-offline-speedups.md)).
-- A filter or backend that starts its own command has to use `dj_assets.offline.workers.waiting()` to
+- A filter or backend that starts its own command has to use `dj_cinch.offline.workers.waiting()` to
   gain from the first change, and it isn't covered by the second.
 - Judge a change to `compress` with `benchmarks/real_sites.py` too. The generated projects missed all of this.
 - On free-threaded Python 3.14, 1,000 local blocks took 0.23 s with 10 workers and 0.75 s with 1, so the

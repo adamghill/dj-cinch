@@ -16,8 +16,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --all-extras
-      - run: uv run ruff check dj_assets
-      - run: uv run ruff format --check dj_assets
+      - run: uv run ruff check dj_cinch
+      - run: uv run ruff format --check dj_cinch
 
   test:
     runs-on: ubuntu-latest
@@ -52,5 +52,5 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --all-extras
-      - run: uv run --with 'Django${{ matrix.django }}' --python ${{ matrix.python }} python -m pytest --cov=dj_assets --cov-branch
+      - run: uv run --with 'Django${{ matrix.django }}' --python ${{ matrix.python }} python -m pytest --cov=dj_cinch --cov-branch
       - run: uv run --python ${{ matrix.python }} coverage report

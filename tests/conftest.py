@@ -1,4 +1,4 @@
-"""Pytest configuration and fixtures for the dj-assets test suite."""
+"""Pytest configuration and fixtures for the dj-cinch test suite."""
 
 import os
 import sys

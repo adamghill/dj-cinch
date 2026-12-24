@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 from unittest import mock
 
-from dj_assets.filters.minify import CssFilter, JsFilter
+from dj_cinch.filters.minify import CssFilter, JsFilter
 
 
 class MinifyFilterTestCase(SimpleTestCase):

@@ -3,9 +3,9 @@ from unittest import mock
 from django.core.cache import cache
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from dj_assets.cache import _get_offline_hexdigest, get_offline_hexdigest
-from dj_assets.templatetags.compress import CompressorNode
-from dj_assets.utils.nonce import NONCE_PLACEHOLDER, hide_nonce, show_nonce
+from dj_cinch.cache import _get_offline_hexdigest, get_offline_hexdigest
+from dj_cinch.templatetags.compress import CompressorNode
+from dj_cinch.utils.nonce import NONCE_PLACEHOLDER, hide_nonce, show_nonce
 from tests.test_templatetags import COFFEESCRIPT_PRECOMPILERS, render
 
 
@@ -34,7 +34,7 @@ class HideNonceTestCase(SimpleTestCase):
                 self.assertEqual(hide_nonce(content), (content, None))
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True})
+@override_settings(DJ_CINCH={"ENABLED": True})
 class NonceTestCase(TestCase):
     def setUp(self):
         cache.clear()
@@ -61,7 +61,7 @@ class NonceTestCase(TestCase):
     def test_cached_output_gets_the_new_nonce(self):
         script = '<script nonce="{{ csp_nonce }}">a()</script>'
         self.compress(script)
-        with mock.patch("dj_assets.js.JsCompressor.output", side_effect=AssertionError):
+        with mock.patch("dj_cinch.js.JsCompressor.output", side_effect=AssertionError):
             self.assertEqual(
                 self.compress(script, nonce="second"),
                 '<script nonce="second">a();</script>',
@@ -85,7 +85,7 @@ class NonceTestCase(TestCase):
 
     def test_disabled_with_precompilers(self):
         with override_settings(
-            DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+            DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
         ):
             self.assertEqual(
                 self.compress('<script nonce="{{ csp_nonce }}">a()</script>'),
@@ -96,7 +96,7 @@ class NonceTestCase(TestCase):
         """Neither the nonce nor STATIC_URL is part of it."""
         content = '<script nonce="%s" src="%sa.js"></script>'
         with mock.patch(
-            "dj_assets.cache.get_hexdigest", side_effect=["one", "two", "three"]
+            "dj_cinch.cache.get_hexdigest", side_effect=["one", "two", "three"]
         ):
             _get_offline_hexdigest.cache_clear()
             self.addCleanup(_get_offline_hexdigest.cache_clear)
@@ -125,9 +125,9 @@ class NonceTestCase(TestCase):
         key = get_offline_hexdigest(node("").get_original_content(None), "js", "inline")
         output = node("").render_compressed({}, "js", "inline", forced=True)
         with (
-            override_settings(DJ_ASSETS={"ENABLED": True, "OFFLINE": True}),
+            override_settings(DJ_CINCH={"ENABLED": True, "OFFLINE": True}),
             mock.patch(
-                "dj_assets.templatetags.compress.get_offline_manifest",
+                "dj_cinch.templatetags.compress.get_offline_manifest",
                 return_value={key: output},
             ),
         ):

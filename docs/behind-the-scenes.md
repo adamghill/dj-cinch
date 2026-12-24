@@ -4,7 +4,7 @@
 # Behind the Scenes
 
 This document assumes you already have an up and running instance of
-dj-assets, and that you understand how to use it in your templates.
+dj-cinch, and that you understand how to use it in your templates.
 The goal is to explain what the main template tag, {% compress %}, does
 behind the scenes, to help you debug performance problems for instance.
 
@@ -36,7 +36,7 @@ settings that change the output determine a unique cache key.
 
 ## Second step: Checking the "main" cache
 
-dj-assets checks if it can get some info about the combined file/hunks
+dj-cinch checks if it can get some info about the combined file/hunks
 corresponding to its instance, using the cache key obtained in the previous
 step. The cache content here will actually be the HTML containing the final
 element code, just like in the offline step before.

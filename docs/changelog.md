@@ -2,9 +2,9 @@
 
 ## Next
 
-- The first release of dj-assets is 0.1.0. The versions below are django-compressor's.
+- The first release of dj-cinch is 0.1.0. The versions below are django-compressor's.
 - **Breaking:** Drop support for Python 3.10 and for Django 4.2 and 5.1.
-- **Breaking:** Rename the `ASSETS` setting to `DJ_ASSETS`. The old name is ignored.
+- **Breaking:** Rename the `ASSETS` setting to `DJ_CINCH`. The old name is ignored.
 - Add support for Django 6.1.
 - Replaced the deprecated `codecs.open`.
 - `manage.py compress` now fails when the content of a `{% compress %}` block can't be
@@ -15,7 +15,7 @@
 - Fixed a race that could render the same node in two threads during offline compression.
 - `manage.py compress` no longer parses templates that can't contain a `{% compress %}` block. It
   also no longer reports syntax errors in those templates.
-- `manage.py compress --workers` and `DJ_ASSETS["OFFLINE_WORKERS"]` set how many blocks are compressed
+- `manage.py compress --workers` and `DJ_CINCH["OFFLINE_WORKERS"]` set how many blocks are compressed
   at the same time. The default stays 4. Blocks of different contexts now run at the same time too.
 - `manage.py compress` is faster with slow precompilers, command filters and remote storage. A block that
   waits for one of them no longer counts as one of the 4 that are compressed at the same time.
@@ -32,9 +32,9 @@
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.
   The first child template replaced the content for all the others, so their pages raised an error.
-- Error messages name the current settings, such as `DJ_ASSETS['ENABLED']`, instead of `COMPRESS_ENABLED`.
+- Error messages name the current settings, such as `DJ_CINCH['ENABLED']`, instead of `COMPRESS_ENABLED`.
 - An external command that takes longer than 60 seconds is stopped and raises an error. Before, it
-  could block a web worker forever. `DJ_ASSETS["COMMAND_TIMEOUT"]` changes the limit.
+  could block a web worker forever. `DJ_CINCH["COMMAND_TIMEOUT"]` changes the limit.
 - The `nonce` attribute is kept in the output. It also no longer keeps a block out of the cache and the
   offline manifest.
 - Fixed scripts with a `type` that isn't JavaScript, such as `module`, `importmap` and
@@ -43,8 +43,8 @@
 - A crash or a full disk while saving can't leave half a file that keeps being served anymore. Files
   that are already broken aren't repaired: delete them.
 - Fixed old output being served after a change to a setting or an upgrade. The cache key now
-  includes the configuration and the dj-assets version.
-- Cache keys start with `dj_assets.` instead of `django_compressor.`, so a project that switches
+  includes the configuration and the dj-cinch version.
+- Cache keys start with `dj_cinch.` instead of `django_compressor.`, so a project that switches
   over doesn't get django-compressor's cached output.
 - A cached page gets the modification times of all files in a block with one call to the cache, instead
   of one call per file.
@@ -57,7 +57,7 @@
   times faster with offline compression.
 - A cached page no longer creates the backend and serializes the settings for every block.
 - Settings are worked out once instead of on every access, which makes pages render faster.
-- Removed Jinja2 template support. dj-assets now only supports the Django template
+- Removed Jinja2 template support. dj-cinch now only supports the Django template
   language for in-request and offline compression.
 - Removed legacy parser support (Lxml, BeautifulSoup, html5lib) and their optional dependencies.
 - Replaced BeautifulSoup usage in tests with a lightweight `html.parser` based helper.

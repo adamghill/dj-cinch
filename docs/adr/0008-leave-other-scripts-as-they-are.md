@@ -9,7 +9,7 @@ Nothing reported it.
 
 ## Decision
 A script is combined if its `type` is missing, empty or a JavaScript MIME type, or if
-`DJ_ASSETS["PRECOMPILERS"]` has an entry for it. Any other script stays in its place, exactly as it was
+`DJ_CINCH["PRECOMPILERS"]` has an entry for it. Any other script stays in its place, exactly as it was
 written. It isn't compressed, and its `src` isn't looked up. Scripts before and after it end up in
 separate files, so the order doesn't change.
 

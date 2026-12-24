@@ -1,8 +1,8 @@
-# Agent Notes for dj-assets
+# Agent Notes for dj-cinch
 
 ## Project Overview
 
-`dj-assets` is a Django library that combines and minifies linked/inline JavaScript or CSS in a Django template into cacheable static files. It is a fork of `django-compressor` with a pluggable backend architecture and a trimmed, modernized core.
+`dj-cinch` is a Django library that combines and minifies linked/inline JavaScript or CSS in a Django template into cacheable static files. It is a fork of `django-compressor` with a pluggable backend architecture and a trimmed, modernized core.
 
 - Language: Python (>=3.11)
 - Framework: Django (5.2, 6.0, 6.1)
@@ -12,7 +12,7 @@
 
 ## Project Structure
 
-- `dj_assets/` — Main source package.
+- `dj_cinch/` — Main source package.
   - `templatetags/compress.py` — The `{% compress %}` template tag.
   - `backends/` — Pluggable compression backends.
   - `filters/` — Built-in filters (CSS URL normalization, etc.).
@@ -35,13 +35,13 @@ Use `uv` for dependency management and the `just` recipes in `justfile`:
 just setup                 # uv sync --all-extras
 
 # Run the tests with coverage
-just test                  # uv run pytest --cov=dj_assets --cov-branch
+just test                  # uv run pytest --cov=dj_cinch --cov-branch
 
 # Run linting
-just lint                  # uv run ruff check dj_assets; uv run ruff format --check dj_assets
+just lint                  # uv run ruff check dj_cinch; uv run ruff format --check dj_cinch
 
 # Format code
-just format                # uv run ruff check --fix dj_assets; uv run ruff format dj_assets
+just format                # uv run ruff check --fix dj_cinch; uv run ruff format dj_cinch
 
 # Show coverage report
 just coverage              # uv run coverage report
@@ -74,34 +74,34 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 
 - Tests are run via pytest using `tests/settings.py`.
 - The test matrix covers Python 3.11–3.14 against Django 5.2, 6.0, and 6.1, with the same pairs as `../django-lib-conventions/templates/noxfile.py`.
-- `dj_assets.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
-- Coverage is collected with branch coverage, source-limited to `dj_assets`.
+- `dj_cinch.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
+- Coverage is collected with branch coverage, source-limited to `dj_cinch`.
 
 ## Code Style and Tooling
 
 - Ruff is used for linting and formatting.
 - `pyproject.toml` configures ruff with `line-length = 88` and selects `E4`, `E7`, `E9`, and `F` rules.
 - `E501` (line too long) is ignored.
-- `known-first-party = ["dj_assets"]` is configured for import sorting.
+- `known-first-party = ["dj_cinch"]` is configured for import sorting.
 - Prefer existing code style; avoid adding or removing comments unless asked.
 
 ## Key Configuration
 
 Important Django settings (documented in `docs/settings.md`):
 
-- `DJ_ASSETS["ENABLED"]` — Toggle compression (default: opposite of `DEBUG`).
-- `DJ_ASSETS["BACKENDS"]` — Mapping of `css`/`js` to backend configuration.
-  - Built-in: `dj_assets.backends.default.SimpleCompressorBackend`, `dj_assets.backends.filters.FiltersBackend`.
-- `DJ_ASSETS["PRECOMPILERS"]` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
-- `DJ_ASSETS["STORAGE"]`, `DJ_ASSETS["ROOT"]`, `DJ_ASSETS["URL"]`, `DJ_ASSETS["OUTPUT_DIR"]` — Control where compressed files are written.
-- `DJ_ASSETS["SRI_HASHES"]` — Add Subresource Integrity hashes to output tags.
+- `DJ_CINCH["ENABLED"]` — Toggle compression (default: opposite of `DEBUG`).
+- `DJ_CINCH["BACKENDS"]` — Mapping of `css`/`js` to backend configuration.
+  - Built-in: `dj_cinch.backends.default.SimpleCompressorBackend`, `dj_cinch.backends.filters.FiltersBackend`.
+- `DJ_CINCH["PRECOMPILERS"]` — Iterable of `(mimetype, command_or_filter)` for compiling languages like CoffeeScript, Less, Sass, etc.
+- `DJ_CINCH["STORAGE"]`, `DJ_CINCH["ROOT"]`, `DJ_CINCH["URL"]`, `DJ_CINCH["OUTPUT_DIR"]` — Control where compressed files are written.
+- `DJ_CINCH["SRI_HASHES"]` — Add Subresource Integrity hashes to output tags.
 
 ## Backends vs Filters
 
-`dj-assets` distinguishes between **backends** and **filters**:
+`dj-cinch` distinguishes between **backends** and **filters**:
 
 - A **backend** is the top-level handler assigned to an asset kind in
-  `DJ_ASSETS["BACKENDS"]`. It implements `dj_assets.backends.base.BaseCompressorBackend`
+  `DJ_CINCH["BACKENDS"]`. It implements `dj_cinch.backends.base.BaseCompressorBackend`
   and owns the pipeline for that kind. `compress()` is called with `method="input"`
   for each file or inline script (plus context such as `filename` and `charset`),
   then with `method="output"` for the combined content. It returns one string, so it
@@ -122,8 +122,8 @@ Bundling JSX/React with `esbuild` only needs a precompiler (`docs/reactjs.md`).
 
 Use **filters inside `FiltersBackend`** for the legacy filter-chain behavior
 (URL rewriting, minification, simple pre/post-processing). Built-in command
-filters are `dj_assets.filters.CommandInputFilter` (per-hunk precompilation)
-and `dj_assets.filters.CommandOutputFilter` (final-output command runner).
+filters are `dj_cinch.filters.CommandInputFilter` (per-hunk precompilation)
+and `dj_cinch.filters.CommandOutputFilter` (final-output command runner).
 
 ## Decision Records
 

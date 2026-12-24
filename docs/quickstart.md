@@ -2,25 +2,25 @@
 
 ## Installation
 
-- Install dj-assets with your favorite Python package manager:
+- Install dj-cinch with your favorite Python package manager:
 
   ```
-  pip install dj-assets
+  pip install dj-cinch
   ```
 
-- Add `'dj_assets'` to your `INSTALLED_APPS` setting:
+- Add `'dj_cinch'` to your `INSTALLED_APPS` setting:
 
   ```
   INSTALLED_APPS = (
       # other apps
-      "dj_assets",
+      "dj_cinch",
   )
   ```
 
-- See the list of {ref}`settings` to modify dj-assets's default behaviour and
+- See the list of {ref}`settings` to modify dj-cinch's default behaviour and
   make adjustments for your website.
 
-- In case you use Django's [staticfiles] contrib app, add dj-assets's file
+- In case you use Django's [staticfiles] contrib app, add dj-cinch's file
   finder to the `STATICFILES_FINDERS` setting, like this:
 
   ```
@@ -28,18 +28,18 @@
       "django.contrib.staticfiles.finders.FileSystemFinder",
       "django.contrib.staticfiles.finders.AppDirectoriesFinder",
       # other finders..
-      "dj_assets.finders.CompressorFinder",
+      "dj_cinch.finders.CompressorFinder",
   )
   ```
 
-- Define {attr}`DJ_ASSETS["ROOT"] <django.conf.settings.DJ_ASSETS["ROOT"]>` in settings
+- Define {attr}`DJ_CINCH["ROOT"] <django.conf.settings.DJ_CINCH["ROOT"]>` in settings
   if you don't already have `STATIC_ROOT` or if you want it in a different
   folder.
 
 ## Backends
 
-dj-assets processes assets through backends configured in
-{attr}`DJ_ASSETS["BACKENDS"] <django.conf.settings.DJ_ASSETS["BACKENDS"]>`. A backend is
+dj-cinch processes assets through backends configured in
+{attr}`DJ_CINCH["BACKENDS"] <django.conf.settings.DJ_CINCH["BACKENDS"]>`. A backend is
 a class that decides how the content of an asset kind is transformed. The
 built-in `FiltersBackend` applies a list of pluggable filter classes to the
 content. Its `FILTERS` option lists the classes to run.
@@ -48,24 +48,24 @@ The default CSS backend applies `CssAbsoluteFilter` (to normalize `url()` paths
 and add cache-busting hashes). The default JS backend has no filters.
 
 To enable minification, install the optional `minify` extra and add the
-built-in `CssFilter` and `JsFilter` to `DJ_ASSETS["BACKENDS"]`:
+built-in `CssFilter` and `JsFilter` to `DJ_CINCH["BACKENDS"]`:
 
 ```bash
-pip install dj-assets[minify]
+pip install dj-cinch[minify]
 ```
 
 ```python
-DJ_ASSETS = {
+DJ_CINCH = {
     "BACKENDS": {
         "css": {
             "FILTERS": [
-                "dj_assets.filters.css_default.CssAbsoluteFilter",
-                "dj_assets.filters.minify.CssFilter",
+                "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                "dj_cinch.filters.minify.CssFilter",
             ],
         },
         "js": {
             "FILTERS": [
-                "dj_assets.filters.minify.JsFilter",
+                "dj_cinch.filters.minify.JsFilter",
             ],
         },
     },
@@ -73,10 +73,10 @@ DJ_ASSETS = {
 ```
 
 Your own filter classes go in the same lists. To replace the whole backend, set `BACKEND` to the
-dotted path of a class that implements `dj_assets.backends.base.BaseCompressorBackend`:
+dotted path of a class that implements `dj_cinch.backends.base.BaseCompressorBackend`:
 
 ```python
-DJ_ASSETS = {
+DJ_CINCH = {
     "BACKENDS": {
         "js": {
             "BACKEND": "myapp.backends.MyBackend",
@@ -91,6 +91,6 @@ DJ_ASSETS = {
 
 If you write a backend that relies on an external tool (for example a
 `CommandInputFilter` or `CommandOutputFilter` subclass), install the required
-binary or package yourself. dj-assets itself only depends on Django.
+binary or package yourself. dj-cinch itself only depends on Django.
 
 [staticfiles]: https://docs.djangoproject.com/en/stable/ref/contrib/staticfiles/

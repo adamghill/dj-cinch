@@ -9,7 +9,7 @@ the time a cached page took. [0007](0007-next-offline-speedups.md) left page ren
 gap to django-compressor was small, but both libraries did this work.
 
 ## Decision
-Each process remembers the files of a block by its content, for `DJ_ASSETS["MTIME_DELAY"]` seconds but
+Each process remembers the files of a block by its content, for `DJ_CINCH["MTIME_DELAY"]` seconds but
 at most 10. A cached block of 10 files renders in 50 us instead of 199 us, and one of 1 file in 20 us
 instead of 41 us.
 

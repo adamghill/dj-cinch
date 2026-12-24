@@ -2,12 +2,12 @@ import os
 import sys
 from unittest.mock import Mock
 
-from dj_assets.conf import settings
+from dj_cinch.conf import settings
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 
-from dj_assets.filters import FilterBase
-from dj_assets.signals import post_compress
+from dj_cinch.filters import FilterBase
+from dj_cinch.signals import post_compress
 from tests.test_base import css_tag, test_dir
 
 COFFEESCRIPT_PRECOMPILERS = (
@@ -32,7 +32,7 @@ def render(template_string, context_dict=None, context=None):
     return t.render(c).strip()
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True})
+@override_settings(DJ_CINCH={"ENABLED": True})
 class TemplatetagTestCase(TestCase):
     def setUp(self):
         self.context = {"STATIC_URL": settings.URL}
@@ -51,7 +51,7 @@ class TemplatetagTestCase(TestCase):
         out = css_tag("/static/CACHE/css/output.58a8c0714e59.css")
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(DJ_ASSETS={"SRI_HASHES": ("sha256",)})
+    @override_settings(DJ_CINCH={"SRI_HASHES": ("sha256",)})
     def test_css_tag_with_integrity(self):
         template = """{% load compress %}{% compress css %}
 <link rel="stylesheet" href="{{ STATIC_URL }}css/one.css" type="text/css">
@@ -115,7 +115,7 @@ class TemplatetagTestCase(TestCase):
         out = '<script src="/static/CACHE/js/output.a3fe9e69140d.js"></script>'
         self.assertEqual(out, render(template, self.context))
 
-    @override_settings(DJ_ASSETS={"SRI_HASHES": ("sha256",)})
+    @override_settings(DJ_CINCH={"SRI_HASHES": ("sha256",)})
     def test_js_tag_with_integrity(self):
         template = """{% load compress %}{% compress js %}
         <script src="{{ STATIC_URL }}js/one.js" type="text/javascript"></script>
@@ -153,7 +153,7 @@ class TemplatetagTestCase(TestCase):
         {% endcompress %}"""
         self.assertRaises(TemplateSyntaxError, render, template, {})
 
-    @override_settings(DJ_ASSETS={"DEBUG_TOGGLE": "togglecompress"})
+    @override_settings(DJ_CINCH={"DEBUG_TOGGLE": "togglecompress"})
     def test_debug_toggle(self):
         template = """{% load compress %}{% compress js %}
         <script src="{{ STATIC_URL }}js/one.js" type="text/javascript"></script>
@@ -206,7 +206,7 @@ class TemplatetagTestCase(TestCase):
 class PrecompilerTemplatetagTestCase(TestCase):
     def setUp(self):
         override_settings = {
-            "DJ_ASSETS": {
+            "DJ_CINCH": {
                 "ENABLED": True,
                 "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS,
             }
@@ -235,7 +235,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_coffeescript_and_js_tag_with_compress_enabled_equals_false(self):
         template = """{% load compress %}{% compress js %}
@@ -250,7 +250,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_compress_coffeescript_tag_compress_enabled_is_false(self):
         template = """{% load compress %}{% compress js %}
@@ -260,7 +260,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_compress_coffeescript_file_tag_compress_enabled_is_false(self):
         template = """
@@ -273,7 +273,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_multiple_file_order_conserved(self):
         template = """
@@ -296,7 +296,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_css_multiple_files_disabled_compression(self):
         assert settings.PRECOMPILERS
@@ -316,7 +316,7 @@ class PrecompilerTemplatetagTestCase(TestCase):
         self.assertEqual(out, render(template, self.context))
 
     @override_settings(
-        DJ_ASSETS={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
+        DJ_CINCH={"ENABLED": False, "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS}
     )
     def test_css_multiple_files_mixed_precompile_disabled_compression(self):
         assert settings.PRECOMPILERS
@@ -352,7 +352,7 @@ def script(content="", src="", scripttype=""):
     return out_script[:-1] + ">%s</script>" % content
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True})
+@override_settings(DJ_CINCH={"ENABLED": True})
 class OtherScriptTypesTestCase(TestCase):
     """Scripts that aren't JavaScript, or are modules, can't be combined."""
 
@@ -404,7 +404,7 @@ class OtherScriptTypesTestCase(TestCase):
             with (
                 self.subTest(enabled=enabled),
                 override_settings(
-                    DJ_ASSETS={
+                    DJ_CINCH={
                         "ENABLED": enabled,
                         "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS,
                     }
@@ -419,7 +419,7 @@ class OtherScriptTypesTestCase(TestCase):
     def test_type_with_a_precompiler_is_compiled(self):
         precompilers = (("module", "tests.test_templatetags.UpperCaseFilter"),)
         with override_settings(
-            DJ_ASSETS={"ENABLED": True, "PRECOMPILERS": precompilers}
+            DJ_CINCH={"ENABLED": True, "PRECOMPILERS": precompilers}
         ):
             output = self.compress('<script type="module">a()</script>')
         self.assertEqual(output, "<script>A();</script>")

@@ -1,5 +1,5 @@
 """
-Time `manage.py compress` on real projects, with dj-assets and django-compressor.
+Time `manage.py compress` on real projects, with dj-cinch and django-compressor.
 
     uv run python benchmarks/real_sites.py [--runs 3] [--only NAME ...] [--processes 1 4]
 
@@ -12,7 +12,7 @@ installs them there, which means that it runs their code. The projects aren't ch
 a settings module next to them imports their settings and replaces the library.
 
 Only the command is timed, not the start of the project. To time another version of
-dj-assets, give its folder with --tree.
+dj-cinch, give its folder with --tree.
 """
 
 import argparse
@@ -33,7 +33,7 @@ SITES = {
         "requirements": "pyproject.toml",
         "source": "src",
         "settings": "pretix._build_settings",
-        "css": ["dj_assets.filters.minify.CssFilter"],
+        "css": ["dj_cinch.filters.minify.CssFilter"],
         "env": {},
     },
     "eventyay": {
@@ -45,8 +45,8 @@ SITES = {
         "settings": "eventyay.config.settings",
         # Its COMPRESS_CSS_FILTERS setting has no effect in django-compressor 4
         "css": [
-            "dj_assets.filters.css_default.CssAbsoluteFilter",
-            "dj_assets.filters.minify.CssFilter",
+            "dj_cinch.filters.css_default.CssAbsoluteFilter",
+            "dj_cinch.filters.minify.CssFilter",
         ],
         # The production settings use the cached template loader
         "env": {"EVY_DOCS_BUILD": "1", "EVY_RUNNING_ENVIRONMENT": "production"},
@@ -62,15 +62,15 @@ STATIC_ROOT = type(STATIC_ROOT)(os.environ["BENCH_STATIC"])
 STATICFILES_DIRS = [path for path in STATICFILES_DIRS if os.path.isdir(path)]
 DATABASES = {{"default": {{"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}}}
 COMPRESS_OFFLINE = True
-if os.environ["BENCH_LIBRARY"] == "dj-assets":
+if os.environ["BENCH_LIBRARY"] == "dj-cinch":
     INSTALLED_APPS = [
-        "dj_assets" if app == "compressor" else app for app in INSTALLED_APPS
+        "dj_cinch" if app == "compressor" else app for app in INSTALLED_APPS
     ]
     STATICFILES_FINDERS = [
-        finder.replace("compressor.", "dj_assets.") for finder in STATICFILES_FINDERS
+        finder.replace("compressor.", "dj_cinch.") for finder in STATICFILES_FINDERS
     ]
-    BACKEND = "dj_assets.backends.filters.FiltersBackend"
-    DJ_ASSETS = {{
+    BACKEND = "dj_cinch.backends.filters.FiltersBackend"
+    DJ_CINCH = {{
         "ENABLED": True,
         "OFFLINE": True,
         "PRECOMPILERS": COMPRESS_PRECOMPILERS,
@@ -79,7 +79,7 @@ if os.environ["BENCH_LIBRARY"] == "dj-assets":
             "css": {{"BACKEND": BACKEND, "FILTERS": {css}}},
             "js": {{
                 "BACKEND": BACKEND,
-                "FILTERS": ["dj_assets.filters.minify.JsFilter"],
+                "FILTERS": ["dj_cinch.filters.minify.JsFilter"],
             }},
         }},
     }}
@@ -147,7 +147,7 @@ def python(name, folder, library, tree, *args):
 
 
 def main():
-    default_dir = Path(tempfile.gettempdir(), "dj-assets-sites")
+    default_dir = Path(tempfile.gettempdir(), "dj-cinch-sites")
     parser = argparse.ArgumentParser(description=__doc__.strip().split("\n\n")[0])
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--only", nargs="+", choices=SITES, default=list(SITES))
@@ -158,7 +158,7 @@ def main():
     tree = options.tree.resolve()
 
     variants = [("django-compressor", 1)]
-    variants += [("dj-assets", count) for count in options.processes]
+    variants += [("dj-cinch", count) for count in options.processes]
     print(f"{'site':<10} {'library':<18} {'processes':>9} {'blocks':>6}", end="")
     print(f" {'median':>8} {'min-max':>13}")
     for name in options.only:
@@ -166,7 +166,7 @@ def main():
         install(name, folder)
         settings = SETTINGS.format(**SITES[name])
         (folder / "bench_settings.py").write_text(settings)
-        for library in ("django-compressor", "dj-assets"):
+        for library in ("django-compressor", "dj-cinch"):
             shutil.rmtree(folder / f"static-{library}", ignore_errors=True)
             collect = ["-m", "django", "collectstatic", "--noinput", "-v0"]
             python(name, folder, library, tree, *collect)

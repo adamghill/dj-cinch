@@ -3,7 +3,7 @@
 Status: Accepted · 2026-12-23
 
 ## Context
-On the site in `benchmarks/compare.py`, dj-assets builds as fast as django-compressor 4.7.0 (1.40 s and
+On the site in `benchmarks/compare.py`, dj-cinch builds as fast as django-compressor 4.7.0 (1.40 s and
 1.34 s, with overlapping ranges) and renders a page nearly as fast (48 us and 45 us). Profiles of
 `benchmarks/offline.py` (10 cores, Python 3.14) show where the rest of the build time goes:
 
@@ -24,7 +24,7 @@ noise.
    nothing can go stale between files. Give the benchmark a realistic mix of URLs first.
    Done on 2026-12-23: with 60 URLs per file, half of them one sprite, 50 templates in 10 contexts went
    from 2.11 s to 1.11 s, and 1,050 templates in one context from 0.31 s to 0.21 s.
-2. **Make the worker count configurable** with `--workers` and `DJ_ASSETS["OFFLINE_WORKERS"]`, and use one
+2. **Make the worker count configurable** with `--workers` and `DJ_CINCH["OFFLINE_WORKERS"]`, and use one
    pool for the whole run. The default stays 4.
    Done on 2026-12-23: with 12 blocks in 10 contexts and 20 ms per storage call, one pool took 0.30 s
    instead of 0.33 s with 14 workers, and 0.93 s instead of 0.99 s with 4. Local files didn't change.

@@ -42,15 +42,15 @@ myst_enable_extensions = ["colon_fence", "deflist"]
 master_doc = "index"
 
 # General information about the project.
-project = "dj-assets"
-copyright = "2025, dj-assets authors"
+project = "dj-cinch"
+copyright = "2025, dj-cinch authors"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
 # built documents.
 #
 try:
-    from dj_assets import __version__
+    from dj_cinch import __version__
 
     # The short X.Y version.
     version = ".".join(__version__.split(".")[:2])
@@ -171,7 +171,7 @@ html_theme = "furo"
 # html_file_suffix = None
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = "dj-assetsdoc"
+htmlhelp_basename = "dj-cinchdoc"
 
 
 # -- Options for LaTeX output --------------------------------------------------
@@ -187,9 +187,9 @@ htmlhelp_basename = "dj-assetsdoc"
 latex_documents = [
     (
         "index",
-        "dj-assets.tex",
-        "dj-assets Documentation",
-        "dj-assets authors",
+        "dj-cinch.tex",
+        "dj-cinch Documentation",
+        "dj-cinch authors",
         "manual",
     ),
 ]
@@ -225,9 +225,9 @@ latex_documents = [
 man_pages = [
     (
         "index",
-        "dj-assets",
-        "dj-assets Documentation",
-        ["dj-assets authors"],
+        "dj-cinch",
+        "dj-cinch Documentation",
+        ["dj-cinch authors"],
         1,
     )
 ]

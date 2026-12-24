@@ -19,13 +19,13 @@ DATABASES = {
 
 INSTALLED_APPS = [
     "django.contrib.staticfiles",
-    "dj_assets",
+    "dj_cinch",
 ]
 
 STATICFILES_FINDERS = [
     "django.contrib.staticfiles.finders.FileSystemFinder",
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-    "dj_assets.finders.CompressorFinder",
+    "dj_cinch.finders.CompressorFinder",
 ]
 
 STATIC_URL = "/static/"
@@ -55,5 +55,5 @@ MIDDLEWARE_CLASSES = []
 
 USE_TZ = True
 
-# dj-assets settings are grouped under a single DJ_ASSETS dict.
-DJ_ASSETS = {}
+# dj-cinch settings are grouped under a single DJ_CINCH dict.
+DJ_CINCH = {}

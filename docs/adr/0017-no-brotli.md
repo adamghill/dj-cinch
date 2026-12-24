@@ -17,7 +17,7 @@ dependency. gzip and zstd (Python 3.14) don't, and the core depends only on Djan
 
   ```python
   import brotli
-  from dj_assets.storage import CompressorFileStorage
+  from dj_cinch.storage import CompressorFileStorage
 
 
   class BrotliCompressorFileStorage(CompressorFileStorage):

@@ -9,17 +9,17 @@ from importlib import import_module
 from unittest import SkipTest
 from unittest.mock import patch
 
-from dj_assets.conf import settings
+from dj_cinch.conf import settings
 from django.core.management import CommandError, call_command
 from django.template import Context, Origin, Template
 from django.test import TestCase, override_settings
 from django.urls import get_script_prefix, set_script_prefix
 
-from dj_assets.cache import flush_offline_manifest, get_offline_manifest
-from dj_assets.exceptions import OfflineGenerationError
-from dj_assets.management.commands.compress import Command as CompressCommand
-from dj_assets.storage import default_offline_manifest_storage
-from dj_assets.utils import get_mod_func
+from dj_cinch.cache import flush_offline_manifest, get_offline_manifest
+from dj_cinch.exceptions import OfflineGenerationError
+from dj_cinch.management.commands.compress import Command as CompressCommand
+from dj_cinch.storage import default_offline_manifest_storage
+from dj_cinch.utils import get_mod_func
 
 
 def offline_context_generator():
@@ -129,17 +129,17 @@ class OfflineTestCaseMixin:
         assets = {"ENABLED": True, "OFFLINE": True}
 
         if self.additional_test_settings is not None:
-            additional_assets = self.additional_test_settings.get("DJ_ASSETS", {})
+            additional_assets = self.additional_test_settings.get("DJ_CINCH", {})
             assets.update(additional_assets)
             override_settings.update(
                 {
                     k: v
                     for k, v in self.additional_test_settings.items()
-                    if k != "DJ_ASSETS"
+                    if k != "DJ_CINCH"
                 }
             )
 
-        override_settings["DJ_ASSETS"] = assets
+        override_settings["DJ_CINCH"] = assets
 
         self.override_settings = self.settings(**override_settings)
         self.override_settings.__enter__()
@@ -220,14 +220,14 @@ class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
 
     @patch.object(CompressCommand, "compress")
     def test_handle_compress_disabled(self, compress_mock):
-        with self.settings(DJ_ASSETS={"ENABLED": False}):
+        with self.settings(DJ_CINCH={"ENABLED": False}):
             with self.assertRaises(CommandError):
                 CompressCommand().handle()
         self.assertEqual(compress_mock.call_count, 0)
 
     @patch.object(CompressCommand, "compress")
     def test_handle_compress_offline_disabled(self, compress_mock):
-        with self.settings(DJ_ASSETS={"OFFLINE": False}):
+        with self.settings(DJ_CINCH={"OFFLINE": False}):
             with self.assertRaises(CommandError):
                 CompressCommand().handle()
         self.assertEqual(compress_mock.call_count, 0)
@@ -235,7 +235,7 @@ class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
     @patch.object(CompressCommand, "compress")
     def test_handle_compress_offline_disabled_force(self, compress_mock):
         compress_mock.return_value = {}, 1, []
-        with self.settings(DJ_ASSETS={"OFFLINE": False}):
+        with self.settings(DJ_CINCH={"OFFLINE": False}):
             CompressCommand().handle(force=True)
         self.assertEqual(compress_mock.call_count, 1)
 
@@ -279,7 +279,7 @@ class OfflineCompressBasicTestCase(OfflineTestCaseMixin, TestCase):
             self.assertTrue(isinstance(loaders[1], AppDirectoriesLoader))
 
     @patch(
-        "dj_assets.offline.django.DjangoParser.render_node",
+        "dj_cinch.offline.django.DjangoParser.render_node",
         side_effect=Exception(b"non-ascii character here:\xc3\xa4"),
     )
     def test_non_ascii_exception_messages(self, mock):
@@ -347,7 +347,7 @@ class OfflineCompressConditionTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_condition"
     expected_hash = "a3275743dc69"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "condition": "red",
             }
@@ -375,7 +375,7 @@ class OfflineCompressTestCaseWithContext(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_with_context"
     expected_hash = "327c637d9808"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "content": "OK!",
             }
@@ -387,7 +387,7 @@ class OfflineCompressTestCaseWithContextSuper(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_with_context_super"
     expected_hash = "3b00bd593058"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "content": "OK!",
             }
@@ -399,7 +399,7 @@ class OfflineCompressTestCaseWithContextList(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_with_context"
     expected_hash = ["914a53745325", "c18e41a3ed8e", "8c84dfbb6035"]
     additional_test_settings = {
-        "DJ_ASSETS": {"OFFLINE_CONTEXT": list(offline_context_generator())}
+        "DJ_CINCH": {"OFFLINE_CONTEXT": list(offline_context_generator())}
     }
 
     def _prepare_contexts(self):
@@ -412,7 +412,7 @@ class OfflineCompressTestCaseWithContextListSuper(
     templates_dir = "test_with_context_super"
     expected_hash = ["14329bbeef90", "fe7f8d3e6758", "7d6b709724b8"]
     additional_test_settings = {
-        "DJ_ASSETS": {"OFFLINE_CONTEXT": list(offline_context_generator())}
+        "DJ_CINCH": {"OFFLINE_CONTEXT": list(offline_context_generator())}
     }
 
 
@@ -420,7 +420,7 @@ class OfflineCompressTestCaseWithContextGenerator(OfflineTestCaseMixin, TestCase
     templates_dir = "test_with_context"
     expected_hash = ["914a53745325", "c18e41a3ed8e", "8c84dfbb6035"]
     additional_test_settings = {
-        "DJ_ASSETS": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
+        "DJ_CINCH": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
     }
 
     def _prepare_contexts(self):
@@ -435,7 +435,7 @@ class OfflineCompressTestCaseWithContextGeneratorSuper(
     templates_dir = "test_with_context_super"
     expected_hash = ["14329bbeef90", "fe7f8d3e6758", "7d6b709724b8"]
     additional_test_settings = {
-        "DJ_ASSETS": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
+        "DJ_CINCH": {"OFFLINE_CONTEXT": "tests.test_offline.offline_context_generator"}
     }
 
 
@@ -451,7 +451,7 @@ class OfflineCompressStaticUrlIndependenceTestCase(
     expected_hash = "b0bfc3754fd4"
     additional_test_settings = {
         "STATIC_URL": "/custom/static/url/",
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             # We use ``OFFLINE_CONTEXT`` generator to make sure that
             # ``STATIC_URL`` is not cached when rendering the template.
             "OFFLINE_CONTEXT": ("tests.test_offline.static_url_context_generator"),
@@ -482,7 +482,7 @@ class OfflineCompressTestCaseWithContextVariableInheritance(
     templates_dir = "test_with_context_variable_inheritance"
     expected_hash = "01e42f04a508"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "parent_template": "base.html",
             }
@@ -498,7 +498,7 @@ class OfflineCompressTestCaseWithContextVariableInheritanceSuper(
 ):
     templates_dir = "test_with_context_variable_inheritance_super"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": [
                 {
                     "parent_template": "base1.html",
@@ -527,17 +527,17 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
         }
 
         with self.settings(
-            DJ_ASSETS={**base_assets, "OFFLINE_CONTEXT": "invalid_mod.invalid_func"}
+            DJ_CINCH={**base_assets, "OFFLINE_CONTEXT": "invalid_mod.invalid_func"}
         ):
             # Path with invalid module name -- ImportError:
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
-        with self.settings(DJ_ASSETS={**base_assets, "OFFLINE_CONTEXT": "dj_assets"}):
+        with self.settings(DJ_CINCH={**base_assets, "OFFLINE_CONTEXT": "dj_cinch"}):
             # Valid module name only without function -- AttributeError:
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 **base_assets,
                 "OFFLINE_CONTEXT": "tests.invalid_function",
             }
@@ -546,13 +546,13 @@ class OfflineCompressTestCaseWithContextGeneratorImportError(
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         with self.settings(
-            DJ_ASSETS={**base_assets, "OFFLINE_CONTEXT": "tests.test_offline"}
+            DJ_CINCH={**base_assets, "OFFLINE_CONTEXT": "tests.test_offline"}
         ):
             # Path without function attempts call on module -- TypeError:
             self.assertRaises(ImportError, CompressCommand().handle_inner)
 
         valid_path = "tests.test_offline.offline_context_generator"
-        with self.settings(DJ_ASSETS={**base_assets, "OFFLINE_CONTEXT": valid_path}):
+        with self.settings(DJ_CINCH={**base_assets, "OFFLINE_CONTEXT": valid_path}):
             # Valid path to generator function -- no ImportError:
 
             try:
@@ -582,7 +582,7 @@ class OfflineCompressTestCaseErrors(OfflineTestCaseMixin, TestCase):
 class OfflineCompressTestCaseWithError(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_error_handling"
     additional_test_settings = {
-        "DJ_ASSETS": {"PRECOMPILERS": (("text/coffeescript", "nonexisting-binary"),)}
+        "DJ_CINCH": {"PRECOMPILERS": (("text/coffeescript", "nonexisting-binary"),)}
     }
 
     def _test_offline(self, verbosity=0):
@@ -661,7 +661,7 @@ class OfflineCompressBlockSuperBaseCompressed(OfflineTestCaseMixin, TestCase):
 class OfflineCompressInlineNonAsciiTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_inline_non_ascii"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "test_non_ascii_value": "\u2014",
             }
@@ -677,7 +677,7 @@ class OfflineCompressInlineNonAsciiTestCase(OfflineTestCaseMixin, TestCase):
 class OfflineCompressComplexTestCase(OfflineTestCaseMixin, TestCase):
     templates_dir = "test_complex"
     additional_test_settings = {
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             "OFFLINE_CONTEXT": {
                 "condition": "OK!",
                 # Django templating does not allow definition of tuples in the
@@ -717,7 +717,7 @@ class OfflineCompressExtendsRecursionTestCase(OfflineTestCaseMixin, TestCase):
         "django.contrib.auth",
         "django.contrib.contenttypes",
         "django.contrib.staticfiles",
-        "dj_assets",
+        "dj_cinch",
     ]
 
     @override_settings(INSTALLED_APPS=INSTALLED_APPS)
@@ -765,7 +765,7 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
     OfflineCompressTestCaseWithContextGenerator
 ):
     """
-    Test offline compressing with ``STATIC_URL`` and ``DJ_ASSETS["URL"]`` as instances of
+    Test offline compressing with ``STATIC_URL`` and ``DJ_CINCH["URL"]`` as instances of
     *lazy string-alike objects* instead of strings.
 
     In particular, lazy string-alike objects that add ``SCRIPT_NAME`` WSGI param
@@ -792,7 +792,7 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
     templates_dir = "test_static_templatetag"
     additional_test_settings = {
         "STATIC_URL": LazyScriptNamePrefixedUrl("/static/"),
-        "DJ_ASSETS": {
+        "DJ_CINCH": {
             # We use ``OFFLINE_CONTEXT`` generator to make sure that
             # ``STATIC_URL`` is not cached when rendering the template.
             "URL": LazyScriptNamePrefixedUrl("/static/"),
@@ -824,7 +824,7 @@ class OfflineCompressTestCaseWithLazyStringAlikeUrls(
                 self.assertIn(str(settings.URL), actual_result)
 
 
-@override_settings(DJ_ASSETS={"URL": "/static/", "URL_PLACEHOLDER": "__STATIC__"})
+@override_settings(DJ_CINCH={"URL": "/static/", "URL_PLACEHOLDER": "__STATIC__"})
 class OfflineCompressPerNodeLockingTestCase(TestCase):
     """
     Validates that the per-node lock prevents concurrent render of the same node,
@@ -875,7 +875,7 @@ class OfflineCompressPerNodeLockingTestCase(TestCase):
         )
 
     def _call_compress_template(self, nodes, parser, offline_manifest, errors):
-        from dj_assets.management.commands.compress import Command
+        from dj_cinch.management.commands.compress import Command
 
         class DummyTemplate:
             template_name = "dummy.html"

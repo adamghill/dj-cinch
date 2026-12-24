@@ -12,17 +12,17 @@ from django.template import Context, Library
 from django.template.loader import get_template
 from django.test import SimpleTestCase
 
-from dj_assets.cache import flush_offline_manifest, get_offline_manifest
-from dj_assets.exceptions import (
+from dj_cinch.cache import flush_offline_manifest, get_offline_manifest
+from dj_cinch.exceptions import (
     FilterError,
     OfflineGenerationError,
     TemplateDoesNotExist,
 )
-from dj_assets.filters.base import CommandInputFilter
-from dj_assets.management.commands.compress import Command
-from dj_assets.offline.django import DjangoParser
-from dj_assets.storage import CompressorFileStorage
-from dj_assets.templatetags.compress import CompressorNode
+from dj_cinch.filters.base import CommandInputFilter
+from dj_cinch.management.commands.compress import Command
+from dj_cinch.offline.django import DjangoParser
+from dj_cinch.storage import CompressorFileStorage
+from dj_cinch.templatetags.compress import CompressorNode
 
 
 class OfflineProjectTestCase(SimpleTestCase):
@@ -41,7 +41,7 @@ class OfflineProjectTestCase(SimpleTestCase):
                     "DIRS": [str(self.templates)],
                 }
             ],
-            DJ_ASSETS={
+            DJ_CINCH={
                 "ENABLED": True,
                 "OFFLINE": True,
                 "ROOT": str(Path(tmp.name, "static")),
@@ -166,9 +166,9 @@ class WorkersTestCase(OfflineProjectTestCase):
                 with lock:
                     active.remove(block)
 
-        settings = {**django_settings.DJ_ASSETS, "OFFLINE_CONTEXT": self.contexts}
+        settings = {**django_settings.DJ_CINCH, "OFFLINE_CONTEXT": self.contexts}
         with (
-            self.settings(DJ_ASSETS={**settings, **(assets or {})}),
+            self.settings(DJ_CINCH={**settings, **(assets or {})}),
             patch.object(DjangoParser, "render_node", slow_render_node),
         ):
             count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), **options)
@@ -434,8 +434,8 @@ class ManifestOrderTestCase(OfflineProjectTestCase):
                 f"{template}.{{{{ name }}}}</script>{{% endcompress %}}",
             )
         expected = ["shared()"] + [f"{t}.{c}" for c in "xyz" for t in "abc"]
-        assets = {**django_settings.DJ_ASSETS, "OFFLINE_CONTEXT": contexts}
-        with self.settings(DJ_ASSETS=assets):
+        assets = {**django_settings.DJ_CINCH, "OFFLINE_CONTEXT": contexts}
+        with self.settings(DJ_CINCH=assets):
             for processes in (1, 2):
                 with self.subTest(processes):
                     Command().handle_inner(
@@ -498,9 +498,9 @@ class CommandsTestCase(OfflineProjectTestCase):
                 self.runs.append(command_filter.content)
             return run(command_filter.content)
 
-        settings = {**django_settings.DJ_ASSETS, "PRECOMPILERS": [("text/x", "tool")]}
+        settings = {**django_settings.DJ_CINCH, "PRECOMPILERS": [("text/x", "tool")]}
         with (
-            self.settings(DJ_ASSETS=settings),
+            self.settings(DJ_CINCH=settings),
             patch.object(CommandInputFilter, "_run_command", _run_command),
         ):
             return Command().handle_inner(verbosity=0, log=io.StringIO(), **options)
@@ -532,7 +532,7 @@ class CommandsTestCase(OfflineProjectTestCase):
             barrier.wait()
             return content
 
-        with patch("dj_assets.management.commands.compress.os.cpu_count", lambda: 4):
+        with patch("dj_cinch.management.commands.compress.os.cpu_count", lambda: 4):
             self.compress_with(run)
         self.assertEqual(self.render("page.html"), "<script>a;\nb;\nc;</script>")
 

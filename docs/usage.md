@@ -64,8 +64,8 @@ Subresource Integrity (SRI) can be enabled for compiled file outputs:
 
 > ```django
 > # settings.py
-> DJ_ASSETS["SRI_HASHES"] = ("sha384",)
-> DJ_ASSETS["SRI_CROSSORIGIN"] = "anonymous"
+> DJ_CINCH["SRI_HASHES"] = ("sha384",)
+> DJ_CINCH["SRI_CROSSORIGIN"] = "anonymous"
 > ```
 >
 > ```django
@@ -115,13 +115,13 @@ Result:
 > ```
 
 :::{note}
-Remember that dj-assets will try to {ref}`group outputs by media <css_notes>`.
+Remember that dj-cinch will try to {ref}`group outputs by media <css_notes>`.
 :::
 
 Scripts that can't be combined stay in their place, exactly as they are: modules
 (`type="module"`), import maps, JSON, templates, and any other `type` that isn't JavaScript. They
 aren't compressed. To process such a type, add a
-{attr}`precompiler <django.conf.settings.DJ_ASSETS["PRECOMPILERS"]>` for it. `preload` leaves them
+{attr}`precompiler <django.conf.settings.DJ_CINCH["PRECOMPILERS"]>` for it. `preload` leaves them
 out, because the same block is on the page a second time without `preload`.
 
 A Content Security Policy `nonce` is kept, and it doesn't stop the output from being cached:
@@ -133,19 +133,19 @@ A Content Security Policy `nonce` is kept, and it doesn't stop the output from b
 > ```
 
 With offline compression, always write the attribute, even when the value can be empty. If you override
-the `dj_assets/*.html` templates, add `compressed.nonce` to them.
+the `dj_cinch/*.html` templates, add `compressed.nonce` to them.
 
 Linked files **must** be accessible via
-{attr}`~django.conf.settings.DJ_ASSETS["URL"]`.
+{attr}`~django.conf.settings.DJ_CINCH["URL"]`.
 
-If the {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` setting is `False`
+If the {attr}`~django.conf.settings.DJ_CINCH["ENABLED"]` setting is `False`
 (defaults to the opposite of DEBUG) the `compress` template tag does nothing
 and simply returns exactly what it was given.
 
 :::{note}
 If you've configured any
-{attr}`precompilers <django.conf.settings.DJ_ASSETS["PRECOMPILERS"]>`,
-setting {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` to `False` won't
+{attr}`precompilers <django.conf.settings.DJ_CINCH["PRECOMPILERS"]>`,
+setting {attr}`~django.conf.settings.DJ_CINCH["ENABLED"]` to `False` won't
 affect the processing of those files. Only the configured backend filters
 will be disabled.
 :::
@@ -157,7 +157,7 @@ A file that can't be compressed, because it doesn't exist or is on another site,
 For production sites it is **strongly recommended** to use a real cache
 backend such as [memcached] to speed up the checks of compressed files.
 Make sure you set your Django cache backend appropriately (also see
-{attr}`~django.conf.settings.DJ_ASSETS["CACHE_BACKEND"]` and
+{attr}`~django.conf.settings.DJ_CINCH["CACHE_BACKEND"]` and
 Django's [caching documentation]).
 :::
 
@@ -166,23 +166,23 @@ Django's [caching documentation]).
 
 ## Offline Compression
 
-dj-assets has the ability to run the compression "offline",
+dj-cinch has the ability to run the compression "offline",
 i.e. outside of the request/response loop -- independent from user requests.
 If offline compression is enabled, no new files are generated during a request
 and the `{% compress %}` tag simply inserts links to the files in the
 offline cache (see {ref}`behind_the_scenes` for details). This results in better
 performance and enables certain deployment scenarios (see {ref}`scenarios`).
 
-To use offline compression, enable the {attr}`django.conf.settings.DJ_ASSETS["OFFLINE"]`
+To use offline compression, enable the {attr}`django.conf.settings.DJ_CINCH["OFFLINE"]`
 setting and then run the `compress` management command to compress your assets
 and update the offline cache.
 
 The command parses all templates that can be found with the template
 loaders (as specified in the [TEMPLATES] setting) and looks for
 `{% compress %}` blocks. It then will use the context as defined in
-{attr}`django.conf.settings.DJ_ASSETS["OFFLINE_CONTEXT"]` to render its
+{attr}`django.conf.settings.DJ_CINCH["OFFLINE_CONTEXT"]` to render its
 content. So if you use any variables inside the `{% compress %}` blocks,
-make sure to list all values you require in `DJ_ASSETS["OFFLINE_CONTEXT"]`.
+make sure to list all values you require in `DJ_CINCH["OFFLINE_CONTEXT"]`.
 It's similar to a template context and should be used if a variable is used
 in the blocks, e.g.:
 
@@ -199,14 +199,14 @@ Since this template requires a variable (`greeting`) you need to specify
 this in your settings before using the `compress` management command:
 
 ```
-DJ_ASSETS["OFFLINE_CONTEXT"] = {
+DJ_CINCH["OFFLINE_CONTEXT"] = {
     'greeting': 'Hello there!',
 }
 ```
 
 The result of running the `compress` management command will be cached
 in a file called `manifest.json`, next to the compressed files. The
-{attr}`~django.conf.settings.DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]` setting changes where it is
+{attr}`~django.conf.settings.DJ_CINCH["OFFLINE_MANIFEST_STORAGE"]` setting changes where it is
 saved. Copy it to the server together with the compressed files.
 
 (signals)=
@@ -214,17 +214,17 @@ saved. Copy it to the server together with the compressed files.
 ## Signals
 
 ```{eval-rst}
-.. function:: dj_assets.signals.post_compress(sender, type, mode, context)
+.. function:: dj_cinch.signals.post_compress(sender, type, mode, context)
 ```
 
-dj-assets includes a `post_compress` signal that enables you to
+dj-cinch includes a `post_compress` signal that enables you to
 listen for changes to your compressed CSS/JS. This is useful, for example, if
 you need the exact filenames in a service worker. The signal
 sends the following arguments:
 
 `sender`
 
-: Either `dj_assets.css.CssCompressor` or `dj_assets.js.JsCompressor`.
+: Either `dj_cinch.css.CssCompressor` or `dj_cinch.js.JsCompressor`.
 
 `type`
 

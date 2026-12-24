@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.12"
 # dependencies = [
-#   "dj-assets",
+#   "dj-cinch",
 #   "django==5.2.20",
 #   "django-compressor==4.7.0",
 #   "django-pipeline==4.2.0",
@@ -9,10 +9,10 @@
 #   "rjsmin==1.3.0",
 # ]
 # [tool.uv.sources]
-# dj-assets = { path = "..", editable = true }
+# dj-cinch = { path = "..", editable = true }
 # ///
 """
-Compare dj-assets with other Django asset libraries on one generated site.
+Compare dj-cinch with other Django asset libraries on one generated site.
 
     uv run benchmarks/compare.py [--runs 5] [--only NAME ...]
 
@@ -95,7 +95,7 @@ LIBRARIES = {
     "django (no bundles)": static_page,
     "django-pipeline": pipeline_page,
     "django-compressor": compress_page,
-    "dj-assets": compress_page,
+    "dj-cinch": compress_page,
 }
 
 
@@ -191,23 +191,23 @@ def setup(library, root):
             }
         }
     elif library == "django-compressor":
-        # Its default filters are the ones configured for dj-assets below.
+        # Its default filters are the ones configured for dj-cinch below.
         apps.append("compressor")
         finders.append("compressor.finders.CompressorFinder")
         extra = {"COMPRESS_ENABLED": True, "COMPRESS_OFFLINE": True}
-    elif library == "dj-assets":
-        apps.append("dj_assets")
-        finders.append("dj_assets.finders.CompressorFinder")
-        backend = "dj_assets.backends.filters.FiltersBackend"
+    elif library == "dj-cinch":
+        apps.append("dj_cinch")
+        finders.append("dj_cinch.finders.CompressorFinder")
+        backend = "dj_cinch.backends.filters.FiltersBackend"
         filters = {
             "css": [
-                "dj_assets.filters.css_default.CssAbsoluteFilter",
-                "dj_assets.filters.minify.CssFilter",
+                "dj_cinch.filters.css_default.CssAbsoluteFilter",
+                "dj_cinch.filters.minify.CssFilter",
             ],
-            "js": ["dj_assets.filters.minify.JsFilter"],
+            "js": ["dj_cinch.filters.minify.JsFilter"],
         }
         extra = {
-            "DJ_ASSETS": {
+            "DJ_CINCH": {
                 "ENABLED": True,
                 "OFFLINE": True,
                 "BACKENDS": {
@@ -245,7 +245,7 @@ def build(library, root):
 
     start = time.perf_counter()
     call_command("collectstatic", interactive=False, verbosity=0)
-    if library in ("django-compressor", "dj-assets"):
+    if library in ("django-compressor", "dj-cinch"):
         call_command("compress", verbosity=0)
     return {"build": time.perf_counter() - start}
 

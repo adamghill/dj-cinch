@@ -4,9 +4,9 @@ import sys
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
-from dj_assets.backends.base import BaseCompressorBackend
-from dj_assets.css import CssCompressor
-from dj_assets.filters import CallbackOutputFilter, CommandInputFilter, FilterBase
+from dj_cinch.backends.base import BaseCompressorBackend
+from dj_cinch.css import CssCompressor
+from dj_cinch.filters import CallbackOutputFilter, CommandInputFilter, FilterBase
 
 
 def add_banner_css(content):
@@ -46,18 +46,18 @@ class AnnotatingBackend(BaseCompressorBackend):
         return content + "\n/* custom backend */\n"
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True, "URL": "/static/", "ROOT": None})
+@override_settings(DJ_CINCH={"ENABLED": True, "URL": "/static/", "ROOT": None})
 class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     """Verify that third-party filters written for django-compressor still work."""
 
     def _backend(self, filters):
         return {
             "css": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+                "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
                 "FILTERS": filters,
             },
             "js": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+                "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
                 "FILTERS": [],
             },
         }
@@ -65,7 +65,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_filter_base_subclass_applies_input(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "BACKENDS": self._backend(
                     ["tests.test_third_party_compat.UppercaseCssFilter"]
                 )
@@ -77,7 +77,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_callback_output_filter_works(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "BACKENDS": self._backend(
                     ["tests.test_third_party_compat.BannerCssFilter"]
                 )
@@ -92,7 +92,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
 
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "BACKENDS": self._backend(["tests.test_third_party_compat.CatFilter"])
             }
         ):
@@ -102,7 +102,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_precompiler_filter_class_works(self):
         css = '<style type="text/x-scss">$color: red; body { color: $color; }</style>'
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "PRECOMPILERS": (
                     (
                         "text/x-scss",
@@ -111,10 +111,10 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
                 ),
                 "BACKENDS": {
                     "css": {
-                        "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",
+                        "BACKEND": "dj_cinch.backends.default.SimpleCompressorBackend",
                     },
                     "js": {
-                        "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",
+                        "BACKEND": "dj_cinch.backends.default.SimpleCompressorBackend",
                     },
                 },
             }
@@ -125,13 +125,13 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_custom_backend_class_works(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "BACKENDS": {
                     "css": {
                         "BACKEND": "tests.test_third_party_compat.AnnotatingBackend",
                     },
                     "js": {
-                        "BACKEND": "dj_assets.backends.default.SimpleCompressorBackend",
+                        "BACKEND": "dj_cinch.backends.default.SimpleCompressorBackend",
                     },
                 }
             }

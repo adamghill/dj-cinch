@@ -6,15 +6,15 @@
 .. currentmodule:: django.conf.settings
 ```
 
-dj-assets has a number of settings that control its behavior.
-They are configured as keys in the ``DJ_ASSETS`` dictionary inside your
+dj-cinch has a number of settings that control its behavior.
+They are configured as keys in the ``DJ_CINCH`` dictionary inside your
 ``django.conf.settings``, and they've been given sensible defaults.
 
-Examples such as `DJ_ASSETS["OFFLINE"] = True` change a key of a dictionary that already exists, so start
-with `DJ_ASSETS = {}` or put the key in the dictionary:
+Examples such as `DJ_CINCH["OFFLINE"] = True` change a key of a dictionary that already exists, so start
+with `DJ_CINCH = {}` or put the key in the dictionary:
 
 ```python
-DJ_ASSETS = {
+DJ_CINCH = {
     "OFFLINE": True,
 }
 ```
@@ -22,17 +22,17 @@ DJ_ASSETS = {
 ## Base settings
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["ENABLED"]
+.. attribute:: DJ_CINCH["ENABLED"]
 
     :default: the opposite of ``DEBUG``
 
     Boolean that decides if compression will happen. To test compression
-    when ``DEBUG`` is ``True`` ``DJ_ASSETS["ENABLED"]`` must also be set to
+    when ``DEBUG`` is ``True`` ``DJ_CINCH["ENABLED"]`` must also be set to
     ``True``.
 
-    When ``DJ_ASSETS["ENABLED"]`` is ``False`` the input will be rendered without
+    When ``DJ_CINCH["ENABLED"]`` is ``False`` the input will be rendered without
     any compression except for code with a mimetype matching one listed in the
-    :attr:`~django.conf.settings.DJ_ASSETS["PRECOMPILERS"]` setting. These
+    :attr:`~django.conf.settings.DJ_CINCH["PRECOMPILERS"]` setting. These
     matching files are still passed to the precompiler before rendering.
 
     An example for some javascript and coffeescript.
@@ -46,7 +46,7 @@ DJ_ASSETS = {
         <script type="text/coffeescript" charset="utf-8" src="/static/js/awesome.coffee"></script>
         {% endcompress %}
 
-    With ``DJ_ASSETS["ENABLED"]`` set to ``False`` this would give you something
+    With ``DJ_CINCH["ENABLED"]`` set to ``False`` this would give you something
     like this::
 
         <script type="text/javascript" src="/static/js/site-base.js"></script>
@@ -54,7 +54,7 @@ DJ_ASSETS = {
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["URL"]
+.. attribute:: DJ_CINCH["URL"]
 
     :Default: ``STATIC_URL``
 
@@ -63,27 +63,27 @@ DJ_ASSETS = {
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["ROOT"]
+.. attribute:: DJ_CINCH["ROOT"]
 
     :Default: ``STATIC_ROOT``
 
     Controls the absolute file path that linked static will be read from and
     compressed static will be written to when using the default
-    :attr:`~django.conf.settings.DJ_ASSETS["STORAGE"]`
-    ``dj_assets.storage.CompressorFileStorage``.
+    :attr:`~django.conf.settings.DJ_CINCH["STORAGE"]`
+    ``dj_cinch.storage.CompressorFileStorage``.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OUTPUT_DIR"]
+.. attribute:: DJ_CINCH["OUTPUT_DIR"]
 
     :Default: ``'CACHE'``
 
-    Controls the directory inside :attr:`~django.conf.settings.DJ_ASSETS["ROOT"]`
+    Controls the directory inside :attr:`~django.conf.settings.DJ_CINCH["ROOT"]`
     that compressed files will be written to.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["SRI_HASHES"]
+.. attribute:: DJ_CINCH["SRI_HASHES"]
 
     :Default: ``()``
 
@@ -94,15 +94,15 @@ DJ_ASSETS = {
 
     Example::
 
-        DJ_ASSETS["SRI_HASHES"] = ("sha384",)
+        DJ_CINCH["SRI_HASHES"] = ("sha384",)
 
     Example with multiple hashes::
 
-        DJ_ASSETS["SRI_HASHES"] = ("sha256", "sha384", "sha512")
+        DJ_CINCH["SRI_HASHES"] = ("sha256", "sha384", "sha512")
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["SRI_CROSSORIGIN"]
+.. attribute:: DJ_CINCH["SRI_CROSSORIGIN"]
 
     :Default: ``None``
 
@@ -114,13 +114,13 @@ DJ_ASSETS = {
 ## Backend settings
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["BACKENDS"]
+.. attribute:: DJ_CINCH["BACKENDS"]
 
-    :default: ``{'css': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': ['dj_assets.filters.css_default.CssAbsoluteFilter']}, 'js': {'BACKEND': 'dj_assets.backends.filters.FiltersBackend', 'FILTERS': []}}``
+    :default: ``{'css': {'BACKEND': 'dj_cinch.backends.filters.FiltersBackend', 'FILTERS': ['dj_cinch.filters.css_default.CssAbsoluteFilter']}, 'js': {'BACKEND': 'dj_cinch.backends.filters.FiltersBackend', 'FILTERS': []}}``
 
     A mapping of resource kinds to backend configuration dictionaries. Each
     dictionary must contain a ``BACKEND`` key with the dotted path to a class
-    implementing ``dj_assets.backends.base.BaseCompressorBackend``. Other keys
+    implementing ``dj_cinch.backends.base.BaseCompressorBackend``. Other keys
     are passed to the backend as ``options``.
 
     The main difference between a backend and a filter is the scope of control:
@@ -135,9 +135,9 @@ DJ_ASSETS = {
 
     Built-in backends:
 
-    - ``dj_assets.backends.default.SimpleCompressorBackend`` -- returns the
+    - ``dj_cinch.backends.default.SimpleCompressorBackend`` -- returns the
       content unchanged.
-    - ``dj_assets.backends.filters.FiltersBackend`` -- applies a list of
+    - ``dj_cinch.backends.filters.FiltersBackend`` -- applies a list of
       filter classes (the legacy filter API) in order. Accepts ``FILTERS`` with
       the list of filter classes to apply.
 
@@ -152,23 +152,23 @@ DJ_ASSETS = {
 The following filter classes remain available and can be referenced from
 a `FiltersBackend` configuration:
 
-- `dj_assets.filters.css_default.CssAbsoluteFilter` -- normalizes URLs in
+- `dj_cinch.filters.css_default.CssAbsoluteFilter` -- normalizes URLs in
   CSS `url()` statements and appends a cache-busting hash.
-- `dj_assets.filters.css_default.CssRelativeFilter` -- same as above, but
-  uses relative paths instead of `DJ_ASSETS["URL"]`.
-- `dj_assets.filters.minify.CssFilter` -- minifies CSS output (requires the
+- `dj_cinch.filters.css_default.CssRelativeFilter` -- same as above, but
+  uses relative paths instead of `DJ_CINCH["URL"]`.
+- `dj_cinch.filters.minify.CssFilter` -- minifies CSS output (requires the
   `minify` extra).
-- `dj_assets.filters.minify.JsFilter` -- minifies JavaScript output (requires the
+- `dj_cinch.filters.minify.JsFilter` -- minifies JavaScript output (requires the
   `minify` extra).
 
-Custom filters can be written by subclassing `dj_assets.filters.FilterBase`,
-`dj_assets.filters.CommandInputFilter` (for precompilers), or
-`dj_assets.filters.CommandOutputFilter` (for final-output command tools) and
+Custom filters can be written by subclassing `dj_cinch.filters.FilterBase`,
+`dj_cinch.filters.CommandInputFilter` (for precompilers), or
+`dj_cinch.filters.CommandOutputFilter` (for final-output command tools) and
 implementing `input` and/or `output` methods. `CommandInputFilter` was
 formerly named `CompilerFilter`.
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["CSS_HASHING_METHOD"]
+.. attribute:: DJ_CINCH["CSS_HASHING_METHOD"]
 
     :Default: ``'mtime'``
 
@@ -178,7 +178,7 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["PRECOMPILERS"]
+.. attribute:: DJ_CINCH["PRECOMPILERS"]
 
     :Default: ``()``
 
@@ -193,7 +193,7 @@ formerly named `CompilerFilter`.
         The command to call on each of the files. ``{infile}`` is replaced with
         the path of the file, or of a temporary file for inline code, and
         ``{outfile}`` with the path of a temporary file for the result. Without
-        them, dj-assets uses ``stdin`` and ``stdout``.
+        them, dj-cinch uses ``stdin`` and ``stdout``.
 
         The command doesn't run in a shell. Each placeholder has to be an
         argument of its own, and ``<``, ``>`` and ``|`` don't work.
@@ -203,7 +203,7 @@ formerly named `CompilerFilter`.
 
     Example::
 
-        DJ_ASSETS["PRECOMPILERS"] = (
+        DJ_CINCH["PRECOMPILERS"] = (
             ('text/coffeescript', 'coffee --compile --stdio'),
             ('text/less', 'lessc {infile} {outfile}'),
             ('text/x-sass', 'sass {infile}'),
@@ -262,21 +262,21 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["STORAGE"]
+.. attribute:: DJ_CINCH["STORAGE"]
 
-    :Default: ``'dj_assets.storage.CompressorFileStorage'``
+    :Default: ``'dj_cinch.storage.CompressorFileStorage'``
 
     The dotted path to a Django Storage backend to be used to save the
     compressed files.
 
-    dj-assets ships with some additional storage backends:
+    dj-cinch ships with some additional storage backends:
 
-    * ``'dj_assets.storage.GzipCompressorFileStorage'``
+    * ``'dj_cinch.storage.GzipCompressorFileStorage'``
 
       A subclass of the default storage backend, which will additionally
       create ``*.gz`` files of each of the compressed files.
 
-    * ``'dj_assets.storage.ZstdCompressorFileStorage'``
+    * ``'dj_cinch.storage.ZstdCompressorFileStorage'``
 
       A subclass of the default storage backend, which will additionally
       create ``*.zst`` files of each of the compressed files using zstandard
@@ -285,30 +285,30 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["STORAGE_ALIAS"]
+.. attribute:: DJ_CINCH["STORAGE_ALIAS"]
 
-    :Default: ``'dj_assets'``
+    :Default: ``'dj_cinch'``
 
     The alias into Django's ``STORAGES`` setting that will be used to save
     compressed files.
 
-    If ``STORAGES`` has this alias, dj-assets uses that storage. Otherwise it
-    uses the one in ``DJ_ASSETS["STORAGE"]``.
+    If ``STORAGES`` has this alias, dj-cinch uses that storage. Otherwise it
+    uses the one in ``DJ_CINCH["STORAGE"]``.
 ```
 
 ## Caching settings
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["CACHE_BACKEND"]
+.. attribute:: DJ_CINCH["CACHE_BACKEND"]
 
     :Default: ``"default"``
 
-    The cache to use by dj-assets. Must be a cache alias specified in
+    The cache to use by dj-cinch. Must be a cache alias specified in
     your ``CACHES`` setting.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["REBUILD_TIMEOUT"]
+.. attribute:: DJ_CINCH["REBUILD_TIMEOUT"]
 
     :Default: ``2592000`` (30 days in seconds)
 
@@ -317,31 +317,31 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["MINT_DELAY"]
+.. attribute:: DJ_CINCH["MINT_DELAY"]
 
     :Default: ``30`` (seconds)
 
     The upper bound on how long any compression should take to run. Prevents
     dog piling, should be a lot smaller than
-    :attr:`~django.conf.settings.DJ_ASSETS["REBUILD_TIMEOUT"]`.
+    :attr:`~django.conf.settings.DJ_CINCH["REBUILD_TIMEOUT"]`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["MTIME_DELAY"]
+.. attribute:: DJ_CINCH["MTIME_DELAY"]
 
     :Default: ``10``
 
     The amount of time (in seconds) to cache the modification timestamp of a
     file. Should be smaller than
-    :attr:`~django.conf.settings.DJ_ASSETS["REBUILD_TIMEOUT"]` and
-    :attr:`~django.conf.settings.DJ_ASSETS["MINT_DELAY"]`.
+    :attr:`~django.conf.settings.DJ_CINCH["REBUILD_TIMEOUT"]` and
+    :attr:`~django.conf.settings.DJ_CINCH["MINT_DELAY"]`.
 
     Unless ``DEBUG`` is on, each process also remembers which files a block
     refers to for this long, but at most 10 seconds. ``0`` turns that off.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["COMMAND_TIMEOUT"]
+.. attribute:: DJ_CINCH["COMMAND_TIMEOUT"]
 
     :Default: ``60``
 
@@ -351,27 +351,27 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["CACHEABLE_PRECOMPILERS"]
+.. attribute:: DJ_CINCH["CACHEABLE_PRECOMPILERS"]
 
     :Default: ``()``
 
-    An iterable of precompiler mimetypes as defined in :attr:`~django.conf.settings.DJ_ASSETS["PRECOMPILERS"]`
+    An iterable of precompiler mimetypes as defined in :attr:`~django.conf.settings.DJ_CINCH["PRECOMPILERS"]`
     for which the compiler output can be cached based solely on the contents
-    of the input file. This lets dj-assets avoid recompiling unchanged
+    of the input file. This lets dj-cinch avoid recompiling unchanged
     files. Caching is appropriate for compilers such as CoffeeScript where files
     are compiled one-to-one, but not for compilers such as SASS that have an
     ``import`` mechanism for including one file from another. If caching is enabled
-    for such a compiler, dj-assets will not know to recompile files when a file
+    for such a compiler, dj-cinch will not know to recompile files when a file
     they import is modified.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["DEBUG_TOGGLE"]
+.. attribute:: DJ_CINCH["DEBUG_TOGGLE"]
 
     :Default: None
 
     The name of the GET variable that toggles the debug mode and prevents
-    dj-assets from performing the actual compression. Only useful for debugging.
+    dj-cinch from performing the actual compression. Only useful for debugging.
 
     .. warning::
 
@@ -380,7 +380,7 @@ formerly named `CompilerFilter`.
         An easy convention is to only set it depending on the ``DEBUG`` setting::
 
             if DEBUG:
-                DJ_ASSETS["DEBUG_TOGGLE"] = 'whatever'
+                DJ_CINCH["DEBUG_TOGGLE"] = 'whatever'
 
     .. note::
 
@@ -390,9 +390,9 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["CACHE_KEY_FUNCTION"]
+.. attribute:: DJ_CINCH["CACHE_KEY_FUNCTION"]
 
-    :Default: ``'dj_assets.cache.simple_cachekey'``
+    :Default: ``'dj_cinch.cache.simple_cachekey'``
 
     The function to use when generating the cache key. The function must take
     one argument which is the partial key based on the source's hex digest.
@@ -402,7 +402,7 @@ formerly named `CompilerFilter`.
 ## Offline settings
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE"]
+.. attribute:: DJ_CINCH["OFFLINE"]
 
     :Default: ``False``
 
@@ -413,7 +413,7 @@ formerly named `CompilerFilter`.
 
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE_CONTEXT"]
+.. attribute:: DJ_CINCH["OFFLINE_CONTEXT"]
 
     :Default: ``{'STATIC_URL': settings.STATIC_URL}``
 
@@ -437,7 +437,7 @@ formerly named `CompilerFilter`.
         An example of multiple offline contexts by providing a list or tuple::
 
             # project/settings.py:
-            DJ_ASSETS["OFFLINE_CONTEXT"] = [
+            DJ_CINCH["OFFLINE_CONTEXT"] = [
                 {'THEME': 'plain', 'STATIC_URL': STATIC_URL},
                 {'THEME': 'fancy', 'STATIC_URL': STATIC_URL},
                 # ...
@@ -446,7 +446,7 @@ formerly named `CompilerFilter`.
         An example of multiple offline contexts generated dynamically::
 
             # project/settings.py:
-            DJ_ASSETS["OFFLINE_CONTEXT"] = 'project.module.offline_context'
+            DJ_CINCH["OFFLINE_CONTEXT"] = 'project.module.offline_context'
 
             # project/module.py:
             from django.conf import settings
@@ -457,7 +457,7 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE_MANIFEST"]
+.. attribute:: DJ_CINCH["OFFLINE_MANIFEST"]
 
     :Default: ``manifest.json``
 
@@ -466,31 +466,31 @@ formerly named `CompilerFilter`.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]
+.. attribute:: DJ_CINCH["OFFLINE_MANIFEST_STORAGE"]
 
-    :Default: ``dj_assets.storage.OfflineManifestFileStorage``
+    :Default: ``dj_cinch.storage.OfflineManifestFileStorage``
 
     The dotted path to a Django Storage backend to be used to save the
     offline manifest.
 
     By default, the file configured with
-    :attr:`~django.conf.settings.DJ_ASSETS["OFFLINE_MANIFEST"]` will be stored
-    into :attr:`~django.conf.settings.DJ_ASSETS["OUTPUT_DIR"]`.
+    :attr:`~django.conf.settings.DJ_CINCH["OFFLINE_MANIFEST"]` will be stored
+    into :attr:`~django.conf.settings.DJ_CINCH["OUTPUT_DIR"]`.
 
     An example to output the manifest into the project's root directory::
 
         # project/settings.py:
-        DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"] = 'project.module.PrivateOfflineManifestFileStorage'
+        DJ_CINCH["OFFLINE_MANIFEST_STORAGE"] = 'project.module.PrivateOfflineManifestFileStorage'
 
         # project/module.py:
-        from dj_assets.storage import OfflineManifestFileStorage
+        from dj_cinch.storage import OfflineManifestFileStorage
         from django.conf import settings
         class PrivateOfflineManifestFileStorage(OfflineManifestFileStorage):
             location = settings.BASE_DIR
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE_WORKERS"]
+.. attribute:: DJ_CINCH["OFFLINE_WORKERS"]
 
     :Default: ``None``
 
@@ -503,30 +503,30 @@ formerly named `CompilerFilter`.
 
     A custom backend or filter that waits for something else can say so::
 
-        from dj_assets.offline.workers import waiting
+        from dj_cinch.offline.workers import waiting
 
         with waiting():
             result = subprocess.run(command, capture_output=True)
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["OFFLINE_MANIFEST_STORAGE_ALIAS"]
+.. attribute:: DJ_CINCH["OFFLINE_MANIFEST_STORAGE_ALIAS"]
 
-    :Default: ``'dj_assets-offline'``
+    :Default: ``'dj_cinch-offline'``
 
     The alias into Django's ``STORAGES`` setting that will be used to save
     the offline manifest.
 
-    If ``STORAGES`` has this alias, dj-assets uses that storage. Otherwise it
-    uses the one in ``DJ_ASSETS["OFFLINE_MANIFEST_STORAGE"]``.
+    If ``STORAGES`` has this alias, dj-cinch uses that storage. Otherwise it
+    uses the one in ``DJ_CINCH["OFFLINE_MANIFEST_STORAGE"]``.
 ```
 
 ```{eval-rst}
-.. attribute:: DJ_ASSETS["URL_PLACEHOLDER"]
+.. attribute:: DJ_CINCH["URL_PLACEHOLDER"]
 
-    :Default: ``'/__assets_url_placeholder__/'``
+    :Default: ``'/__cinch_url_placeholder__/'``
 
-    What the offline manifest contains instead of ``DJ_ASSETS["URL"]``. The real
+    What the offline manifest contains instead of ``DJ_CINCH["URL"]``. The real
     URL is put in when a page is rendered, so the URL can change without running
     ``manage.py compress`` again.
 ```

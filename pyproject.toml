@@ -1,5 +1,5 @@
 [project]
-name = "dj-assets"
+name = "dj-cinch"
 description = "Compresses linked and inline JavaScript or CSS into single cached files."
 readme = "README.md"
 license = "MIT"
@@ -26,8 +26,8 @@ dependencies = [
   "django>=5.2",
 ]
 
-urls.Homepage = "https://github.com/adamghill/dj-assets"
-urls.Source = "https://github.com/adamghill/dj-assets"
+urls.Homepage = "https://github.com/adamghill/dj-cinch"
+urls.Source = "https://github.com/adamghill/dj-cinch"
 
 [project.optional-dependencies]
 minify = [
@@ -51,16 +51,16 @@ docs = [
 ]
 
 [tool.setuptools.dynamic]
-version = { attr = "dj_assets.__version__" }
+version = { attr = "dj_cinch.__version__" }
 
 [tool.setuptools.packages.find]
-include = [ "dj_assets*" ]
+include = [ "dj_cinch*" ]
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.package-data]
-dj_assets = ["py.typed", "templates/**/*.html"]
+dj_cinch = ["py.typed", "templates/**/*.html"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -98,7 +98,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["dj_assets"]
+known-first-party = ["dj_cinch"]
 
 [tool.pytest]
 DJANGO_SETTINGS_MODULE = "tests.settings"

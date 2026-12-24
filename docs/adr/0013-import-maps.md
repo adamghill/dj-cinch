@@ -17,7 +17,7 @@ entry from `/static/js/util.js` to `/static/js/util.3f2a.js` works without chang
 Add an `{% importmap %}` tag that prints one map from a setting:
 
 ```python
-DJ_ASSETS["IMPORT_MAP"] = {
+DJ_CINCH["IMPORT_MAP"] = {
     "IMPORTS": {"htmx": "js/vendor/htmx.esm.js"},  # a static path or a full URL
     "DIRS": ["js/app"],  # an entry for every module in these folders
 }

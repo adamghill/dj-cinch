@@ -57,7 +57,7 @@ class RemoteStorage(Storage):
     """The local storage behind a fixed delay. Like S3, it has no path()."""
 
     def _call(self, method, *args):
-        from dj_assets.storage import compressor_file_storage
+        from dj_cinch.storage import compressor_file_storage
 
         time.sleep(NETWORK_DELAY)
         return getattr(compressor_file_storage, method)(*args)
@@ -149,10 +149,10 @@ def setup(scenario, root):
         SECRET_KEY="benchmark",
         STATIC_URL="/static/",
         STATIC_ROOT=str(root / "static"),
-        INSTALLED_APPS=["django.contrib.staticfiles", "dj_assets"],
+        INSTALLED_APPS=["django.contrib.staticfiles", "dj_cinch"],
         STATICFILES_FINDERS=[
             "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-            "dj_assets.finders.CompressorFinder",
+            "dj_cinch.finders.CompressorFinder",
         ],
         TEMPLATES=[
             {
@@ -161,7 +161,7 @@ def setup(scenario, root):
                 "DIRS": [str(root / "templates")],
             }
         ],
-        DJ_ASSETS=assets,
+        DJ_CINCH=assets,
     )
     django.setup()
 
@@ -169,8 +169,8 @@ def setup(scenario, root):
 def measure(scenario, root, workers, prepare=None):
     """Run the command once in this process and return the seconds per phase."""
     setup(scenario, root)
-    from dj_assets.management.commands.compress import Command
-    from dj_assets.offline.django import DjangoParser
+    from dj_cinch.management.commands.compress import Command
+    from dj_cinch.offline.django import DjangoParser
 
     if prepare:
         prepare()

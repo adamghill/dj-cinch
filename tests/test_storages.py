@@ -11,9 +11,9 @@ from django.test import TestCase
 from django.test.utils import override_settings
 from django.utils.functional import LazyObject
 
-from dj_assets import storage
-from dj_assets.conf import settings
-from dj_assets.css import CssCompressor
+from dj_cinch import storage
+from dj_cinch.conf import settings
+from dj_cinch.css import CssCompressor
 from tests.test_base import css_tag
 from tests.test_templatetags import render
 
@@ -21,7 +21,7 @@ from tests.test_templatetags import render
 class GzipStorage(LazyObject):
     def _setup(self):
         self._wrapped = storages.create_storage(
-            {"BACKEND": "dj_assets.storage.GzipCompressorFileStorage"}
+            {"BACKEND": "dj_cinch.storage.GzipCompressorFileStorage"}
         )
 
 
@@ -31,7 +31,7 @@ if sys.version_info >= (3, 14):
     class ZstdStorage(LazyObject):
         def _setup(self):
             self._wrapped = storages.create_storage(
-                {"BACKEND": "dj_assets.storage.ZstdCompressorFileStorage"}
+                {"BACKEND": "dj_cinch.storage.ZstdCompressorFileStorage"}
             )
 
 
@@ -48,7 +48,7 @@ class DummyPathNotImplementedStorage(Storage):
         raise NotImplementedError
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True})
+@override_settings(DJ_CINCH={"ENABLED": True})
 class StorageTestCase(TestCase):
     def setUp(self):
         self.default_storage = storage.default_storage
@@ -132,7 +132,7 @@ class StorageTestCase(TestCase):
                     replaced.append(os.path.basename(target))
                     return replace(source, target)
 
-                with mock.patch("dj_assets.storage.os.replace", record):
+                with mock.patch("dj_cinch.storage.os.replace", record):
                     companion_storage.save(name, ContentFile("content"))
                 self.assertEqual(replaced, [f"test.css{suffix}", "test.css"])
 
@@ -151,7 +151,7 @@ class StorageTestCase(TestCase):
 class CompressorFileNameTestCase(TestCase):
     @override_settings(
         DEBUG=False,
-        DJ_ASSETS={
+        DJ_CINCH={
             "ENABLED": True,
             "STORAGE": ("tests.test_storages.DummyPathNotImplementedStorage"),
         },

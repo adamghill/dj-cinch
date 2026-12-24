@@ -2,13 +2,13 @@ from unittest.mock import Mock
 
 from django.test import override_settings, TestCase
 
-from dj_assets.css import CssCompressor
-from dj_assets.js import JsCompressor
-from dj_assets.signals import post_compress
+from dj_cinch.css import CssCompressor
+from dj_cinch.js import JsCompressor
+from dj_cinch.signals import post_compress
 
 
 @override_settings(
-    DJ_ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
+    DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
 )
 class PostCompressSignalTestCase(TestCase):
     def setUp(self):

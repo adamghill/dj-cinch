@@ -22,7 +22,7 @@ in `benchmarks/offline.py` (4 workers, medians of 4 runs, nothing changed betwee
 | 1,000 templates without blocks, 50 with one | 1.16 s | 1.06 s |
 
 ## Decision
-Not built yet. The large gain is with slow precompilers. `DJ_ASSETS["CACHEABLE_PRECOMPILERS"]` with a
+Not built yet. The large gain is with slow precompilers. `DJ_CINCH["CACHEABLE_PRECOMPILERS"]` with a
 cache that outlives the process already covers the ones that compile each file on its own, and the
 ones with imports (Sass, bundlers) can't be skipped until they declare what they read. Two
 simpler changes made since then took the slow storage project to 0.29 s and the one with 1,000

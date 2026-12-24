@@ -5,7 +5,7 @@
 [Lightning CSS](https://lightningcss.dev/) turns new CSS, such as nesting and new color syntax, into CSS that
 older browsers understand. It also adds vendor prefixes and minifies.
 
-Use it for browser support. If you only want smaller files, `dj_assets.filters.minify.CssFilter` is faster and
+Use it for browser support. If you only want smaller files, `dj_cinch.filters.minify.CssFilter` is faster and
 doesn't need Node.js.
 
 ## Set it up
@@ -20,7 +20,7 @@ npm install lightningcss-cli
 
 ```python
 # myproject/filters.py
-from dj_assets.filters import CommandOutputFilter
+from dj_cinch.filters import CommandOutputFilter
 
 
 class LightningCssFilter(CommandOutputFilter):
@@ -36,11 +36,11 @@ isn't always the same.
 
 ```python
 # settings.py
-DJ_ASSETS = {
+DJ_CINCH = {
     "BACKENDS": {
         "css": {
             "FILTERS": [
-                "dj_assets.filters.css_default.CssAbsoluteFilter",
+                "dj_cinch.filters.css_default.CssAbsoluteFilter",
                 "myproject.filters.LightningCssFilter",
             ],
         },
@@ -55,7 +55,7 @@ you deploy instead of during a request.
 
 ## Good to know
 
-- **It doesn't run when {attr}`~django.conf.settings.DJ_ASSETS["ENABLED"]` is `False`**, which is the default
+- **It doesn't run when {attr}`~django.conf.settings.DJ_CINCH["ENABLED"]` is `False`**, which is the default
   with `DEBUG` on. The browser then gets your CSS as you wrote it. Set it to `True` to check the result in an
   older browser.
 - **`UnexpectedImportRule` means that an `@import` is below other rules**, where browsers ignore it. This

@@ -1,7 +1,7 @@
 # Contributing
 
 Bug reports and pull requests are welcome in the
-[dj-assets repository](https://github.com/adamghill/dj-assets). For a new feature or a change in
+[dj-cinch repository](https://github.com/adamghill/dj-cinch). For a new feature or a change in
 behavior, open an issue first, so we can agree on it before you write the code.
 
 ## Set up

@@ -5,7 +5,7 @@ An ADR records a choice between alternatives, or an idea that was rejected or de
 Statuses: **Accepted** (in the code), **Proposed**, **Deferred**, **Rejected**.
 
 The Status line links the commits, PRs and branches that carry the decision, once they are pushed to
-dj-assets' own GitHub repo. Link only what is pushed: a commit that was rebased gets its new hash. A
+dj-cinch' own GitHub repo. Link only what is pushed: a commit that was rebased gets its new hash. A
 mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipeline.md).
 
 | # | Decision | Status |
@@ -27,3 +27,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0015 | [Inline local CSS imports](0015-inline-css-imports.md) | Proposed |
 | 0016 | [Write gzip and zstd copies together](0016-gzip-and-zstd-together.md) | Proposed |
 | 0017 | [Don't bring back Brotli](0017-no-brotli.md) | Rejected |
+| 0018 | [Rename the library to dj-cinch](0018-rename-to-dj-cinch.md) | Accepted |

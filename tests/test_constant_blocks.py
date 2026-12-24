@@ -4,7 +4,7 @@ from django.contrib.staticfiles.storage import StaticFilesStorage
 from django.template import Context, Template
 from django.test import SimpleTestCase, override_settings
 
-from dj_assets.templatetags.compress import CompressorNode
+from dj_cinch.templatetags.compress import CompressorNode
 
 STATIC = "{% load static compress %}{% compress js %}<script src=\"{% static 'js/one.js' %}\"></script>{% endcompress %}"
 OWN_URL = {

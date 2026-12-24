@@ -1,4 +1,4 @@
-# dj-assets
+# dj-cinch
 
 Compresses linked and inline JavaScript or CSS into a single cached file.
 
@@ -18,7 +18,7 @@ Long version:
 
 **Flexibility**
 
-: dj-assets doesn't care if different pages use different combinations
+: dj-cinch doesn't care if different pages use different combinations
   of statics. It doesn't care if you use inline scripts or styles. It doesn't
   get in the way.
 

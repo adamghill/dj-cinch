@@ -6,15 +6,15 @@ import time
 from collections import defaultdict
 from unittest import mock
 
-from dj_assets.conf import settings
+from dj_cinch.conf import settings
 from django.test import TestCase, override_settings
 from django.utils.encoding import smart_str
 
-from dj_assets.cache import cache, get_hashed_content, get_hashed_mtime
-from dj_assets.css import CssCompressor
-from dj_assets.exceptions import FilterError
-from dj_assets.filters import CachedCommandInputFilter, CommandInputFilter
-from dj_assets.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
+from dj_cinch.cache import cache, get_hashed_content, get_hashed_mtime
+from dj_cinch.css import CssCompressor
+from dj_cinch.exceptions import FilterError
+from dj_cinch.filters import CachedCommandInputFilter, CommandInputFilter
+from dj_cinch.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
 from tests.test_base import test_dir
 
 
@@ -22,7 +22,7 @@ def blankdict(*args, **kwargs):
     return defaultdict(lambda: "", *args, **kwargs)
 
 
-@override_settings(DJ_ASSETS={"CACHEABLE_PRECOMPILERS": ("text/css",)})
+@override_settings(DJ_CINCH={"CACHEABLE_PRECOMPILERS": ("text/css",)})
 class PrecompilerTestCase(TestCase):
     CHARSET = "utf-8"
 
@@ -249,7 +249,7 @@ class CommandInputFilterSecurityTests(TestCase):
         ):
             with (
                 self.subTest(filter_class.__name__),
-                override_settings(DJ_ASSETS={"COMMAND_TIMEOUT": 0.2}),
+                override_settings(DJ_CINCH={"COMMAND_TIMEOUT": 0.2}),
             ):
                 start = time.monotonic()
                 with self.assertRaisesMessage(FilterError, "COMMAND_TIMEOUT"):
@@ -279,7 +279,7 @@ class CommandInputFilterSecurityTests(TestCase):
             os.unlink(outfile.name)
 
 
-@override_settings(DJ_ASSETS={"ENABLED": True, "URL": "/static/"})
+@override_settings(DJ_CINCH={"ENABLED": True, "URL": "/static/"})
 class CssAbsolutizingTestCase(TestCase):
     hashing_method = "mtime"
     hashing_func = staticmethod(get_hashed_mtime)
@@ -290,8 +290,8 @@ class CssAbsolutizingTestCase(TestCase):
     filter_class = CssAbsoluteFilter
     backend_conf = {
         "css": {
-            "BACKEND": "dj_assets.backends.filters.FiltersBackend",
-            "FILTERS": ["dj_assets.filters.css_default.CssAbsoluteFilter"],
+            "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
+            "FILTERS": ["dj_cinch.filters.css_default.CssAbsoluteFilter"],
         }
     }
 
@@ -306,7 +306,7 @@ class CssAbsolutizingTestCase(TestCase):
         filter_path = f"{self.filter_class.__module__}.{self.filter_class.__name__}"
         settings.BACKENDS = {
             "css": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+                "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
                 "FILTERS": [filter_path],
             }
         }
@@ -325,7 +325,7 @@ class CssAbsolutizingTestCase(TestCase):
             if hasattr(settings, "CSS_HASHING_METHOD"):
                 del settings.CSS_HASHING_METHOD
 
-    @override_settings(DJ_ASSETS={"CSS_HASHING_METHOD": None})
+    @override_settings(DJ_CINCH={"CSS_HASHING_METHOD": None})
     def test_css_no_hash(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = self.template % blankdict(url="../../")
@@ -408,7 +408,7 @@ class CssAbsolutizingTestCase(TestCase):
 
     def test_css_absolute_filter_https(self):
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "URL": "https://static.example.com/",
                 "CSS_HASHING_METHOD": settings.CSS_HASHING_METHOD,
             }
@@ -552,7 +552,7 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
         )
 
 
-@override_settings(DJ_ASSETS={"URL": "http://static.example.com/"})
+@override_settings(DJ_CINCH={"URL": "http://static.example.com/"})
 class CssAbsolutizingTestCaseWithDifferentURL(CssAbsolutizingTestCase):
     pass
 
@@ -563,10 +563,10 @@ class CssAbsolutizingTestCaseWithHash(CssAbsolutizingTestCase):
 
 
 @override_settings(
-    DJ_ASSETS={
+    DJ_CINCH={
         "ENABLED": True,
         "URL": "/static/",
-        "FILTERS": {"css": ["dj_assets.filters.css_default.CssRelativeFilter"]},
+        "FILTERS": {"css": ["dj_cinch.filters.css_default.CssRelativeFilter"]},
     }
 )
 class CssRelativizingTestCase(CssAbsolutizingTestCase):
@@ -574,7 +574,7 @@ class CssRelativizingTestCase(CssAbsolutizingTestCase):
     expected_url_prefix = "../../"
 
     @override_settings(
-        DJ_ASSETS={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"}
+        DJ_CINCH={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"}
     )
     def test_nested_cache_dir(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")

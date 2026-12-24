@@ -27,7 +27,7 @@ class BaseCompressorBackend:
 - `Output` has `content`, `source_map`, `files` (other files to save, by name) and `dependencies` (paths
   that the backend read).
 - The base class implements it with today's calls to `compress()`, so existing backends keep working.
-- dj-assets saves the files and adds the `sourceMappingURL` comment, because it chooses the name. SRI hashes
+- dj-cinch saves the files and adds the `sourceMappingURL` comment, because it chooses the name. SRI hashes
   are calculated after that.
 - `dependencies` are remembered with the output, and their modification times count for the cache.
 - A backend can declare that it takes modules. Then `type="module"` scripts are combined too, and the

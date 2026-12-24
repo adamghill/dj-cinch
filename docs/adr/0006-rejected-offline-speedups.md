@@ -14,7 +14,7 @@ Don't do these:
 - **Cache every precompiler's output by default.** The cache key is the command and the file's
   content. A changed Sass partial changes neither, so the old output would be served. Adding the
   file's mtime doesn't help, because the partial is a different file.
-  `DJ_ASSETS["CACHEABLE_PRECOMPILERS"]` stays opt-in.
+  `DJ_CINCH["CACHEABLE_PRECOMPILERS"]` stays opt-in.
 - **Cache compress nodes between contexts or runs.** `{% extends %}` can depend on the context, so the
   nodes can differ for each one. Templates are already parsed only once per run.
   Reusing them only for templates without `{% extends %}` is safe, but gained 2.5%

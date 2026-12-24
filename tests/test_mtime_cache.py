@@ -6,7 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
-from dj_assets.conf import settings
+from dj_cinch.conf import settings
 
 
 class TestMtimeCacheCommand(TestCase):

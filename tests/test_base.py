@@ -13,18 +13,18 @@ from django.core.cache.backends import locmem
 from django.test import SimpleTestCase
 from django.test.utils import override_settings
 
-from dj_assets import cache as cachemod
-from dj_assets.base import SOURCE_FILE, SOURCE_HUNK
-from dj_assets.cache import get_cachekey, get_mtimes, get_precompiler_cachekey
-from dj_assets.conf import settings
-from dj_assets.css import CssCompressor
-from dj_assets.exceptions import (
+from dj_cinch import cache as cachemod
+from dj_cinch.base import SOURCE_FILE, SOURCE_HUNK
+from dj_cinch.cache import get_cachekey, get_mtimes, get_precompiler_cachekey
+from dj_cinch.conf import settings
+from dj_cinch.css import CssCompressor
+from dj_cinch.exceptions import (
     FilterDoesNotExist,
     FilterError,
     UncompressableFileError,
 )
-from dj_assets.js import JsCompressor
-from dj_assets.storage import DefaultStorage
+from dj_cinch.js import JsCompressor
+from dj_cinch.storage import DefaultStorage
 
 
 class Tag:
@@ -120,23 +120,23 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
             else ()
         )
         filters = (
-            ["dj_assets.filters.css_default.CssAbsoluteFilter"]
+            ["dj_cinch.filters.css_default.CssAbsoluteFilter"]
             if use_absolute_filter
             else []
         )
         backends = {
             "css": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+                "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
                 "FILTERS": filters,
             },
             "js": {
-                "BACKEND": "dj_assets.backends.filters.FiltersBackend",
+                "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
                 "FILTERS": [],
             },
         }
 
         with self.settings(
-            DJ_ASSETS={
+            DJ_CINCH={
                 "ENABLED": enabled,
                 "PRECOMPILERS": precompiler,
                 "BACKENDS": backends,
@@ -147,7 +147,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
             output = list(css_node.hunks())[0]
             self.assertEqual(output, expected_output)
 
-    @override_settings(DJ_ASSETS={"CSS_HASHING_METHOD": "content"})
+    @override_settings(DJ_CINCH={"CSS_HASHING_METHOD": "content"})
     def test_precompiler_enables_absolute(self):
         """
         Tests whether specifying a precompiler also runs the CssAbsoluteFilter even if
@@ -206,7 +206,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
 
 
 @override_settings(
-    DJ_ASSETS={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
+    DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
 )
 class CompressorTestCase(SimpleTestCase):
     def setUp(self):
@@ -281,7 +281,7 @@ class CompressorTestCase(SimpleTestCase):
         hunks = "\n".join([h for h in self.css_node.hunks()])
         self.assertEqual(out, hunks)
 
-    @override_settings(DJ_ASSETS={"SRI_HASHES": ("sha256", "sha384")})
+    @override_settings(DJ_CINCH={"SRI_HASHES": ("sha256", "sha384")})
     def test_integrity_hashes(self):
         content = "body { background:#990; }\np { border:5px solid green;}\nbody { color:#fff; }"
         expected_sha256 = base64.b64encode(
@@ -310,23 +310,23 @@ class CompressorTestCase(SimpleTestCase):
                 % date,
             )
 
-    @override_settings(DJ_ASSETS={"ENABLED": False})
+    @override_settings(DJ_CINCH={"ENABLED": False})
     def test_css_return_if_off(self):
         self.assertEqualCollapsed(self.css, self.css_node.output())
 
     def test_cachekey_changes_with_the_configuration(self):
         def cachekey(**options):
-            with override_settings(DJ_ASSETS={"ENABLED": True, **options}):
+            with override_settings(DJ_CINCH={"ENABLED": True, **options}):
                 return CssCompressor("css", self.css).cachekey
 
-        minify = {"css": {"FILTERS": ["dj_assets.filters.minify.CssFilter"]}}
+        minify = {"css": {"FILTERS": ["dj_cinch.filters.minify.CssFilter"]}}
         configurations = [
             {},
             {"BACKENDS": minify},
             {"PRECOMPILERS": (("text/foobar", "foobar"),)},
             {"CSS_HASHING_METHOD": "content"},
             {"OUTPUT_DIR": "other"},
-            {"STORAGE": "dj_assets.storage.GzipCompressorFileStorage"},
+            {"STORAGE": "dj_cinch.storage.GzipCompressorFileStorage"},
             {"SRI_HASHES": ("sha256",)},
             {"BACKENDS": {"css": {"OPTIONS": {"config": Path("a.json")}}}},
             {"BACKENDS": {"css": {"OPTIONS": {"config": Path("b.json")}}}},
@@ -338,7 +338,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertEqual(keys, [cachekey(**options) for options in configurations])
         # The other kind's backend doesn't matter
         self.assertEqual(keys[0], cachekey(BACKENDS={"js": minify["css"]}))
-        with mock.patch("dj_assets.base.__version__", "0", create=True):
+        with mock.patch("dj_cinch.base.__version__", "0", create=True):
             self.assertNotEqual(keys[0], cachekey())
 
     def test_cachekey_is_the_same_in_every_process(self):
@@ -346,7 +346,7 @@ class CompressorTestCase(SimpleTestCase):
 
         def cachekey():
             backend = {"OPTIONS": {"callback": lambda: None, "option": object()}}
-            with override_settings(DJ_ASSETS={"BACKENDS": {"css": backend}}):
+            with override_settings(DJ_CINCH={"BACKENDS": {"css": backend}}):
                 return CssCompressor("css", self.css).cachekey
 
         self.assertEqual(cachekey(), cachekey())
@@ -411,7 +411,7 @@ class CompressorTestCase(SimpleTestCase):
         output = css_tag("/static/CACHE/css/58a8c0714e59.css")
         self.assertEqual(output, self.css_node.output().strip())
 
-    @override_settings(DJ_ASSETS={"PRECOMPILERS": (), "ENABLED": False})
+    @override_settings(DJ_CINCH={"PRECOMPILERS": (), "ENABLED": False})
     def test_js_return_if_off(self):
         self.assertEqualCollapsed(self.js, self.js_node.output())
 
@@ -419,23 +419,23 @@ class CompressorTestCase(SimpleTestCase):
         output = '<script src="/static/CACHE/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, self.js_node.output())
 
-    @override_settings(DJ_ASSETS={"OUTPUT_DIR": "custom"})
+    @override_settings(DJ_CINCH={"OUTPUT_DIR": "custom"})
     def test_custom_output_dir1(self):
         output = '<script src="/static/custom/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(DJ_ASSETS={"OUTPUT_DIR": ""})
+    @override_settings(DJ_CINCH={"OUTPUT_DIR": ""})
     def test_custom_output_dir2(self):
         output = '<script src="/static/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
-    @override_settings(DJ_ASSETS={"OUTPUT_DIR": "/custom/nested/"})
+    @override_settings(DJ_CINCH={"OUTPUT_DIR": "/custom/nested/"})
     def test_custom_output_dir3(self):
         output = '<script src="/static/custom/nested/js/a3fe9e69140d.js"></script>'
         self.assertEqual(output, JsCompressor("js", self.js).output())
 
     @override_settings(
-        DJ_ASSETS={
+        DJ_CINCH={
             "PRECOMPILERS": (("text/foobar", "tests.test_base.TestPrecompiler"),),
             "ENABLED": True,
         }
@@ -447,7 +447,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertEqual(output.style.contents[0], "OUTPUT")
 
     @override_settings(
-        DJ_ASSETS={
+        DJ_CINCH={
             "PRECOMPILERS": (("text/foobar", "tests.test_base.NonexistentFilter"),),
             "ENABLED": True,
         }
@@ -458,7 +458,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertRaises(FilterDoesNotExist, css_node.output, "inline")
 
     @override_settings(
-        DJ_ASSETS={
+        DJ_CINCH={
             "PRECOMPILERS": (("text/foobar", "./foo -I ./bar/baz"),),
             "ENABLED": True,
         }
@@ -495,7 +495,7 @@ class CssMediaTestCase(SimpleTestCase):
         self.assertEqual(media, [link.get("media", None) for link in links])
 
     @override_settings(
-        DJ_ASSETS={
+        DJ_CINCH={
             "PRECOMPILERS": (
                 (
                     "text/foobar",
@@ -524,7 +524,7 @@ class CssMediaTestCase(SimpleTestCase):
 
 class CacheBackendTestCase(CompressorTestCase):
     def test_correct_backend(self):
-        from dj_assets.cache import cache
+        from dj_cinch.cache import cache
 
         self.assertEqual(cache.__class__, locmem.LocMemCache)
 
@@ -584,7 +584,7 @@ class SourceFilesCacheTestCase(SimpleTestCase):
 
     def lookups(self, times=3, **options):
         with (
-            override_settings(DJ_ASSETS=self.assets, **options),
+            override_settings(DJ_CINCH=self.assets, **options),
             mock.patch.object(
                 JsCompressor, "get_filename", return_value=str(self.file)
             ) as get_filename,
@@ -597,12 +597,12 @@ class SourceFilesCacheTestCase(SimpleTestCase):
         self.assertEqual(self.lookups(), 1)
 
     def test_files_are_looked_up_again_later(self):
-        with mock.patch("dj_assets.cache.time.monotonic", side_effect=[0, 4.9, 5]):
+        with mock.patch("dj_cinch.cache.time.monotonic", side_effect=[0, 4.9, 5]):
             self.assertEqual(self.lookups(), 2)
 
     def test_a_long_mtime_delay_is_capped(self):
         self.assets["MTIME_DELAY"] = 3600
-        with mock.patch("dj_assets.cache.time.monotonic", side_effect=[0, 9.9, 10]):
+        with mock.patch("dj_cinch.cache.time.monotonic", side_effect=[0, 9.9, 10]):
             self.assertEqual(self.lookups(), 2)
 
     def test_not_in_debug_or_without_mtime_delay(self):
@@ -612,7 +612,7 @@ class SourceFilesCacheTestCase(SimpleTestCase):
 
     def test_number_of_entries_is_limited(self):
         with (
-            override_settings(DJ_ASSETS=self.assets),
+            override_settings(DJ_CINCH=self.assets),
             mock.patch.object(cachemod.source_files_cache, "max_entries", 3),
         ):
             for i in range(10):
@@ -620,14 +620,14 @@ class SourceFilesCacheTestCase(SimpleTestCase):
                 self.assertLessEqual(len(cachemod.source_files_cache._entries), 3)
 
     def test_changed_file_changes_the_key(self):
-        with override_settings(DJ_ASSETS=self.assets):
+        with override_settings(DJ_CINCH=self.assets):
             key = self.compressor().cachekey
             os.utime(self.file, (1, 1))
             cachemod.cache.clear()
             self.assertNotEqual(self.compressor().cachekey, key)
 
     def test_deleted_file_is_looked_up_again(self):
-        with override_settings(DJ_ASSETS=self.assets):
+        with override_settings(DJ_CINCH=self.assets):
             self.compressor().cachekey
             self.file.unlink()
             cachemod.cache.clear()
@@ -636,7 +636,7 @@ class SourceFilesCacheTestCase(SimpleTestCase):
 
     def test_css_and_js_are_kept_apart(self):
         content = '<style>a{}</style><script src="/static/a.js"></script>'
-        with override_settings(DJ_ASSETS=self.assets):
+        with override_settings(DJ_CINCH=self.assets):
             self.assertEqual(CssCompressor("css", content).mtimes, [])
             self.assertEqual(len(self.compressor(content).mtimes), 1)
 
@@ -646,13 +646,13 @@ class CacheTestCase(SimpleTestCase):
         cachemod._cachekey_func = None
 
     def test_get_cachekey_basic(self):
-        self.assertEqual(get_cachekey("foo"), "dj_assets.foo")
+        self.assertEqual(get_cachekey("foo"), "dj_cinch.foo")
 
-    @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": ".leading.dot"})
+    @override_settings(DJ_CINCH={"CACHE_KEY_FUNCTION": ".leading.dot"})
     def test_get_cachekey_leading_dot(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
-    @override_settings(DJ_ASSETS={"CACHE_KEY_FUNCTION": "invalid.module"})
+    @override_settings(DJ_CINCH={"CACHE_KEY_FUNCTION": "invalid.module"})
     def test_get_cachekey_invalid_mod(self):
         self.assertRaises(ImportError, lambda: get_cachekey("foo"))
 
@@ -688,7 +688,7 @@ class CacheTestCase(SimpleTestCase):
             cache.delete(cachemod.get_mtime_cachekey(filenames[1]))
             self.assertEqual(get_mtimes(filenames), [0, 9, 2, 0])
 
-            with override_settings(DJ_ASSETS={"MTIME_DELAY": 0}):
+            with override_settings(DJ_CINCH={"MTIME_DELAY": 0}):
                 self.assertEqual(get_mtimes(filenames), [9, 9, 2, 9])
 
     def test_get_precompiler_cachekey(self):
@@ -712,7 +712,7 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
             DEBUG=True,
             STATIC_ROOT=new_static_root,
             STATICFILES_DIRS=[settings.ROOT],
-            DJ_ASSETS={
+            DJ_CINCH={
                 "ENABLED": True,
                 "PRECOMPILERS": (),
                 "DEBUG_TOGGLE": "nocompress",

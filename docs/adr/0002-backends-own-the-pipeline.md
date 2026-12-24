@@ -7,7 +7,7 @@ A filter takes a string and returns a string. It can't resolve imports from `nod
 source map beside the output, or treat CSS and JavaScript differently.
 
 ## Decision
-`DJ_ASSETS["BACKENDS"]` names one backend per asset kind. A backend subclasses `BaseCompressorBackend`
+`DJ_CINCH["BACKENDS"]` names one backend per asset kind. A backend subclasses `BaseCompressorBackend`
 and gets the content plus its context (`kind`, `filename`, `charset`), so it controls the whole
 transformation. The old filter chain is one of them, `FiltersBackend`.
 
@@ -16,6 +16,6 @@ transformation. The old filter chain is one of them, `FiltersBackend`.
 
 ## Consequences
 - Existing filter classes still run, inside `FiltersBackend`.
-- A backend can read files that dj-assets doesn't know about. Anything that caches a backend's output
+- A backend can read files that dj-cinch doesn't know about. Anything that caches a backend's output
   has to allow for that ([0005](0005-incremental-offline-compression.md)).
 - [reactjs.md](../reactjs.md) is the worked example, with esbuild.

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.core.files.storage import Storage
 from django.test import SimpleTestCase
 
-from dj_assets.offline.workers import Workers, waiting
+from dj_cinch.offline.workers import Workers, waiting
 from tests.test_offline_command import OfflineProjectTestCase
 
 
@@ -105,8 +105,8 @@ class DefaultWorkersTestCase(OfflineProjectTestCase):
             )
         RemoteStorage.peak = Peak()
         with (
-            patch("dj_assets.base.Compressor.storage", RemoteStorage()),
-            patch("dj_assets.management.commands.compress.os.cpu_count", lambda: 8),
+            patch("dj_cinch.base.Compressor.storage", RemoteStorage()),
+            patch("dj_cinch.management.commands.compress.os.cpu_count", lambda: 8),
         ):
             count, _ = self.compress()
         self.assertEqual(count, 8)
