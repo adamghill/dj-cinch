@@ -2,6 +2,7 @@
 
 ## Next
 
+- The first release of dj-assets is 0.1.0. The versions below are django-compressor's.
 - **Breaking:** Drop support for Python 3.10 and for Django 4.2 and 5.1.
 - **Breaking:** Rename the `ASSETS` setting to `DJ_ASSETS`. The old name is ignored.
 - Add support for Django 6.1.
