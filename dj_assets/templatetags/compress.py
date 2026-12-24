@@ -1,4 +1,11 @@
+from functools import lru_cache
+
 from django import template
+from django.conf import settings as django_settings
+from django.contrib.staticfiles.storage import staticfiles_storage
+from django.template.base import TextNode
+from django.templatetags.static import StaticNode
+from django.utils.safestring import SafeString
 
 from dj_assets.cache import (
     cache_get,
@@ -138,15 +145,66 @@ class CompressorMixin:
         return show_nonce(rendered_output, nonce)
 
 
+def is_constant(node):
+    """
+    Return True for text and for ``{% static %}`` with a literal path.
+    """
+    if type(node) is TextNode:
+        return True
+    return (
+        type(node) is StaticNode
+        and node.varname is None
+        and not node.path.filters
+        and isinstance(node.path.var, SafeString)
+    )
+
+
+@lru_cache(maxsize=None)
+def has_constant_urls(storage_class):
+    """
+    Return True if Django's own code makes the URLs of a static files storage. A
+    storage with its own can return another URL for each tenant, or a signed one.
+    """
+    for name in ("url", "_url", "base_url", "stored_name"):
+        for cls in storage_class.__mro__:
+            if name in vars(cls):
+                if not cls.__module__.startswith("django."):
+                    return False
+                break
+    return True
+
+
 class CompressorNode(CompressorMixin, template.Node):
+    # The content and what it depends on, if it is the same in every render
+    _constant_content = (None, None)
+
     def __init__(self, nodelist, kind=None, mode=OUTPUT_FILE, name=None):
         self.nodelist = nodelist
         self.kind = kind
         self.mode = mode
         self.name = name
+        self.is_constant = bool(nodelist) and all(map(is_constant, nodelist))
 
     def get_original_content(self, context):
-        return self.nodelist.render(context)
+        if (
+            not self.is_constant
+            or django_settings.DEBUG
+            or not has_constant_urls(staticfiles_storage.__class__)
+        ):
+            return self.nodelist.render(context)
+        # Cast the URLs to strings, because a string-alike object can add the
+        # SCRIPT_NAME WSGI param of the current request.
+        key = (
+            staticfiles_storage._wrapped,
+            str(staticfiles_storage.base_url),
+            str(django_settings.STATIC_URL),
+            context.autoescape,
+        )
+        constant_key, content = self._constant_content
+        if constant_key != key:
+            content = self.nodelist.render(context)
+            self._constant_content = (key, content)
+        return content
 
     def render(self, context, forced=False):
         # Check if in debug mode

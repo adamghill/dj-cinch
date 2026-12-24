@@ -44,6 +44,9 @@
 - A cached page renders 2 to 4 times faster. The files a block refers to are remembered for up to 10
   seconds, unless `DEBUG` is on.
 - A page renders about 20% faster with offline compression. The manifest key of a block is remembered.
+- A `{% compress %}` block with only text and `{% static %}` tags with a literal path is rendered once per
+  process, unless `DEBUG` is on or the static files storage makes its own URLs. A page renders about 3
+  times faster with offline compression.
 - Settings are worked out once instead of on every access, which makes pages render faster.
 - Removed Jinja2 template support. dj-assets now only supports the Django template
   language for in-request and offline compression.
