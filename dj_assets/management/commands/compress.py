@@ -1,4 +1,6 @@
 # flake8: noqa
+import io
+import multiprocessing
 import os
 import sys
 import concurrent.futures
@@ -12,6 +14,7 @@ from weakref import WeakKeyDictionary
 import django
 from django.core.management.base import BaseCommand, CommandError
 import django.template
+from django.db import connections
 from django.template import Context
 from django.utils.encoding import smart_str
 from django.template.loader import (
@@ -40,6 +43,14 @@ node_locks_lock = Lock()
 # Each node keeps its lock for as long as the node exists. Removing a lock after
 # a render would let a new thread skip the queue of threads waiting on it.
 node_locks = WeakKeyDictionary()
+
+# What a forked process has to run. It can't be an argument, because it is not
+# possible to pickle a context with, for example, a lazy object in it.
+_forked = {}
+
+
+def _compress_forked(share):
+    return _forked["compress"](share)
 
 
 class Command(BaseCommand):
@@ -82,6 +93,13 @@ class Command(BaseCommand):
             help="The number of blocks to compress at the same time (default: "
             "DJ_ASSETS['OFFLINE_WORKERS']).",
         )
+        parser.add_argument(
+            "--processes",
+            type=int,
+            default=1,
+            help="Divide the templates over this many processes, each with its own "
+            "workers. It helps projects with hundreds of templates (default: 1).",
+        )
 
     def get_loaders(self):
         template_source_loaders = []
@@ -116,7 +134,9 @@ class Command(BaseCommand):
 
         return DjangoParser(charset=charset)
 
-    def compress(self, extensions, verbosity, follow_links, log, workers=None):
+    def compress(
+        self, extensions, verbosity, follow_links, log, workers=None, processes=1
+    ):
         """
         Searches templates containing 'compress' nodes and compresses them
         "offline" -- outside of the request/response cycle.
@@ -125,11 +145,7 @@ class Command(BaseCommand):
         compress nodes (not the content of the possibly linked files!).
         """
 
-        # Threads that wait make place for others, but only up to a limit: the
-        # commands they wait for need a CPU too.
         workers = workers or settings.OFFLINE_WORKERS
-        threads = workers or max(DEFAULT_WORKERS, os.cpu_count() or 1)
-        slots = Workers(workers or DEFAULT_WORKERS)
 
         if not self.get_loaders():
             raise OfflineGenerationError(
@@ -193,12 +209,92 @@ class Command(BaseCommand):
                 )
         elif not isinstance(contexts, (list, tuple)):
             contexts = [contexts]
-
-        parser = self.__get_parser()
-        fine_templates = []
+        contexts = list(contexts)
 
         if verbosity >= 1:
             log.write("Compressing... ")
+
+        args = (contexts, verbosity, log, workers, processes)
+        if processes > 1:
+            offline_manifest, nodes_count, errors = self._compress_in_processes(
+                sorted(templates), *args
+            )
+        else:
+            offline_manifest, nodes_count, errors = self._compress_templates(
+                templates, *args
+            )
+        contexts_count = len(contexts)
+
+        # If errors exist, raise the first one in the list
+        if errors:
+            raise errors[0]
+        elif not nodes_count:
+            raise OfflineGenerationError(
+                "No 'compress' template tags found in templates."
+                "Try running compress command with --follow-links and/or"
+                "--extension=EXTENSIONS"
+            )
+
+        if verbosity >= 1:
+            log.write(
+                "done\nCompressed %d block(s) from %d template(s) for %d context(s).\n"
+                % (len(offline_manifest), nodes_count, contexts_count)
+            )
+        return offline_manifest, len(offline_manifest), offline_manifest.values()
+
+    def _compress_in_processes(
+        self, templates, contexts, verbosity, log, workers, processes
+    ):
+        """
+        Give every process a part of the templates, and merge their results.
+        """
+        # The children are forks: they already have the settings, the contexts and
+        # everything that is imported. A database connection can't be shared.
+        connections.close_all()
+        log.flush()
+        multiprocess = multiprocessing.get_context("fork")
+        _forked["compress"] = lambda share: self._compress_share(
+            templates[share::processes], contexts, verbosity, workers, processes
+        )
+        offline_manifest = OrderedDict()
+        nodes_count = 0
+        errors = []
+        try:
+            with concurrent.futures.ProcessPoolExecutor(
+                max_workers=processes, mp_context=multiprocess
+            ) as pool:
+                for manifest, count, messages, output in pool.map(
+                    _compress_forked, range(processes)
+                ):
+                    offline_manifest.update(manifest)
+                    nodes_count += count
+                    errors.extend(map(CommandError, messages))
+                    log.write(output)
+        finally:
+            _forked.clear()
+        return offline_manifest, nodes_count, errors
+
+    def _compress_share(self, templates, contexts, verbosity, workers, processes):
+        log = io.StringIO()
+        manifest, count, errors = self._compress_templates(
+            templates, contexts, verbosity, log, workers, processes
+        )
+        return manifest, count, [str(error) for error in errors], log.getvalue()
+
+    def _compress_templates(
+        self, templates, contexts, verbosity, log, workers, processes
+    ):
+        """
+        Return the manifest entries of the templates, the number of compress nodes
+        and the errors.
+        """
+        # Threads that wait make place for others, but only up to a limit: the
+        # commands they wait for need a CPU too.
+        cpus = (os.cpu_count() or 1) // processes
+        threads = workers or max(DEFAULT_WORKERS if processes == 1 else 1, cpus)
+        slots = Workers(workers or DEFAULT_WORKERS)
+        parser = self.__get_parser()
+        fine_templates = []
 
         for template_name in templates:
             if not parser.can_have_blocks(template_name):
@@ -229,7 +325,6 @@ class Command(BaseCommand):
                     )
                 continue
 
-        contexts_count = 0
         nodes_count = 0
         offline_manifest = OrderedDict()
         errors = []
@@ -275,24 +370,7 @@ class Command(BaseCommand):
                         errors,
                     )
 
-                contexts_count += 1
-
-        # If errors exist, raise the first one in the list
-        if errors:
-            raise errors[0]
-        elif not nodes_count:
-            raise OfflineGenerationError(
-                "No 'compress' template tags found in templates."
-                "Try running compress command with --follow-links and/or"
-                "--extension=EXTENSIONS"
-            )
-
-        if verbosity >= 1:
-            log.write(
-                "done\nCompressed %d block(s) from %d template(s) for %d context(s).\n"
-                % (len(offline_manifest), nodes_count, contexts_count)
-            )
-        return offline_manifest, len(offline_manifest), offline_manifest.values()
+        return offline_manifest, nodes_count, errors
 
     @classmethod
     def _compress_in_slot(cls, slots, *args):
@@ -393,9 +471,14 @@ class Command(BaseCommand):
             workers = settings.OFFLINE_WORKERS
         if workers is not None and workers < 1:
             raise CommandError("The number of workers must be at least 1.")
+        processes = options.get("processes") or 1
+        if processes < 1:
+            raise CommandError("The number of processes must be at least 1.")
+        if processes > 1 and "fork" not in multiprocessing.get_all_start_methods():
+            raise CommandError("--processes doesn't work on this operating system.")
 
         offline_manifest, block_count, results = self.compress(
-            extensions, verbosity, follow_links, log, workers
+            extensions, verbosity, follow_links, log, workers, processes
         )
         final_results = list(results)
         write_offline_manifest(offline_manifest)

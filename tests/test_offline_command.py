@@ -12,7 +12,7 @@ from django.template import Context, Library
 from django.template.loader import get_template
 from django.test import SimpleTestCase
 
-from dj_assets.cache import flush_offline_manifest
+from dj_assets.cache import flush_offline_manifest, get_offline_manifest
 from dj_assets.exceptions import OfflineGenerationError, TemplateDoesNotExist
 from dj_assets.management.commands.compress import Command
 from dj_assets.offline.django import DjangoParser
@@ -166,9 +166,7 @@ class WorkersTestCase(OfflineProjectTestCase):
             self.settings(DJ_ASSETS={**settings, **(assets or {})}),
             patch.object(DjangoParser, "render_node", slow_render_node),
         ):
-            count, _ = Command().handle_inner(
-                verbosity=0, log=io.StringIO(), **options
-            )
+            count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), **options)
         return count, moments
 
     def test_worker_count(self):
@@ -365,3 +363,52 @@ class SkippedTemplateTestCase(OfflineProjectTestCase):
             parsed = self.parsed()
         self.assertIn("a.html", parsed)
         self.assertNotIn("b.html", parsed)
+
+
+class ProcessesTestCase(OfflineProjectTestCase):
+    def setUp(self):
+        super().setUp()
+        for i in range(7):
+            self.write(
+                f"page{i}.html",
+                "{% compress js %}<script>shared()</script>{% endcompress %}"
+                f"{{% compress js inline %}}<script>a({i})</script>{{% endcompress %}}",
+            )
+
+    def run_with(self, processes, log=None):
+        return Command().handle_inner(
+            verbosity=1, log=log or io.StringIO(), processes=processes
+        )
+
+    def test_same_manifest(self):
+        self.run_with(1)
+        expected = dict(get_offline_manifest())
+        self.assertEqual(len(expected), 8)
+        # Also with more processes than templates
+        for processes in (2, 9):
+            with self.subTest(processes):
+                log = io.StringIO()
+                self.run_with(processes, log)
+                self.assertEqual(get_offline_manifest(), expected)
+                self.assertIn(
+                    "Compressed 8 block(s) from 14 template(s) for 1 context(s)",
+                    log.getvalue(),
+                )
+
+    def test_error_in_a_process(self):
+        self.write(
+            "broken.html",
+            '{% compress js %}<script src="/static/none.js"></script>{% endcompress %}',
+        )
+        with self.assertRaisesMessage(CommandError, "none.js"):
+            self.run_with(3)
+
+    def test_messages_of_a_process(self):
+        self.write("invalid.html", "{% compress js %}{% if %}")
+        log = io.StringIO()
+        self.run_with(3, log)
+        self.assertIn("Invalid template invalid.html", log.getvalue())
+
+    def test_invalid_process_count(self):
+        with self.assertRaisesMessage(CommandError, "at least 1"):
+            self.run_with(-1)
