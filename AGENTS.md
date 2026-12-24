@@ -143,5 +143,6 @@ GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Te
 - `docs/settings.md` — All available settings.
 - `docs/behind-the-scenes.md` — How compression works.
 - `docs/changes-from-django-compressor.md` — Migration notes from django-compressor.
+- `docs/django-compressor-plugins.md` — Using filters written for django-compressor.
 - `docs/reactjs.md` — Bundling JSX/React with esbuild as a precompiler.
 - `docs/lightningcss.md` — Lightning CSS as an output filter.

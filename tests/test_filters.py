@@ -1,5 +1,7 @@
 import io
+import json
 import os
+import shlex
 import sys
 import tempfile
 import time
@@ -13,7 +15,11 @@ from django.utils.encoding import smart_str
 from dj_cinch.cache import cache, get_hashed_content, get_hashed_mtime
 from dj_cinch.css import CssCompressor
 from dj_cinch.exceptions import FilterError
-from dj_cinch.filters import CachedCommandInputFilter, CommandInputFilter
+from dj_cinch.filters import (
+    CachedCommandInputFilter,
+    CommandInputFilter,
+    CompilerFilter,
+)
 from dj_cinch.filters.css_default import CssAbsoluteFilter, CssRelativeFilter
 from tests.test_base import test_dir
 
@@ -280,6 +286,63 @@ class CommandInputFilterSecurityTests(TestCase):
 
 
 @override_settings(DJ_CINCH={"ENABLED": True, "URL": "/static/"})
+class CompilerFilterTests(TestCase):
+    def get_arguments(self, command, options, **kwargs):
+        """
+        Return the arguments that the command gets.
+        """
+        script = "import json, sys; print(json.dumps(sys.argv[1:]))"
+        ported_filter = type(
+            "PortedFilter",
+            (CompilerFilter,),
+            {
+                "command": "{python} -c {script} " + command,
+                "options": (
+                    ("python", shlex.quote(sys.executable)),
+                    ("script", shlex.quote(script)),
+                    *options,
+                ),
+            },
+        )
+        return json.loads(ported_filter("", charset="utf-8", **kwargs).input())
+
+    def test_splits_options(self):
+        self.assertEqual(
+            self.get_arguments(
+                "{args} {plugins} -",
+                (("args", " "), ("plugins", "--use autoprefixer --use 'a b' ")),
+            ),
+            ["--use", "autoprefixer", "--use", "a b", "-"],
+        )
+
+    def test_keeps_file_names_whole(self):
+        with tempfile.TemporaryDirectory() as directory:
+            filename = os.path.join(directory, "a b; $(touch pwned).css")
+            with open(filename, "w"):
+                pass
+            self.assertEqual(
+                self.get_arguments("{infile} {filename}", (), filename=filename),
+                [filename, filename],
+            )
+        self.assertFalse(os.path.exists("pwned"))
+
+    def test_does_not_run_a_shell(self):
+        self.assertEqual(
+            self.get_arguments("{args}", (("args", "$(touch pwned) ; *"),)),
+            ["$(touch", "pwned)", ";", "*"],
+        )
+        self.assertFalse(os.path.exists("pwned"))
+
+    def test_command_input_filter_keeps_options_whole(self):
+        class Filter(CommandInputFilter):
+            command = "tool {args}"
+
+        self.assertEqual(
+            Filter("")._build_argv({"args": "--use autoprefixer"}),
+            ["tool", "--use autoprefixer"],
+        )
+
+
 class CssAbsolutizingTestCase(TestCase):
     hashing_method = "mtime"
     hashing_func = staticmethod(get_hashed_mtime)

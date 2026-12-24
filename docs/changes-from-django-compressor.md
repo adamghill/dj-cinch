@@ -79,8 +79,11 @@ command filters:
 - `CachedCommandInputFilter` (renamed from `CachedCompilerFilter`) — the
   cached variant of `CommandInputFilter`.
 
-The old names `CompilerFilter` and `CachedCompilerFilter` are no longer
-available. Update any imports and references:
+The old name `CachedCompilerFilter` is no longer available. `CompilerFilter` is
+kept for filters that were written for django-compressor. It is a
+`CommandInputFilter` that splits an option with several arguments, such as
+`--use autoprefixer`, see {ref}`django-compressor-plugins`. For your own filters,
+update any imports and references:
 
 ```python
 from dj_cinch.filters import CommandInputFilter, CachedCommandInputFilter

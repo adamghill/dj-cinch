@@ -37,6 +37,7 @@ Long version:
 
 quickstart
 changes-from-django-compressor
+django-compressor-plugins
 usage
 scenarios
 settings
