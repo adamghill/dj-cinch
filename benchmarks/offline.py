@@ -187,7 +187,9 @@ def measure(scenario, root, workers, prepare=None):
 
     DjangoParser.parse = timed_parse
     start = time.perf_counter()
-    count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), workers=workers)
+    count, _ = Command().handle_inner(
+        verbosity=0, log=io.StringIO(), workers=workers or None
+    )
     times["total"] = time.perf_counter() - start
     times["blocks"] = count
     return times
@@ -206,7 +208,13 @@ def run_child(command, root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--workers", type=int, nargs="+", default=[4])
+    parser.add_argument(
+        "--workers",
+        type=int,
+        nargs="+",
+        default=[0],
+        help="0 is the default of the compress command",
+    )
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--only", nargs="+", choices=SCENARIOS, default=list(SCENARIOS))
     parser.add_argument("--child", nargs=3, help=argparse.SUPPRESS)
@@ -238,7 +246,7 @@ def main():
         spread = f"{min(totals):.3f}-{max(totals):.3f}"
         parse = statistics.median(run["parse"] for run in runs)
         print(
-            f"{name:<12} {workers:>7} {runs[0]['blocks']:>6}"
+            f"{name:<12} {workers or 'default':>7} {runs[0]['blocks']:>6}"
             f" {statistics.median(totals):>7.3f}s {spread:>15} {parse:>7.3f}s"
         )
 
