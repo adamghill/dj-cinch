@@ -58,8 +58,9 @@ you deploy instead of during a request.
 - **It doesn't run when {attr}`~django.conf.settings.DJ_CINCH["ENABLED"]` is `False`**, which is the default
   with `DEBUG` on. The browser then gets your CSS as you wrote it. Set it to `True` to check the result in an
   older browser.
-- **`UnexpectedImportRule` means that an `@import` is below other rules**, where browsers ignore it. This
-  happens when a file with an `@import` isn't the first one in its block. Replace the `@import` with a
-  `<link>` in the block. The line in the error is a line of the combined CSS, not of your file.
+- **`UnexpectedImportRule` means that an `@import` is below other rules**, where browsers ignore it.
+  dj-cinch raises its own error if combining the files causes that, so here the `@import` is already below
+  other rules in your file. Move it to the top of the file. The line in the error is a line of the combined
+  CSS, not of your file.
 - **Be careful with `--bundle`.** It replaces an `@import` with the content of the file, but doesn't change the
   `url()` paths in it. They break if that file is in another folder.

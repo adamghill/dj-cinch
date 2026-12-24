@@ -522,6 +522,82 @@ class CssMediaTestCase(SimpleTestCase):
         )
 
 
+class CssImportTestCase(SimpleTestCase):
+    def output(self, *styles, **kwargs):
+        html = "".join(f"<style>{style}</style>" for style in styles)
+        return CssCompressor("css", html).output("inline", **kwargs)
+
+    def assertImportError(self, *styles):
+        with self.assertRaisesMessage(UncompressableFileError, "has an @import"):
+            self.output(*styles)
+
+    def test_import_below_the_rules_of_another_stylesheet(self):
+        for first in (
+            "p { color: red }",
+            "p {}",
+            "@media print {}",
+            "@layer a { p { color: red } }",
+            '@namespace "a";',
+            '@import "a.css"; p { color: red }',
+            # Browsers don't allow an @layer between imports
+            '@import "a.css"; @layer a;',
+        ):
+            with self.subTest(first):
+                self.assertImportError(first, '@import "b.css";')
+
+    def test_import_is_found(self):
+        for second in (
+            '@IMPORT"b.css"',
+            "@import url(b.css) screen;",
+            "@import url(https://example.com/css2?family=A:wght@400;700);",
+            '/* ; p {} */ @charset "utf-8"; @layer a, b; @import "b.css";',
+            "<!-- @import 'b.css'; -->",
+        ):
+            with self.subTest(second):
+                self.assertImportError("p { color: red }", second)
+
+    def test_error_names_the_file_and_the_import(self):
+        with TemporaryDirectory(dir=settings.ROOT) as folder:
+            Path(folder, "b.css").write_text('@import "c.css";')
+            name = f"{os.path.basename(folder)}/b.css"
+            html = f"""<link rel="stylesheet" href="/static/css/one.css">
+                <link rel="stylesheet" href="/static/{name}">"""
+            with self.assertRaises(UncompressableFileError) as raised:
+                CssCompressor("css", html).output()
+        self.assertIn(f"'{name}' has an @import", str(raised.exception))
+        self.assertIn('@import "c.css";', str(raised.exception))
+
+    def test_import_that_still_works(self):
+        for styles in (
+            ['@import "a.css"; p { color: red }', "h1 { color: red }"],
+            ['@import "a.css";', '@import "b.css"; p { color: red }'],
+            ["/* a comment */", '@import "b.css";'],
+            ["@layer a, b;", '@import "b.css";'],
+            ['@charset "utf-8";', '@import "b.css";'],
+        ):
+            with self.subTest(styles):
+                self.assertIn("@import", self.output(*styles))
+
+    def test_import_that_never_worked(self):
+        # These are ignored without dj-cinch too, or aren't an @import
+        for second in (
+            'p { color: red } @import "b.css";',
+            '/* @import "b.css"; */ p { color: red }',
+            'p::before { content: "@import" }',
+            "@important;",
+        ):
+            with self.subTest(second):
+                self.output("p { color: red }", second)
+
+    def test_stylesheets_that_are_not_combined(self):
+        first, second = "<style>p { color: red }</style>", '@import "b.css";'
+        html = f'{first}<style media="print">{second}</style>'
+        self.assertIn(second, CssCompressor("css", html).output("inline"))
+        with override_settings(DJ_CINCH={"ENABLED": False}):
+            html = f"{first}<style>{second}</style>"
+            self.assertIn(second, CssCompressor("css", html).output("inline"))
+
+
 class CacheBackendTestCase(CompressorTestCase):
     def test_correct_backend(self):
         from dj_cinch.cache import cache
@@ -552,6 +628,57 @@ class JsAsyncDeferTestCase(SimpleTestCase):
         scripts = parse_html(js_node.output()).find_all("script")
         attrs = [extract_attr(s) for s in scripts]
         self.assertEqual(output, attrs)
+
+
+class JsNoModuleTestCase(SimpleTestCase):
+    js = """\
+<script src="/static/js/one.js"></script>
+<script src="/static/js/two.js" nomodule></script>
+<script nomodule>obj.value = "old";</script>
+<script src="/static/js/three.js" nomodule defer></script>
+<script src="/static/js/three.js" defer></script>"""
+
+    def scripts(self, js, mode="file"):
+        output = JsCompressor("js", js).output(mode)
+        return [
+            {k for k in script.attrs if k != "src"}
+            for script in parse_html(output).find_all("script")
+        ]
+
+    def test_attribute_is_kept_and_not_merged(self):
+        self.assertEqual(
+            self.scripts(self.js),
+            [set(), {"nomodule"}, {"nomodule", "defer"}, {"defer"}],
+        )
+
+    def test_inline(self):
+        self.assertEqual(
+            self.scripts(self.js, "inline"),
+            [set(), {"nomodule"}, {"nomodule"}, set()],
+        )
+
+    def test_content(self):
+        output = JsCompressor("js", self.js).output("inline")
+        first, second = output.split("</script>")[:2]
+        self.assertIn("obj = {}", first)
+        self.assertNotIn("old", first)
+        self.assertIn("old", second)
+
+    def test_preload_leaves_them_out(self):
+        js = '<script src="/static/js/two.js" nomodule></script>'
+        self.assertEqual(JsCompressor("js", js).output("preload"), "")
+        output = JsCompressor("js", self.js).output("preload")
+        self.assertEqual(len(parse_html(output).find_all("link")), 2)
+
+    @override_settings(
+        DJ_CINCH={
+            "ENABLED": False,
+            "PRECOMPILERS": (("text/foobar", "tests.test_base.TestPrecompiler"),),
+        }
+    )
+    def test_precompiled_without_compression(self):
+        js = '<script type="text/foobar" nomodule>a</script>'
+        self.assertEqual(self.scripts(js), [{"nomodule"}])
 
 
 class JSWithParensTestCase(SimpleTestCase):

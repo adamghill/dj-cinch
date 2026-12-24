@@ -118,6 +118,9 @@ Result:
 Remember that dj-cinch will try to {ref}`group outputs by media <css_notes>`.
 :::
 
+`nomodule` is kept too, and these scripts are only combined with each other. `preload` leaves them out,
+because browsers that support it don't run them.
+
 Scripts that can't be combined stay in their place, exactly as they are: modules
 (`type="module"`), import maps, JSON, templates, and any other `type` that isn't JavaScript. They
 aren't compressed. To process such a type, add a
@@ -268,6 +271,11 @@ starting with a `'/'`) are left alone.
 
 Stylesheets that are `@import`'d are not compressed into the main file.
 They are left alone.
+
+An `@import` only works above all other rules. If a stylesheet has one, and the stylesheets before it in
+the block have rules, dj-cinch raises an `UncompressableFileError`, because browsers would ignore the
+`@import` in the combined file. Replace it with a `<link>`, or give the stylesheet its own
+`{% compress css %}` block.
 
 If the media attribute is set on \<style> and \<link> elements, a separate
 compressed file is created and linked for each media value you specified.

@@ -4,7 +4,8 @@ Status: Proposed · 2026-12-24
 
 ## Context
 `@import` has to come before all other rules. When `a.css` and `b.css` are combined, an `@import` in `b.css`
-ends up below the rules of `a.css`, and the browser ignores it. Nothing reports it. Two more problems:
+ends up below the rules of `a.css`, and the browser ignores it. 0.1.0 raises an error
+for that. Two more problems:
 
 - `@import "sub/c.css"` isn't rewritten, only `url(sub/c.css)` is. From `CACHE/css/` it points to a file that
   doesn't exist, even in the first file of a block.
@@ -24,7 +25,8 @@ Add a `CssImportFilter`, and put it in the default filters for CSS.
 
 ## Alternatives
 - **Raise an error for an `@import` that would be ignored.** Much less work, and it ends the silent
-  failure. Do this first if [0014](0014-backends-get-the-whole-block.md) takes long.
+  failure. Done for 0.1.0, because [0014](0014-backends-get-the-whole-block.md) comes later.
+  `CssCompressor.filter_input()` only looks for an `@import` that worked before the files were combined.
 - **Only move imports to the top.** The browser then loads them one after another, and moving a local file
   above the rules before it changes which rule wins.
 - **Leave it to Lightning CSS.** As an output filter ([lightningcss.md](../lightningcss.md)) it stops with an

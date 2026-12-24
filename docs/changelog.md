@@ -40,6 +40,11 @@
 - Fixed scripts with a `type` that isn't JavaScript, such as `module`, `importmap` and
   `application/json`. They were combined with the other scripts and lost their `type`. Now they stay
   as they are, unless a precompiler handles their type.
+- **Breaking:** An `@import` that would end up below the rules of an earlier stylesheet in its block now
+  raises an error. Before, browsers ignored it and nothing reported it. Replace it with a `<link>`, or give
+  the stylesheet its own block.
+- Fixed `nomodule` scripts losing the attribute and being combined with the other scripts, so modern
+  browsers ran them.
 - A crash or a full disk while saving can't leave half a file that keeps being served anymore. Files
   that are already broken aren't repaired: delete them.
 - Fixed old output being served after a change to a setting or an upgrade. The cache key now
