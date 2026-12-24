@@ -20,6 +20,12 @@ those ranges overlap. dj-cinch was at
 [9dd2e99](https://github.com/adamghill/dj-cinch/commit/9dd2e99d2e2d17bbaf0532b6a67f701033997427), on a
 cloud machine with 4 CPUs, on 2026-12-24.
 
+All projects were measured again at
+[a8fc44a](https://github.com/adamghill/dj-cinch/commit/a8fc44a3a0d3fd6fb4d79cdc69c7ccbc9d69f8a8), on an Apple M1
+Pro with 10 cores that was also doing other work. The tags rendered 2.5 times (ephios) to 17 times
+(Healthchecks) faster there. byro differed most from the table below: 2.7 times instead of 5.6. The code before
+and after those changes was equally fast for byro and Healthchecks on that machine.
+
 ## Rendering a page
 
 The time for all `{% compress %}` tags of one page, after its files were compressed:
@@ -60,7 +66,7 @@ Don't expect builds to be twice as fast:
 - `benchmarks/compare.py` does show that (0.36 s and 0.71 s, with `collectstatic`), but for a generated site
   with 100 small pages. None of these projects gains that much on 4 CPUs.
 - The result probably depends on the number of CPUs, because dj-cinch runs commands such as esbuild at the
-  same time. With 10 cores, on another machine, eventyay was 2.6 times faster (3.5 s and 9.2 s).
+  same time. With 10 cores, on another machine, eventyay was 2.0 times faster (3.4 s and 6.9 s).
 - `--processes` isn't always faster. With 4 processes eventyay took 7.75 s, because each process runs esbuild
   for the files they share.
 
