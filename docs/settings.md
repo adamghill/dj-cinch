@@ -474,13 +474,21 @@ formerly named `CompilerFilter`.
 ```{eval-rst}
 .. attribute:: DJ_ASSETS["OFFLINE_WORKERS"]
 
-    :Default: ``4``
+    :Default: ``None``
 
     The number of blocks that ``manage.py compress`` compresses at the same time.
     ``--workers`` overrides it for one run.
 
-    More workers help when they wait for something else: a slow precompiler or a
-    remote storage. They cost time when the files are local and quick to compress.
+    By default it is 4, but a block that waits for a command or a remote storage
+    doesn't count, so there can be as many blocks as the computer has CPUs. A
+    number is an exact limit, for example if every command needs a lot of memory.
+
+    A custom backend or filter that waits for something else can say so::
+
+        from dj_assets.offline.workers import waiting
+
+        with waiting():
+            result = subprocess.run(command, capture_output=True)
 ```
 
 ```{eval-rst}

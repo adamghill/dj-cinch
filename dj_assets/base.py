@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
@@ -10,6 +11,7 @@ from urllib.request import url2pathname
 
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
+from django.core.files.storage import FileSystemStorage
 from django.template.loader import render_to_string
 from django.utils.functional import Promise, cached_property
 from django.utils.safestring import mark_safe
@@ -24,6 +26,7 @@ from dj_assets.exceptions import (
     UncompressableFileError,
 )
 from dj_assets.filters import CachedCommandInputFilter
+from dj_assets.offline.workers import waiting
 from dj_assets.parser.html_parser import HtmlParser
 from dj_assets.signals import post_compress
 from dj_assets.storage import compressor_file_storage
@@ -484,8 +487,13 @@ class Compressor:
         the appropriate template with the file's URL.
         """
         new_filepath = self.get_filepath(content, basename=basename)
-        if forced or not self.storage.exists(new_filepath):
-            self.storage.save(new_filepath, ContentFile(content.encode(self.charset)))
+        # A local file is written too quickly for another thread to be of use
+        is_local = isinstance(self.storage, FileSystemStorage)
+        with contextlib.nullcontext() if is_local else waiting():
+            if forced or not self.storage.exists(new_filepath):
+                self.storage.save(
+                    new_filepath, ContentFile(content.encode(self.charset))
+                )
         url = mark_safe(self.storage.url(new_filepath))
         context = {
             "url": url,

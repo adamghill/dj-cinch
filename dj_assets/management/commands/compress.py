@@ -30,7 +30,10 @@ from dj_assets.exceptions import (
     TemplateSyntaxError,
     TemplateDoesNotExist,
 )
+from dj_assets.offline.workers import Workers
 from dj_assets.utils import get_mod_func
+
+DEFAULT_WORKERS = 4
 
 offline_manifest_lock = Lock()
 node_locks_lock = Lock()
@@ -122,7 +125,11 @@ class Command(BaseCommand):
         compress nodes (not the content of the possibly linked files!).
         """
 
+        # Threads that wait make place for others, but only up to a limit: the
+        # commands they wait for need a CPU too.
         workers = workers or settings.OFFLINE_WORKERS
+        threads = workers or max(DEFAULT_WORKERS, os.cpu_count() or 1)
+        slots = Workers(workers or DEFAULT_WORKERS)
 
         if not self.get_loaders():
             raise OfflineGenerationError(
@@ -229,7 +236,7 @@ class Command(BaseCommand):
 
         # One pool for all contexts, so none of them waits for the slowest block of
         # the one before.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as pool:
             for context_dict in contexts:
                 compressor_nodes = OrderedDict()
                 for template in fine_templates:
@@ -259,7 +266,8 @@ class Command(BaseCommand):
                     template._log_verbosity = verbosity
 
                     pool.submit(
-                        self._compress_template,
+                        self._compress_in_slot,
+                        slots,
                         offline_manifest,
                         nodes,
                         parser,
@@ -285,6 +293,11 @@ class Command(BaseCommand):
                 % (len(offline_manifest), nodes_count, contexts_count)
             )
         return offline_manifest, len(offline_manifest), offline_manifest.values()
+
+    @classmethod
+    def _compress_in_slot(cls, slots, *args):
+        with slots.work():
+            cls._compress_template(*args)
 
     @staticmethod
     def _compress_template(offline_manifest, nodes, parser, template, errors):
@@ -378,7 +391,7 @@ class Command(BaseCommand):
         workers = options.get("workers")
         if workers is None:
             workers = settings.OFFLINE_WORKERS
-        if workers < 1:
+        if workers is not None and workers < 1:
             raise CommandError("The number of workers must be at least 1.")
 
         offline_manifest, block_count, results = self.compress(

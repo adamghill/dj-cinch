@@ -29,6 +29,7 @@ from dj_assets.cache import cache, get_precompiler_cachekey
 
 from dj_assets.conf import settings
 from dj_assets.exceptions import FilterError
+from dj_assets.offline.workers import waiting
 from dj_assets.utils import get_mod_func
 
 
@@ -265,7 +266,8 @@ class CommandInputFilter(FilterBase):
             content = self.content.encode(encoding) if self.infile is None else None
             timeout = settings.COMMAND_TIMEOUT
             try:
-                filtered, err = proc.communicate(content, timeout=timeout)
+                with waiting():
+                    filtered, err = proc.communicate(content, timeout=timeout)
             except subprocess.TimeoutExpired:
                 self._stop(proc)
                 raise FilterError(
