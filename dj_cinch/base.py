@@ -129,7 +129,7 @@ class Compressor:
     def split_contents(self) -> list[tuple[str, Any, Any, Any]]:
         """
         To be implemented in a subclass, should return an
-        iterable with four values: source_kind, value, basename, element
+        iterable with four values: kind, value, basename, element
         """
         raise NotImplementedError
 
@@ -286,8 +286,8 @@ class Compressor:
     def get_source_files(self) -> list[str]:
         return [
             value
-            for source_kind, value, basename, elem in self.split_contents()
-            if source_kind == SOURCE_FILE
+            for kind, value, basename, elem in self.split_contents()
+            if kind == SOURCE_FILE
         ]
 
     @cached_property
@@ -340,26 +340,26 @@ class Compressor:
     def hunks(self, forced: bool = False) -> Generator[str, None, None]:
         """
         The heart of content parsing, iterates over the
-        list of split contents and looks at its source_kind
+        list of split contents and looks at its kind
         to decide what to do with it. Should yield a
         bunch of precompiled and/or rendered hunks.
         """
         enabled = settings.ENABLED or forced
 
-        for source_kind, value, basename, elem in self.split_contents():
+        for kind, value, basename, elem in self.split_contents():
             precompiled = False
             attribs = self.parser.elem_attribs(elem)
             charset = attribs.get("charset", self.charset)
             options: dict[str, Any] = {
                 "method": METHOD_INPUT,
                 "elem": elem,
-                "source_kind": source_kind,
+                "kind": kind,
                 "resource_kind": self.resource_kind,
                 "basename": basename,
                 "charset": charset,
             }
 
-            if source_kind == SOURCE_FILE:
+            if kind == SOURCE_FILE:
                 options = dict(options, filename=value)
                 value = self.get_filecontent(value, charset)
 
@@ -388,9 +388,7 @@ class Compressor:
                 # Let's call compress with disabled flag.
                 options["compression_enabled"] = False
                 value = self.backend.compress(value, **options)
-                yield self.handle_output(
-                    source_kind, value, forced=True, basename=basename
-                )
+                yield self.handle_output(kind, value, forced=True, basename=basename)
             else:
                 yield self.parser.elem_str(elem)
 
@@ -416,7 +414,7 @@ class Compressor:
     def precompile(
         self,
         content: str,
-        source_kind: str | None = None,
+        kind: str | None = None,
         elem: Any = None,
         filename: str | None = None,
         charset: str | None = None,
@@ -427,7 +425,7 @@ class Compressor:
 
         This is the place where files like coffee script are processed.
         """
-        if not source_kind:
+        if not kind:
             return False, content
         attrs = self.parser.elem_attribs(elem)
         mimetype = attrs.get("type", None)
@@ -481,7 +479,7 @@ class Compressor:
         """
         if current_workers() is None:
             return
-        for source_kind, value, basename, elem in self.split_content:
+        for kind, value, basename, elem in self.split_content:
             attribs = self.parser.elem_attribs(elem)
             mimetype = attribs.get("type")
             command = self.precompiler_mimetypes.get(mimetype)
@@ -489,7 +487,7 @@ class Compressor:
                 continue
             charset = attribs.get("charset", self.charset)
             filename = None
-            if source_kind == SOURCE_FILE:
+            if kind == SOURCE_FILE:
                 filename, value = value, self.get_filecontent(value, charset)
             self.command_filter(value, mimetype, filename, charset).start()
 
