@@ -6,7 +6,7 @@
 `dj-cinch` processes and combines linked and inline JavaScript or CSS in a Django template into single cacheable static files. Optional minification is
 available via the `minify` extra.
 
-It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](docs/changes-from-django-compressor.md) for details.
+It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for details.
 
 ## How it works
 
@@ -118,9 +118,10 @@ DJ_CINCH = {
    `DJ_CINCH["BACKENDS"]`.
 4. Update imports from `compressor` to `dj_cinch`.
 
-See [Changes from django-compressor](docs/changes-from-django-compressor.md) for the full migration guide.
+See [Changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for the full migration guide.
 
 ## Configuration
 
 Assets are processed through backends configured in `DJ_CINCH["BACKENDS"]`. See
-the documentation for built-in backends and how to write custom ones.
+[the settings](https://github.com/adamghill/dj-cinch/blob/main/docs/settings.md) for all options, and
+[the documentation](https://github.com/adamghill/dj-cinch/tree/main/docs) for everything else.
