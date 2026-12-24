@@ -32,6 +32,8 @@ noise.
    more workers than blocks.
 3. **Walk a template once for all contexts if it has no `{% extends %}`.** Prototype it, and drop it if
    it gains less than 10%.
+   Dropped on 2026-12-23: 50 templates in 10 contexts went from 1.33 s to 1.30 s. The walks take 0.02 s
+   of that build.
 
 ## Alternatives
 - **Raise the default worker count.** It slows down projects whose files are local and quick to

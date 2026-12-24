@@ -17,8 +17,8 @@ Don't do these:
   `DJ_ASSETS["CACHEABLE_PRECOMPILERS"]` stays opt-in.
 - **Cache compress nodes between contexts or runs.** `{% extends %}` can depend on the context, so the
   nodes can differ for each one. Templates are already parsed only once per run.
-  [0007](0007-next-offline-speedups.md) proposes reusing them between contexts for templates without
-  `{% extends %}`.
+  Reusing them only for templates without `{% extends %}` is safe, but gained 2.5%
+  ([0007](0007-next-offline-speedups.md)).
 - **Check the manifest key before rendering the block's content.** The key is a hash of that content.
 - **Cache parsed HTML by content.** Duplicate blocks are skipped before they are parsed.
 
