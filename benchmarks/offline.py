@@ -9,7 +9,6 @@ turns, so a slow moment on the machine doesn't land on one of them.
 """
 
 import argparse
-import concurrent.futures
 import io
 import json
 import os
@@ -173,11 +172,6 @@ def measure(scenario, root, workers, prepare=None):
     from dj_assets.management.commands.compress import Command
     from dj_assets.offline.django import DjangoParser
 
-    # The worker count isn't configurable yet (docs/adr/0007).
-    executor = concurrent.futures.ThreadPoolExecutor
-    concurrent.futures.ThreadPoolExecutor = lambda max_workers=None: executor(
-        workers or max_workers
-    )
     if prepare:
         prepare()
 
@@ -193,7 +187,7 @@ def measure(scenario, root, workers, prepare=None):
 
     DjangoParser.parse = timed_parse
     start = time.perf_counter()
-    count, _ = Command().handle_inner(verbosity=0, log=io.StringIO())
+    count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), workers=workers)
     times["total"] = time.perf_counter() - start
     times["blocks"] = count
     return times

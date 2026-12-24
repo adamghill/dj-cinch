@@ -13,6 +13,8 @@
 - Fixed a race that could render the same node in two threads during offline compression.
 - `manage.py compress` no longer parses templates that can't contain a `{% compress %}` block. It
   also no longer reports syntax errors in those templates.
+- `manage.py compress --workers` and `DJ_ASSETS["OFFLINE_WORKERS"]` set how many blocks are compressed
+  at the same time. The default stays 4. Blocks of different contexts now run at the same time too.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.

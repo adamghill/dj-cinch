@@ -73,6 +73,12 @@ class Command(BaseCommand):
             "directory of itself.",
             dest="follow_links",
         )
+        parser.add_argument(
+            "--workers",
+            type=int,
+            help="The number of blocks to compress at the same time (default: "
+            "DJ_ASSETS['OFFLINE_WORKERS']).",
+        )
 
     def get_loaders(self):
         template_source_loaders = []
@@ -107,7 +113,7 @@ class Command(BaseCommand):
 
         return DjangoParser(charset=charset)
 
-    def compress(self, extensions, verbosity, follow_links, log):
+    def compress(self, extensions, verbosity, follow_links, log, workers=None):
         """
         Searches templates containing 'compress' nodes and compresses them
         "offline" -- outside of the request/response cycle.
@@ -115,6 +121,8 @@ class Command(BaseCommand):
         The result is cached with a cache-key derived from the content of the
         compress nodes (not the content of the possibly linked files!).
         """
+
+        workers = workers or settings.OFFLINE_WORKERS
 
         if not self.get_loaders():
             raise OfflineGenerationError(
@@ -219,46 +227,47 @@ class Command(BaseCommand):
         offline_manifest = OrderedDict()
         errors = []
 
-        for context_dict in contexts:
-            compressor_nodes = OrderedDict()
-            for template in fine_templates:
-                context = Context(parser.get_init_context(context_dict))
+        # One pool for all contexts, so none of them waits for the slowest block of
+        # the one before.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+            for context_dict in contexts:
+                compressor_nodes = OrderedDict()
+                for template in fine_templates:
+                    context = Context(parser.get_init_context(context_dict))
 
-                try:
-                    nodes = list(parser.walk_nodes(template, context=context))
-                except (TemplateDoesNotExist, TemplateSyntaxError) as e:
-                    # Could be an error in some base template
-                    if verbosity >= 1:
-                        log.write(
-                            "Error parsing template %s: %s\n"
-                            % (template.template_name, smart_str(e))
+                    try:
+                        nodes = list(parser.walk_nodes(template, context=context))
+                    except (TemplateDoesNotExist, TemplateSyntaxError) as e:
+                        # Could be an error in some base template
+                        if verbosity >= 1:
+                            log.write(
+                                "Error parsing template %s: %s\n"
+                                % (template.template_name, smart_str(e))
+                            )
+                        continue
+
+                    if nodes:
+                        template_nodes = compressor_nodes.setdefault(
+                            template, OrderedDict()
                         )
-                    continue
+                        for node in nodes:
+                            nodes_count += 1
+                            template_nodes.setdefault(node, []).append(context)
 
-                if nodes:
-                    template_nodes = compressor_nodes.setdefault(
-                        template, OrderedDict()
+                for template, nodes in compressor_nodes.items():
+                    template._log = log
+                    template._log_verbosity = verbosity
+
+                    pool.submit(
+                        self._compress_template,
+                        offline_manifest,
+                        nodes,
+                        parser,
+                        template,
+                        errors,
                     )
-                    for node in nodes:
-                        nodes_count += 1
-                        template_nodes.setdefault(node, []).append(context)
 
-            pool = concurrent.futures.ThreadPoolExecutor(max_workers=4)
-            for template, nodes in compressor_nodes.items():
-                template._log = log
-                template._log_verbosity = verbosity
-
-                pool.submit(
-                    self._compress_template,
-                    offline_manifest,
-                    nodes,
-                    parser,
-                    template,
-                    errors,
-                )
-
-            pool.shutdown(wait=True)
-            contexts_count += 1
+                contexts_count += 1
 
         # If errors exist, raise the first one in the list
         if errors:
@@ -366,8 +375,14 @@ class Command(BaseCommand):
         follow_links = options.get("follow_links", False)
         extensions = self.handle_extensions(options.get("extensions") or ["html"])
 
+        workers = options.get("workers")
+        if workers is None:
+            workers = settings.OFFLINE_WORKERS
+        if workers < 1:
+            raise CommandError("The number of workers must be at least 1.")
+
         offline_manifest, block_count, results = self.compress(
-            extensions, verbosity, follow_links, log
+            extensions, verbosity, follow_links, log, workers
         )
         final_results = list(results)
         write_offline_manifest(offline_manifest)

@@ -26,6 +26,10 @@ noise.
    from 2.11 s to 1.11 s, and 1,050 templates in one context from 0.31 s to 0.21 s.
 2. **Make the worker count configurable** with `--workers` and `DJ_ASSETS["OFFLINE_WORKERS"]`, and use one
    pool for the whole run. The default stays 4.
+   Done on 2026-12-23: with 12 blocks in 10 contexts and 20 ms per storage call, one pool took 0.30 s
+   instead of 0.33 s with 14 workers, and 0.93 s instead of 0.99 s with 4. Local files didn't change.
+   Contexts share the nodes of a template, and a node renders once at a time, so there is no use for
+   more workers than blocks.
 3. **Walk a template once for all contexts if it has no `{% extends %}`.** Prototype it, and drop it if
    it gains less than 10%.
 

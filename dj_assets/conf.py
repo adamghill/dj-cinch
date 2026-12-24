@@ -62,6 +62,8 @@ class AssetsSettings:
         "OFFLINE": False,
         # The context to be used when compressing the files "offline"
         "OFFLINE_CONTEXT": {},
+        # The number of blocks to compress at the same time when "offline"
+        "OFFLINE_WORKERS": 4,
         # The name of the manifest file (e.g. filename.ext)
         "OFFLINE_MANIFEST": "manifest.json",
         "OFFLINE_MANIFEST_STORAGE_ALIAS": "dj_assets-offline",

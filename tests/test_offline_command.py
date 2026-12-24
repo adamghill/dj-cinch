@@ -6,6 +6,7 @@ import types
 from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings as django_settings
 from django.core.management import CommandError
 from django.template import Context, Library
 from django.template.loader import get_template
@@ -128,6 +129,82 @@ class SharedParentTestCase(OfflineProjectTestCase):
             self.assertEqual(
                 self.render(f"{name}.html"), f"<script>child_{name}();</script>"
             )
+
+
+class WorkersTestCase(OfflineProjectTestCase):
+    def setUp(self):
+        super().setUp()
+        for i in range(6):
+            self.write(
+                f"page{i}.html",
+                "{% compress js inline %}<script>var a = '"
+                + str(i)
+                + "{{ theme }}';</script>{% endcompress %}",
+            )
+        self.contexts = [{"theme": f"t{i}"} for i in range(4)]
+
+    def run_with(self, assets=None, **options):
+        """Return the number of blocks, and what was rendered at the same time."""
+        lock = threading.Lock()
+        active, moments = [], []
+        render_node = DjangoParser.render_node
+
+        def slow_render_node(parser, template, context, node):
+            block = (node, context["theme"])
+            with lock:
+                active.append(block)
+                moments.append(list(active))
+            time.sleep(0.005)
+            try:
+                return render_node(parser, template, context, node)
+            finally:
+                with lock:
+                    active.remove(block)
+
+        settings = {**django_settings.DJ_ASSETS, "OFFLINE_CONTEXT": self.contexts}
+        with (
+            self.settings(DJ_ASSETS={**settings, **(assets or {})}),
+            patch.object(DjangoParser, "render_node", slow_render_node),
+        ):
+            count, _ = Command().handle_inner(
+                verbosity=0, log=io.StringIO(), **options
+            )
+        return count, moments
+
+    def test_worker_count(self):
+        for assets, options, workers in (
+            ({}, {}, 4),
+            ({}, {"workers": 1}, 1),
+            ({"OFFLINE_WORKERS": 2}, {}, 2),
+            ({"OFFLINE_WORKERS": 2}, {"workers": 3}, 3),
+        ):
+            with self.subTest(assets=assets, options=options):
+                count, moments = self.run_with(assets, **options)
+                self.assertEqual(count, 24)
+                self.assertEqual(max(map(len, moments)), workers)
+
+    def test_contexts_overlap_but_a_node_never_does(self):
+        _, moments = self.run_with(workers=12)
+        self.assertTrue(
+            any(len({theme for _, theme in moment}) > 1 for moment in moments)
+        )
+        for moment in moments:
+            nodes = [node for node, _ in moment]
+            self.assertEqual(len(nodes), len(set(nodes)))
+
+    def test_every_context_gets_its_own_output(self):
+        """The contexts share the nodes of the templates."""
+        self.run_with(workers=12)
+        for context in self.contexts:
+            for i in range(6):
+                output = get_template(f"page{i}.html").template.render(Context(context))
+                self.assertEqual(
+                    output, f"<script>var a = '{i}{context['theme']}';;</script>"
+                )
+
+    def test_invalid_worker_count(self):
+        with self.assertRaisesMessage(CommandError, "at least 1"):
+            self.run_with(workers=0)
 
 
 class NodeLockTestCase(OfflineProjectTestCase):
