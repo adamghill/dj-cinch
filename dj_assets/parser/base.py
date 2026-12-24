@@ -36,6 +36,12 @@ class ParserBase:
         """
         raise NotImplementedError
 
+    def elem_source(self, elem):
+        """
+        Return the given script or style element as it was written
+        """
+        raise NotImplementedError
+
     def elem_str(self, elem):
         """
         Return the string representation of the given elem

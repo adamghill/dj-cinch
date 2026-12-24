@@ -571,7 +571,11 @@ class OfflineCompressTestCaseErrors(OfflineTestCaseMixin, TestCase):
         count, result = CompressCommand().handle_inner(verbosity=verbosity)
 
         self.assertEqual(2, count)
-        self.assertIn(self._render_script("4f9887cfad05"), result)
+        # There is no precompiler for it, so it stays as it is
+        self.assertIn(
+            '<script type="text/coffeescript" charset="utf-8">\n      a = 1\n    </script>',
+            result,
+        )
         self.assertIn(self._render_script("75fe413f6664"), result)
 
 

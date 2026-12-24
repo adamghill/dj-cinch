@@ -38,7 +38,13 @@ class HtmlParser(ParserBase, html.parser.HTMLParser):
             elif tag == "script":
                 tags = self._js_elems
             tags.append(
-                {"tag": tag, "attrs": attrs, "attrs_dict": dict(attrs), "text": ""}
+                {
+                    "tag": tag,
+                    "attrs": attrs,
+                    "attrs_dict": dict(attrs),
+                    "text": "",
+                    "start": self.get_starttag_text(),
+                }
             )
             self._current_tag = tag
         elif tag == "link":
@@ -70,6 +76,9 @@ class HtmlParser(ParserBase, html.parser.HTMLParser):
 
     def elem_content(self, elem):
         return smart_str(elem["text"])
+
+    def elem_source(self, elem):
+        return "%(start)s%(text)s</%(tag)s>" % elem
 
     def elem_str(self, elem):
         tag = {}

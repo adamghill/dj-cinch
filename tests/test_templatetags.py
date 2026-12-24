@@ -6,6 +6,7 @@ from dj_assets.conf import settings
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import TestCase, override_settings
 
+from dj_assets.filters import FilterBase
 from dj_assets.signals import post_compress
 from tests.test_base import css_tag, test_dir
 
@@ -349,3 +350,81 @@ def script(content="", src="", scripttype=""):
     if src:
         out_script += 'src="%s" ' % src
     return out_script[:-1] + ">%s</script>" % content
+
+
+@override_settings(DJ_ASSETS={"ENABLED": True})
+class OtherScriptTypesTestCase(TestCase):
+    """Scripts that aren't JavaScript, or are modules, can't be combined."""
+
+    module = """<script type="module" async src='/not/found.js' data-a='"b"'></script>"""
+
+    def compress(self, content, mode="inline"):
+        return render(
+            "{%% load compress %%}{%% compress js %s %%}%s{%% endcompress %%}"
+            % (mode, content)
+        )
+
+    def test_tag_stays_as_it_is(self):
+        for tag in (
+            self.module,
+            '<script type="module" nonce="n">import "./a.js"; a("</b>")</script>',
+            '<script type="importmap">{"imports": {}}</script>',
+            '<script type="application/json" id="data">{"a": "&amp;"}</script>',
+            '<script type="application/ld+json">{}</script>',
+            '<script type="text/template"><p class="a">{}</p></script>',
+        ):
+            for mode in ("inline", "file"):
+                with self.subTest(tag=tag, mode=mode):
+                    self.assertEqual(self.compress(tag, mode), tag)
+
+    def test_order_is_kept(self):
+        output = self.compress(
+            f"<script>a()</script>{self.module}<script>b()</script><script>c()</script>"
+        )
+        self.assertEqual(
+            output,
+            f"<script>a();</script>\n{self.module}\n<script>b();\nc();</script>",
+        )
+
+    def test_preload_leaves_it_out(self):
+        """The same block is there again without preload, so it would run twice."""
+        self.assertEqual(self.compress(self.module, "preload"), "")
+
+    def test_javascript_types_are_combined(self):
+        output = self.compress(
+            "<script>a()</script>"
+            '<script type="">b()</script>'
+            '<script type="Text/JavaScript">c()</script>'
+            '<script type="application/javascript">d()</script>'
+        )
+        self.assertEqual(output, "<script>a();\nb();\nc();\nd();</script>")
+
+    def test_with_precompilers(self):
+        for enabled in (True, False):
+            with (
+                self.subTest(enabled=enabled),
+                override_settings(
+                    DJ_ASSETS={
+                        "ENABLED": enabled,
+                        "PRECOMPILERS": COFFEESCRIPT_PRECOMPILERS,
+                    }
+                ),
+            ):
+                self.assertEqual(self.compress(self.module), self.module)
+                output = self.compress(
+                    '<script type="application/javascript">a()</script>'
+                )
+                self.assertIn("a()", output)
+
+    def test_type_with_a_precompiler_is_compiled(self):
+        precompilers = (("module", "tests.test_templatetags.UpperCaseFilter"),)
+        with override_settings(
+            DJ_ASSETS={"ENABLED": True, "PRECOMPILERS": precompilers}
+        ):
+            output = self.compress('<script type="module">a()</script>')
+        self.assertEqual(output, "<script>A();</script>")
+
+
+class UpperCaseFilter(FilterBase):
+    def input(self, **kwargs):
+        return self.content.upper()

@@ -118,6 +118,12 @@ Result:
 Remember that django-compressor will try to {ref}`group outputs by media <css_notes>`.
 :::
 
+Scripts that can't be combined stay in their place, exactly as they are: modules
+(`type="module"`), import maps, JSON, templates, and any other `type` that isn't JavaScript. They
+aren't compressed. To process such a type, add a
+{attr}`precompiler <django.conf.settings.DJ_ASSETS["PRECOMPILERS"]>` for it. `preload` leaves them
+out, because the same block is on the page a second time without `preload`.
+
 Linked files **must** be accessible via
 {attr}`~django.conf.settings.DJ_ASSETS["URL"]`.
 

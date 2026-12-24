@@ -15,6 +15,9 @@
   also no longer reports syntax errors in those templates.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
+- Fixed scripts with a `type` that isn't JavaScript, such as `module`, `importmap` and
+  `application/json`. They were combined with the other scripts and lost their `type`. Now they stay
+  as they are, unless a precompiler handles their type.
 - A crash or a full disk while saving can't leave half a file that keeps being served anymore. Files
   that are already broken aren't repaired: delete them.
 - Fixed old output being served after a change to a setting or an upgrade. The cache key now
