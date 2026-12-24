@@ -23,6 +23,7 @@ from dj_cinch.exceptions import (
     FilterError,
     UncompressableFileError,
 )
+from dj_cinch.filters import FilterBase
 from dj_cinch.js import JsCompressor
 from dj_cinch.storage import DefaultStorage
 
@@ -94,6 +95,21 @@ class PassthroughPrecompiler:
         self.content = content
 
     def input(self, **kwargs):
+        return self.content
+
+
+class TypeRecordingFilter(FilterBase):
+    """A filter that remembers which type it got in each stage"""
+
+    run_with_compression_disabled = True
+    types = []
+
+    def input(self, **kwargs):
+        self.types.append(("input", self.type))
+        return self.content
+
+    def output(self, **kwargs):
+        self.types.append(("output", self.type))
         return self.content
 
 
@@ -467,6 +483,100 @@ class CompressorTestCase(SimpleTestCase):
         css = '<style type="text/foobar">p { border:10px solid red;}</style>'
         css_node = CssCompressor("css", css)
         self.assertRaises(FilterError, css_node.output, "inline")
+
+
+class FilterTypeTestCase(SimpleTestCase):
+    blocks = {
+        "css": (
+            CssCompressor,
+            '<link rel="stylesheet" href="/static/css/one.css">'
+            '<style type="text/foobar">p { color: red; }</style>',
+        ),
+        "js": (
+            JsCompressor,
+            '<script src="/static/js/one.js"></script>'
+            '<script type="text/foobar">obj.value = "value";</script>',
+        ),
+    }
+
+    def get_types(self, kind, **dj_cinch):
+        backend = {
+            "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
+            "FILTERS": ["tests.test_base.TypeRecordingFilter"],
+        }
+        precompiler = ("text/foobar", "tests.test_base.PassthroughPrecompiler")
+        compressor, html = self.blocks[kind]
+        with (
+            self.settings(
+                DJ_CINCH={
+                    "BACKENDS": {kind: backend},
+                    "PRECOMPILERS": (precompiler,),
+                    **dj_cinch,
+                }
+            ),
+            mock.patch.object(TypeRecordingFilter, "types", []) as types,
+        ):
+            compressor(kind, html).output("inline")
+        return types
+
+    def test_type_is_the_resource_kind(self):
+        for kind in self.blocks:
+            with self.subTest(kind=kind):
+                self.assertEqual(
+                    [("input", kind), ("input", kind), ("output", kind)],
+                    self.get_types(kind, ENABLED=True),
+                )
+
+    def test_type_is_the_resource_kind_when_compress_disabled(self):
+        for kind in self.blocks:
+            with self.subTest(kind=kind):
+                self.assertEqual([("input", kind)], self.get_types(kind, ENABLED=False))
+
+
+@override_settings(
+    DJ_CINCH={
+        "PRECOMPILERS": (("text/foobar", "tests.test_base.PassthroughPrecompiler"),),
+        "ENABLED": False,
+    }
+)
+class AttributesWhenCompressDisabledTestCase(SimpleTestCase):
+    def assertUnchanged(self, compressor, kind, html):
+        self.assertEqual(html, compressor(kind, html).output())
+
+    def test_attribute_without_value(self):
+        self.assertUnchanged(
+            JsCompressor, "js", '<script src="/static/js/one.js" async></script>'
+        )
+        self.assertUnchanged(
+            CssCompressor,
+            "css",
+            '<link rel="stylesheet" href="/static/css/one.css" disabled>',
+        )
+
+    def test_empty_attribute(self):
+        self.assertUnchanged(
+            JsCompressor, "js", '<script src="/static/js/one.js" data-a=""></script>'
+        )
+
+    def test_quotes_and_ampersands_are_escaped(self):
+        self.assertUnchanged(
+            JsCompressor,
+            "js",
+            '<script src="/static/js/one.js?a=1&amp;b=2" '
+            'data-a="{&quot;b&quot;: &quot;&amp;quot;&quot;}"></script>',
+        )
+        self.assertUnchanged(
+            CssCompressor,
+            "css",
+            '<link rel="stylesheet" href="/static/css/one.css" title="a &quot;b&quot;">',
+        )
+
+    def test_quotes_in_single_quoted_attribute(self):
+        html = """<script src="/static/js/one.js" data-a='{"b": 1}'></script>"""
+        self.assertEqual(
+            '<script src="/static/js/one.js" data-a="{&quot;b&quot;: 1}"></script>',
+            JsCompressor("js", html).output(),
+        )
 
 
 class CssMediaTestCase(SimpleTestCase):

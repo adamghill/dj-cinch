@@ -22,7 +22,7 @@ class FiltersBackend(BaseCompressorBackend):
         """
         Mimics the old Compressor.filter method.
         """
-        filter_type = kwargs.get("kind")  # 'css' or 'js' usually passed as kind
+        filter_type = kwargs.get("resource_kind")  # 'css' or 'js'
         method = kwargs.get("method", "input")  # 'input' or 'output'
 
         compression_enabled = kwargs.get("compression_enabled", True)

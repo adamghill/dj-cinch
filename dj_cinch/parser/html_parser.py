@@ -13,6 +13,16 @@ HTML_PARSER_ARGS = {
 }
 
 
+def attribute_str(name, value):
+    """
+    Return an attribute as HTML. The parser has unescaped the value, and it is
+    None for an attribute without one, such as async.
+    """
+    if value is None:
+        return name
+    return '%s="%s"' % (name, value.replace("&", "&amp;").replace('"', "&quot;"))
+
+
 class HtmlParser(ParserBase, html.parser.HTMLParser):
     def __init__(self, content):
         html.parser.HTMLParser.__init__(self, **HTML_PARSER_ARGS)
@@ -86,7 +96,7 @@ class HtmlParser(ParserBase, html.parser.HTMLParser):
         tag["attrs"] = ""
         if len(elem["attrs"]):
             tag["attrs"] = " %s" % " ".join(
-                ['%s="%s"' % (name, value) for name, value in elem["attrs"]]
+                [attribute_str(name, value) for name, value in elem["attrs"]]
             )
         if elem["tag"] == "link":
             return "<%(tag)s%(attrs)s>" % tag
