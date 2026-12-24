@@ -56,7 +56,7 @@ uv run python benchmarks/offline.py
 # Compare with django-compressor, django-pipeline and plain Django static files
 uv run benchmarks/compare.py
 
-# Time `manage.py compress` on pretix and eventyay (downloads about 1 GB the first time)
+# Compare with django-compressor on six real projects (downloads about 2 GB the first time)
 uv run python benchmarks/real_sites.py
 ```
 
@@ -145,3 +145,4 @@ GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Te
 - `docs/changes-from-django-compressor.md` — Migration notes from django-compressor.
 - `docs/reactjs.md` — Bundling JSX/React with esbuild as a precompiler.
 - `docs/lightningcss.md` — Lightning CSS as an output filter.
+- `docs/benchmarks.md` — Speed on real projects, compared with django-compressor.

@@ -44,6 +44,7 @@ remote-storages
 behind-the-scenes
 reactjs
 lightningcss
+benchmarks
 contributing
 changelog
 ```
