@@ -22,6 +22,7 @@ from django.template.loader import (
 )  # noqa Leave this in to preload template locations
 from django.template import engines
 
+from dj_assets.base import is_importable
 from dj_assets.cache import (
     get_offline_hexdigest,
     write_offline_manifest,
@@ -99,7 +100,8 @@ class Command(BaseCommand):
             type=int,
             default=1,
             help="Divide the templates over this many processes, each with its own "
-            "workers. It helps projects with hundreds of templates (default: 1).",
+            "workers. It helps projects with hundreds of templates, but not if "
+            "many blocks share files with a precompiler command (default: 1).",
         )
 
     def get_loaders(self):
@@ -293,17 +295,94 @@ class Command(BaseCommand):
         # commands they wait for need a CPU too.
         cpus = (os.cpu_count() or 1) // processes
         threads = workers or max(DEFAULT_WORKERS if processes == 1 else 1, cpus)
-        slots = Workers(workers or DEFAULT_WORKERS)
+        slots = Workers(workers or DEFAULT_WORKERS, commands=threads)
         parser = self.__get_parser()
         fine_templates = []
+        nodes_count = 0
+        offline_manifest = OrderedDict()
+        errors = []
+        constant_nodes = set()
+        # Commands can run while other templates are parsed. Without them, there is
+        # nothing to gain: only one thread at a time runs Python code.
+        has_commands = any(
+            not is_importable(command) for _, command in settings.PRECOMPILERS
+        )
 
+        # One pool for all contexts, so none of them waits for the slowest block of
+        # the one before.
+        with (
+            slots,
+            concurrent.futures.ThreadPoolExecutor(max_workers=threads) as pool,
+        ):
+
+            def start(jobs):
+                while jobs:
+                    nodes, template = jobs.pop(0)
+                    pool.submit(
+                        self._compress_in_slot,
+                        slots,
+                        offline_manifest,
+                        nodes,
+                        parser,
+                        template,
+                        errors,
+                    )
+
+            for index, context_dict in enumerate(contexts):
+                jobs = []
+                if index == 0:
+                    parsed = self._parse_templates(parser, templates, verbosity, log)
+                else:
+                    parsed = fine_templates
+                for template in parsed:
+                    if index == 0:
+                        fine_templates.append(template)
+                    context = Context(parser.get_init_context(context_dict))
+
+                    try:
+                        nodes = list(parser.walk_nodes(template, context=context))
+                    except (TemplateDoesNotExist, TemplateSyntaxError) as e:
+                        # Could be an error in some base template
+                        if verbosity >= 1:
+                            log.write(
+                                "Error parsing template %s: %s\n"
+                                % (template.template_name, smart_str(e))
+                            )
+                        continue
+
+                    if nodes:
+                        template_nodes = OrderedDict()
+                        for node in nodes:
+                            nodes_count += 1
+                            # Templates share the nodes they inherit, and this one
+                            # has the same output in each of them
+                            if (
+                                type(node) is CompressorNode
+                                and node.has_constant_content()
+                            ):
+                                if node in constant_nodes:
+                                    continue
+                                constant_nodes.add(node)
+                            template_nodes.setdefault(node, []).append(context)
+
+                        template._log = log
+                        template._log_verbosity = verbosity
+
+                        jobs.append((template_nodes, template))
+                    if has_commands:
+                        start(jobs)
+                start(jobs)
+
+        return offline_manifest, nodes_count, errors
+
+    @staticmethod
+    def _parse_templates(parser, templates, verbosity, log):
         for template_name in templates:
             if not parser.can_have_blocks(template_name):
                 continue
             try:
                 template = parser.parse(template_name)
                 template.template_name = template_name
-                fine_templates.append(template)
             except IOError:  # unreadable file -> ignore
                 if verbosity >= 1:
                     log.write("Unreadable template at: %s\n" % template_name)
@@ -325,63 +404,7 @@ class Command(BaseCommand):
                         "template %s\n" % template_name
                     )
                 continue
-
-        nodes_count = 0
-        offline_manifest = OrderedDict()
-        errors = []
-        constant_nodes = set()
-
-        # One pool for all contexts, so none of them waits for the slowest block of
-        # the one before.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=threads) as pool:
-            for context_dict in contexts:
-                compressor_nodes = OrderedDict()
-                for template in fine_templates:
-                    context = Context(parser.get_init_context(context_dict))
-
-                    try:
-                        nodes = list(parser.walk_nodes(template, context=context))
-                    except (TemplateDoesNotExist, TemplateSyntaxError) as e:
-                        # Could be an error in some base template
-                        if verbosity >= 1:
-                            log.write(
-                                "Error parsing template %s: %s\n"
-                                % (template.template_name, smart_str(e))
-                            )
-                        continue
-
-                    if nodes:
-                        template_nodes = compressor_nodes.setdefault(
-                            template, OrderedDict()
-                        )
-                        for node in nodes:
-                            nodes_count += 1
-                            # Templates share the nodes they inherit, and this one
-                            # has the same output in each of them
-                            if (
-                                type(node) is CompressorNode
-                                and node.has_constant_content()
-                            ):
-                                if node in constant_nodes:
-                                    continue
-                                constant_nodes.add(node)
-                            template_nodes.setdefault(node, []).append(context)
-
-                for template, nodes in compressor_nodes.items():
-                    template._log = log
-                    template._log_verbosity = verbosity
-
-                    pool.submit(
-                        self._compress_in_slot,
-                        slots,
-                        offline_manifest,
-                        nodes,
-                        parser,
-                        template,
-                        errors,
-                    )
-
-        return offline_manifest, nodes_count, errors
+            yield template
 
     @classmethod
     def _compress_in_slot(cls, slots, *args):

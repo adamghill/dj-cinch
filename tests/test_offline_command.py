@@ -13,7 +13,12 @@ from django.template.loader import get_template
 from django.test import SimpleTestCase
 
 from dj_assets.cache import flush_offline_manifest, get_offline_manifest
-from dj_assets.exceptions import OfflineGenerationError, TemplateDoesNotExist
+from dj_assets.exceptions import (
+    FilterError,
+    OfflineGenerationError,
+    TemplateDoesNotExist,
+)
+from dj_assets.filters.base import CommandInputFilter
 from dj_assets.management.commands.compress import Command
 from dj_assets.offline.django import DjangoParser
 from dj_assets.storage import CompressorFileStorage
@@ -449,3 +454,82 @@ class InheritedBlockTestCase(OfflineProjectTestCase):
         self.assertEqual(self.rendered_nodes(), (4, 4))
         for name in ("base", "a", "b", "c"):
             self.assertEqual(self.render(f"{name}.html"), f"<script>{name}();</script>")
+
+
+class CommandsTestCase(OfflineProjectTestCase):
+    """How often, and when, the command of a precompiler runs."""
+
+    def setUp(self):
+        super().setUp()
+        self.runs = []
+        self.lock = threading.Lock()
+
+    def compress_with(self, run, **options):
+        def _run_command(command_filter, **kwargs):
+            with self.lock:
+                self.runs.append(command_filter.content)
+            return run(command_filter.content)
+
+        settings = {**django_settings.DJ_ASSETS, "PRECOMPILERS": [("text/x", "tool")]}
+        with (
+            self.settings(DJ_ASSETS=settings),
+            patch.object(CommandInputFilter, "_run_command", _run_command),
+        ):
+            return Command().handle_inner(verbosity=0, log=io.StringIO(), **options)
+
+    def write_block(self, name, *scripts):
+        tags = "".join(f'<script type="text/x">{script}</script>' for script in scripts)
+        self.write(name, f"{{% compress js inline %}}{tags}{{% endcompress %}}")
+
+    def test_same_content_in_several_blocks_is_compiled_once(self):
+        for i in range(4):
+            self.write_block(f"page{i}.html", "shared", f"own{i}")
+        count, _ = self.compress_with(str.upper)
+        self.assertEqual(count, 4)
+        self.assertEqual(sorted(self.runs), ["own0", "own1", "own2", "own3", "shared"])
+        self.assertEqual(self.render("page2.html"), "<script>SHARED;\nOWN2;</script>")
+
+    def test_nothing_is_kept_for_the_next_run(self):
+        self.write_block("page.html", "a")
+        self.compress_with(str.upper)
+        self.compress_with(str.upper)
+        self.assertEqual(self.runs, ["a", "a"])
+
+    def test_files_of_a_block_are_compiled_at_the_same_time(self):
+        self.write_block("page.html", "a", "b", "c")
+        # Fails if the three commands don't overlap
+        barrier = threading.Barrier(3, timeout=5)
+
+        def run(content):
+            barrier.wait()
+            return content
+
+        with patch("dj_assets.management.commands.compress.os.cpu_count", lambda: 4):
+            self.compress_with(run)
+        self.assertEqual(self.render("page.html"), "<script>a;\nb;\nc;</script>")
+
+    def test_workers_limit_the_commands(self):
+        self.write_block("page.html", *"abcdef")
+        active, most = [], []
+
+        def run(content):
+            with self.lock:
+                active.append(content)
+                most.append(len(active))
+            time.sleep(0.01)
+            with self.lock:
+                active.remove(content)
+            return content
+
+        self.compress_with(run, workers=2)
+        self.assertEqual(max(most), 2)
+
+    def test_error(self):
+        self.write_block("a.html", "shared")
+        self.write_block("b.html", "shared", "b")
+
+        def run(content):
+            raise FilterError("broken tool")
+
+        with self.assertRaisesMessage(CommandError, "broken tool"):
+            self.compress_with(run)

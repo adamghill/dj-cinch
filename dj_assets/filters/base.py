@@ -7,6 +7,7 @@ import shlex
 import signal
 import subprocess
 
+from concurrent.futures import Future
 from importlib import import_module
 from platform import system
 from typing import Any, Callable
@@ -29,7 +30,7 @@ from dj_assets.cache import cache, get_precompiler_cachekey
 
 from dj_assets.conf import settings
 from dj_assets.exceptions import FilterError
-from dj_assets.offline.workers import waiting
+from dj_assets.offline.workers import current_workers, waiting
 from dj_assets.utils import get_mod_func
 
 
@@ -330,7 +331,25 @@ class CachedCommandInputFilter(CommandInputFilter):
         self.mimetype: str = mimetype
         super().__init__(*args, **kwargs)
 
+    def start(self) -> Future | None:
+        """
+        Start the command, if ``manage.py compress`` runs. Blocks often share files,
+        so the result is also used for the same file in other blocks.
+        """
+        workers = current_workers()
+        if workers is None:
+            return None
+        key = (self.command, self.type, self.filename, self.charset, self.content)
+        return workers.run_once(key, self._input)
+
     def input(self, **kwargs: Any) -> str:
+        future = self.start()
+        if future is None:
+            return self._input(**kwargs)
+        with waiting():
+            return future.result()
+
+    def _input(self, **kwargs: Any) -> str:
         if self.mimetype in settings.CACHEABLE_PRECOMPILERS:
             key = self.get_cache_key()
             data = cache.get(key)

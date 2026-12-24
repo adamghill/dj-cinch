@@ -1,5 +1,6 @@
 import contextlib
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 
 class Workers:
@@ -9,10 +10,29 @@ class Workers:
     doesn't count.
     """
 
-    def __init__(self, limit):
+    def __init__(self, limit, commands=1):
         self._limit = limit
+        self._commands = ThreadPoolExecutor(max_workers=commands)
+        self._results = {}
+        self._results_lock = threading.Lock()
         self._running = 0
         self._condition = threading.Condition()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self._commands.shutdown(cancel_futures=True)
+
+    def run_once(self, key, function):
+        """
+        Run a command in the background, unless it already ran for another block.
+        Return its future.
+        """
+        with self._results_lock:
+            if key not in self._results:
+                self._results[key] = self._commands.submit(function)
+            return self._results[key]
 
     def _add(self, count):
         with self._condition:
@@ -35,13 +55,20 @@ class Workers:
 _current = threading.local()
 
 
+def current_workers():
+    """
+    Return the workers this thread belongs to, or None outside of ``compress``.
+    """
+    return getattr(_current, "workers", None)
+
+
 @contextlib.contextmanager
 def waiting():
     """
     Use this around code that waits for a command or the network, so the
     ``compress`` command can start another block in the meantime.
     """
-    workers = getattr(_current, "workers", None)
+    workers = current_workers()
     if workers is None:
         yield
         return

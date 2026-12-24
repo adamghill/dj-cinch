@@ -52,6 +52,7 @@ class CssCompressor(Compressor):
             # Populate self.split_content
             self.split_contents()
             if hasattr(self, "media_nodes"):
+                self.start_commands()
                 ret = []
                 for media, subnode in self.media_nodes:
                     subnode.extra_context.update({"media": media})

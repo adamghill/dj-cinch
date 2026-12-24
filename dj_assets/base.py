@@ -27,7 +27,7 @@ from dj_assets.exceptions import (
     UncompressableFileError,
 )
 from dj_assets.filters import CachedCommandInputFilter
-from dj_assets.offline.workers import waiting
+from dj_assets.offline.workers import current_workers, waiting
 from dj_assets.parser.html_parser import HtmlParser
 from dj_assets.signals import post_compress
 from dj_assets.storage import compressor_file_storage
@@ -39,6 +39,17 @@ METHOD_INPUT, METHOD_OUTPUT = "input", "output"
 
 # The last configuration of each kind and its JSON, for the cache key
 _configurations: dict[str, tuple[list[Any], str]] = {}
+
+
+def is_importable(precompiler: str) -> bool:
+    """
+    Return True for the path of a filter class, and False for a command.
+    """
+    try:
+        import_module(get_mod_func(precompiler)[0])
+    except (ImportError, TypeError):
+        return False
+    return True
 
 
 class Compressor:
@@ -432,14 +443,7 @@ class Compressor:
         try:
             mod = import_module(mod_name)
         except (ImportError, TypeError):
-            filter = CachedCommandInputFilter(
-                content=content,
-                filter_type=self.resource_kind,
-                filename=filename,
-                charset=charset,
-                command=filter_or_command,
-                mimetype=mimetype,
-            )
+            filter = self.command_filter(content, mimetype, filename, charset)
             return True, filter.input(**kwargs)
         try:
             precompiler_class = getattr(mod, cls_name)
@@ -453,6 +457,36 @@ class Compressor:
             filename=filename,
         )
         return True, filter.input(**kwargs)
+
+    def command_filter(
+        self, content: str, mimetype: str, filename: str | None, charset: str | None
+    ) -> CachedCommandInputFilter:
+        return CachedCommandInputFilter(
+            content=content,
+            filter_type=self.resource_kind,
+            filename=filename,
+            charset=charset,
+            command=self.precompiler_mimetypes[mimetype],
+            mimetype=mimetype,
+        )
+
+    def start_commands(self) -> None:
+        """
+        Start the precompilers of every file, so they don't wait for each other.
+        """
+        if current_workers() is None:
+            return
+        for kind, value, basename, elem in self.split_content:
+            attribs = self.parser.elem_attribs(elem)
+            mimetype = attribs.get("type")
+            command = self.precompiler_mimetypes.get(mimetype)
+            if command is None or is_importable(command):
+                continue
+            charset = attribs.get("charset", self.charset)
+            filename = None
+            if kind == SOURCE_FILE:
+                filename, value = value, self.get_filecontent(value, charset)
+            self.command_filter(value, mimetype, filename, charset).start()
 
     def output(
         self, mode: str = "file", forced: bool = False, basename: str | None = None

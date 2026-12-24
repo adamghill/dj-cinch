@@ -85,6 +85,7 @@ class JsCompressor(Compressor):
         if settings.ENABLED or settings.PRECOMPILERS or kwargs.get("forced", False):
             self.split_contents()
             if hasattr(self, "extra_nodes"):
+                self.start_commands()
                 ret = []
                 for extra, subnode in self.extra_nodes:
                     if isinstance(subnode, str):
