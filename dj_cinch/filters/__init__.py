@@ -4,6 +4,7 @@ from dj_cinch.filters.base import (
     CallbackOutputFilter,
     CommandInputFilter,
     CommandOutputFilter,
+    CompilerFilter,
     CachedCommandInputFilter,
     FilterError,
 )

@@ -32,6 +32,8 @@
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.
   The first child template replaced the content for all the others, so their pages raised an error.
+- `CompilerFilter` is back, for filters written for django-compressor. It runs without a shell and splits an
+  option with several arguments. A new docs page covers which plugins work.
 - Error messages name the current settings, such as `DJ_CINCH['ENABLED']`, instead of `COMPRESS_ENABLED`.
 - An external command that takes longer than 60 seconds is stopped and raises an error. Before, it
   could block a web worker forever. `DJ_CINCH["COMMAND_TIMEOUT"]` changes the limit.

@@ -187,7 +187,7 @@ class CommandInputFilter(FilterBase):
             for key, value in options.items():
                 placeholder = "{%s}" % key
                 if token == placeholder:
-                    argv.append(str(value))
+                    argv.extend(self._get_arguments(key, value))
                     replaced = True
                     break
                 elif placeholder in token:
@@ -200,6 +200,12 @@ class CommandInputFilter(FilterBase):
             if not replaced:
                 argv.append(token)
         return argv
+
+    def _get_arguments(self, key: str, value: Any) -> list[str]:
+        """
+        Return the arguments that replace the ``{key}`` placeholder.
+        """
+        return [str(value)]
 
     def _stop(self, proc: subprocess.Popen) -> None:
         if self.shell and system() != "Windows":
@@ -310,6 +316,23 @@ class CommandInputFilter(FilterBase):
 
     def input(self, **kwargs: Any) -> str:
         return self._run_command(**kwargs)
+
+
+class CompilerFilter(CommandInputFilter):
+    """
+    A ``CommandInputFilter`` for filters that were written for django-compressor.
+
+    Those often put several arguments in one option, such as
+    ``("args", "--use autoprefixer")``, and rely on a shell to split them. This
+    class splits them without a shell. File names stay one argument.
+    """
+
+    file_placeholders: tuple[str, ...] = ("infile", "outfile", "filename")
+
+    def _get_arguments(self, key: str, value: Any) -> list[str]:
+        if key in self.file_placeholders:
+            return super()._get_arguments(key, value)
+        return shlex.split(str(value), posix=system() != "Windows")
 
 
 class CommandOutputFilter(CommandInputFilter):
