@@ -1,7 +1,7 @@
 # Benchmarks
 
 These numbers compare dj-cinch with django-compressor 4.7.0 on six open-source projects. On their pages,
-the `{% compress %}` tags render 3 to 14 times faster. `manage.py compress` is 1.4 times faster for two
+the `{% compress %}` tags render 2.5 to 14 times faster. `manage.py compress` is 1.4 times faster for two
 projects, and about equal for the other three that use it.
 
 | Project | Version | Uses |
@@ -17,7 +17,7 @@ pretix and eventyay were also used to make dj-cinch faster. The other four weren
 
 The tables have the median of 7 runs, and the fastest and slowest run in brackets. "About equal" means that
 those ranges overlap. dj-cinch was at
-[9dd2e99](https://github.com/adamghill/dj-cinch/commit/9dd2e99d2e2d17bbaf0532b6a67f701033997427), on a
+[448b136](https://github.com/adamghill/dj-cinch/commit/448b136addbdd6bb1a1a84c08e46d052d7efd718), on a
 cloud machine with 4 CPUs, on 2026-12-24.
 
 ## Rendering a page
@@ -26,21 +26,21 @@ The time for all `{% compress %}` tags of one page, after its files were compres
 
 | Project | django-compressor | dj-cinch | |
 |---|---|---|---|
-| Healthchecks | 448 µs (441-472) | 32 µs (32-33) | 14.0 times faster |
-| byro | 171 µs (165-197) | 31 µs (29-32) | 5.6 times faster |
-| helfertool | 108 µs (106-114) | 24 µs (23-24) | 4.5 times faster |
-| pretix | 49 µs (43-50) | 15 µs (14-16) | 3.2 times faster |
-| ephios | 1183 µs (1153-1242) | 431 µs (419-446) | 2.7 times faster |
+| Healthchecks | 497 µs (491-950) | 35 µs (34-53) | 14.2 times faster |
+| byro | 208 µs (198-209) | 45 µs (43-48) | 4.6 times faster |
+| helfertool | 116 µs (111-125) | 25 µs (24-26) | 4.7 times faster |
+| pretix | 51 µs (50-56) | 20 µs (18-23) | 2.5 times faster |
+| ephios | 1521 µs (1445-1765) | 538 µs (520-555) | 2.8 times faster |
 
 The tags are often a small part of a page, so a whole request gains less:
 
 | Project | django-compressor | dj-cinch | |
 |---|---|---|---|
-| Healthchecks | 1.30 ms (1.28-1.35) | 0.87 ms (0.84-0.89) | 1.5 times faster |
-| ephios | 7.87 ms (7.72-8.29) | 7.04 ms (6.72-7.29) | 1.1 times faster |
-| helfertool | 1.49 ms (1.43-1.61) | 1.40 ms (1.36-1.42) | 1.1 times faster |
-| byro | 11.66 ms (11.30-12.03) | 11.49 ms (10.80-11.93) | about equal |
-| pretix | 2.47 ms (2.21-2.56) | 2.41 ms (2.23-2.96) | about equal |
+| Healthchecks | 1.49 ms (1.44-2.87) | 0.98 ms (0.94-1.31) | 1.5 times faster |
+| ephios | 10.41 ms (9.32-10.81) | 9.05 ms (8.71-9.33) | about equal |
+| helfertool | 1.63 ms (1.56-1.68) | 1.48 ms (1.46-1.52) | 1.1 times faster |
+| byro | 15.21 ms (14.31-16.07) | 15.28 ms (14.81-16.15) | about equal |
+| pretix | 2.72 ms (2.63-2.81) | 2.77 ms (2.64-2.93) | about equal |
 
 These are the login pages, and the home page of helfertool. The pages of eventyay need PostgreSQL, so they
 weren't measured.
@@ -49,19 +49,19 @@ weren't measured.
 
 | Project | django-compressor | dj-cinch | |
 |---|---|---|---|
-| eventyay | 7.49 s (7.16-8.02) | 5.21 s (5.03-5.56) | 1.4 times faster |
-| Healthchecks | 0.30 s (0.26-0.33) | 0.21 s (0.21-0.23) | 1.4 times faster |
-| pretix | 1.92 s (1.75-2.07) | 1.80 s (1.66-1.92) | about equal |
-| byro | 0.37 s (0.35-0.37) | 0.34 s (0.33-0.41) | about equal |
-| helfertool | 0.59 s (0.58-0.68) | 0.57 s (0.54-0.59) | about equal |
+| eventyay | 8.53 s (7.97-8.66) | 5.94 s (5.69-6.02) | 1.4 times faster |
+| Healthchecks | 0.33 s (0.29-0.39) | 0.24 s (0.23-0.27) | 1.4 times faster |
+| pretix | 2.22 s (2.17-2.31) | 2.15 s (2.04-2.38) | about equal |
+| byro | 0.46 s (0.42-0.66) | 0.43 s (0.40-0.49) | about equal |
+| helfertool | 0.70 s (0.67-0.81) | 0.66 s (0.64-0.71) | about equal |
 
 Don't expect builds to be twice as fast:
 
-- `benchmarks/compare.py` does show that (0.36 s and 0.71 s, with `collectstatic`), but for a generated site
+- `benchmarks/compare.py` does show that (0.41 s and 0.90 s, with `collectstatic`), but for a generated site
   with 100 small pages. None of these projects gains that much on 4 CPUs.
 - The result probably depends on the number of CPUs, because dj-cinch runs commands such as esbuild at the
   same time. With 10 cores, on another machine, eventyay was 2.6 times faster (3.5 s and 9.2 s).
-- `--processes` isn't always faster. With 4 processes eventyay took 7.75 s, because each process runs esbuild
+- `--processes` isn't always faster. With 4 processes eventyay took 8.82 s, because each process runs esbuild
   for the files they share.
 
 ## Method
@@ -70,7 +70,8 @@ Don't expect builds to be twice as fast:
   they are copied to `DJ_CINCH`.
 - Both use SQLite, a local-memory cache and `DEBUG = False`. Both minify CSS with rcssmin, also for byro and
   helfertool, which use csscompressor themselves.
-- Each run is a new process. Runs are never parallel, and the libraries take turns to go first.
+- Each run is a new process. One more run comes first and doesn't count, because it reads from a cold disk.
+  Runs are never parallel, and the libraries take turns to go first.
 - A page is requested with Django's test client, so there is no web server or network. A run takes the
   median of 150 requests.
 - Both libraries have to write the same CSS and JavaScript, or the benchmark fails. The `?hash` in image URLs
