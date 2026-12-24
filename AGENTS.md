@@ -55,6 +55,9 @@ uv run python benchmarks/offline.py
 
 # Compare with django-compressor, django-pipeline and plain Django static files
 uv run benchmarks/compare.py
+
+# Time `manage.py compress` on pretix and eventyay (downloads about 1 GB the first time)
+uv run python benchmarks/real_sites.py
 ```
 
 ### Docs
