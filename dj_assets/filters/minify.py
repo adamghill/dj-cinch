@@ -23,7 +23,7 @@ class CssFilter(FilterBase):
                 "Install with: pip install dj-assets[minify]"
             ) from exc
 
-        return cssmin(self.content)
+        return cssmin(self.content, keep_bang_comments=True)
 
 
 class JsFilter(FilterBase):
@@ -44,4 +44,4 @@ class JsFilter(FilterBase):
                 "Install with: pip install dj-assets[minify]"
             ) from exc
 
-        return jsmin(self.content)
+        return jsmin(self.content, keep_bang_comments=True)

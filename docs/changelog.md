@@ -26,6 +26,7 @@
 - `manage.py compress` is faster with precompiler commands. It runs a command once for a file that several
   blocks use, starts the commands of all files in a block at the same time, and no longer waits until every
   template is parsed.
+- Fixed the minify filters removing license comments (`/*! ... */`), which django-compressor keeps.
 - `manage.py compress` makes one call less to the storage for each file it saves.
 - The CSS URL filters look up each `url()` once per file, however often it is repeated.
 - Fixed offline compression when a parent template has its `{% compress %}` block inside an `{% if %}`.
