@@ -140,7 +140,7 @@ class WorkersTestCase(OfflineProjectTestCase):
             )
         self.contexts = [{"theme": f"t{i}"} for i in range(4)]
 
-    def run_with(self, assets=None, **options):
+    def run_with(self, assets=None, delay=0.005, **options):
         """Return the number of blocks, and what was rendered at the same time."""
         lock = threading.Lock()
         active, moments = [], []
@@ -151,7 +151,7 @@ class WorkersTestCase(OfflineProjectTestCase):
             with lock:
                 active.append(block)
                 moments.append(list(active))
-            time.sleep(0.005)
+            time.sleep(delay)
             try:
                 return render_node(parser, template, context, node)
             finally:
@@ -179,7 +179,8 @@ class WorkersTestCase(OfflineProjectTestCase):
                 self.assertEqual(max(map(len, moments)), workers)
 
     def test_contexts_overlap_but_a_node_never_does(self):
-        _, moments = self.run_with(workers=12)
+        # Long enough for the contexts to overlap on a busy machine
+        _, moments = self.run_with(workers=12, delay=0.05)
         self.assertTrue(any(len({theme for _, theme in moment}) > 1 for moment in moments))
         for moment in moments:
             nodes = [node for node, _ in moment]
