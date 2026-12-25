@@ -11,9 +11,7 @@ from dj_cinch.utils import get_class
 class FiltersBackend(BaseCompressorBackend):
     def __init__(self, options: dict[str, Any] | None = None) -> None:
         super().__init__(options=options)
-        self.filters: list[str] = self.options.get(
-            "FILTERS", self.options.get("filters", [])
-        )
+        self.filters: list[str] = self.options.get("FILTERS", self.options.get("filters", []))
         self.cached_filters: list[type] = [
             get_class(f, exception=ImproperlyConfigured) for f in self.filters
         ]

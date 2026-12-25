@@ -5,8 +5,10 @@ import contextlib
 import hashlib
 import json
 import os
+from collections.abc import Generator
 from importlib import import_module
-from typing import Any, Generator
+from importlib.metadata import PackageNotFoundError, version
+from typing import Any
 from urllib.request import url2pathname
 
 from django.core.exceptions import ImproperlyConfigured
@@ -17,7 +19,6 @@ from django.utils.functional import Promise, cached_property
 from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
-from dj_cinch import __version__
 from dj_cinch.backends.base import BaseCompressorBackend
 from dj_cinch.cache import get_hexdigest, get_mtimes, source_files_cache
 from dj_cinch.conf import settings
@@ -32,6 +33,12 @@ from dj_cinch.parser.html_parser import HtmlParser
 from dj_cinch.signals import post_compress
 from dj_cinch.storage import compressor_file_storage
 from dj_cinch.utils import get_mod_func, staticfiles
+
+# In the cache keys, so an upgrade doesn't return the old output
+try:
+    VERSION = version("dj-cinch")
+except PackageNotFoundError:  # a folder on PYTHONPATH, not an installed package
+    VERSION = ""
 
 # Some constants for nicer handling.
 SOURCE_HUNK, SOURCE_FILE = "inline", "file"
@@ -77,9 +84,7 @@ class Compressor:
         # Load Backend
         backend_conf = settings.BACKENDS.get(resource_kind)
         if not backend_conf:
-            raise ImproperlyConfigured(
-                f"No DJ_CINCH['BACKENDS'] defined for '{resource_kind}'"
-            )
+            raise ImproperlyConfigured(f"No DJ_CINCH['BACKENDS'] defined for '{resource_kind}'")
 
         backend_options = backend_conf.get("OPTIONS", backend_conf).copy()
         # If filters passed explicitly (legacy support), override options
@@ -111,12 +116,11 @@ class Compressor:
         return import_string(backend)(options=options)
 
     def copy(self, **kwargs: Any) -> Compressor:
-        keywords: dict[str, Any] = dict(
-            content=self.content,
-            context=self.context,
-            output_prefix=self.output_prefix,
-            # filters=self.filters,  # No longer passing filters directly
-        )
+        keywords: dict[str, Any] = {
+            "content": self.content,
+            "context": self.context,
+            "output_prefix": self.output_prefix,
+        }
         keywords.update(kwargs)
         return self.__class__(self.resource_kind, **keywords)
 
@@ -138,12 +142,12 @@ class Compressor:
         Returns the template path for the given mode.
         """
         try:
-            template = getattr(self, "template_name_%s" % mode)
+            template = getattr(self, f"template_name_{mode}")
             if template:
                 return template
         except AttributeError:
             pass
-        return "dj_cinch/%s_%s.html" % (self.resource_kind, mode)
+        return f"dj_cinch/{self.resource_kind}_{mode}.html"
 
     def get_basename(self, url: str) -> str:
         """
@@ -163,9 +167,9 @@ class Compressor:
 
         if not url.startswith(base_url):
             raise UncompressableFileError(
-                "'%s' isn't accessible via "
-                "DJ_CINCH['URL'] ('%s') and can't be "
-                "compressed" % (url, base_url)
+                f"'{url}' isn't accessible via "
+                f"DJ_CINCH['URL'] ('{base_url}') and can't be "
+                "compressed"
             )
         basename = url.replace(base_url, "", 1)
         # drop the querystring, which is used for non-compressed cache-busting.
@@ -205,7 +209,7 @@ class Compressor:
                 # call path first so remote storages don't make it to exists,
                 # which would cause network I/O
                 if self.log and self.verbosity >= 2:
-                    self.log.write("Looking for '{}' in storage\n".format(basename))
+                    self.log.write(f"Looking for '{basename}' in storage\n")
                 filename = self.storage.path(basename)
                 if not self.storage.exists(basename):
                     filename = None
@@ -221,25 +225,18 @@ class Compressor:
         if not filename and self.finders:
             if self.log and self.verbosity >= 2:
                 if not settings.DEBUG:
-                    self.log.write(
-                        "'{}' was not found in storage, using static finders\n".format(
-                            basename
-                        )
-                    )
+                    self.log.write(f"'{basename}' was not found in storage, using static finders\n")
                 else:
-                    self.log.write(
-                        "DEBUG mode: using static finders for '{}\n".format(basename)
-                    )
+                    self.log.write(f"DEBUG mode: using static finders for '{basename}\n")
             filename = self.finders.find(url2pathname(basename))
         if filename:
             return filename
         # or just raise an exception as the last resort
         raise UncompressableFileError(
-            "'%s' could not be found in the DJ_CINCH['ROOT'] '%s'%s"
-            % (
+            "'{}' could not be found in the DJ_CINCH['ROOT'] '{}'{}".format(
                 basename,
                 settings.ROOT,
-                self.finders and " or with staticfiles." or ".",
+                (self.finders and " or with staticfiles.") or ".",
             )
         )
 
@@ -254,16 +251,12 @@ class Compressor:
         with open(filename, encoding=charset, newline="") as fd:
             try:
                 return fd.read()
-            except IOError as e:
-                raise UncompressableFileError(
-                    "IOError while processing '%s': %s" % (filename, e)
-                )
+            except OSError as e:
+                raise UncompressableFileError(f"IOError while processing '{filename}': {e}") from e
             except UnicodeDecodeError as e:
                 raise UncompressableFileError(
-                    "UnicodeDecodeError while "
-                    "processing '%s' with "
-                    "charset %s: %s" % (filename, charset, e)
-                )
+                    f"UnicodeDecodeError while processing '{filename}' with charset {charset}: {e}"
+                ) from e
 
     @cached_property
     def parser(self) -> Any:
@@ -285,9 +278,7 @@ class Compressor:
 
     def get_source_files(self) -> list[str]:
         return [
-            value
-            for kind, value, basename, elem in self.split_contents()
-            if kind == SOURCE_FILE
+            value for kind, value, basename, elem in self.split_contents() if kind == SOURCE_FILE
         ]
 
     @cached_property
@@ -296,9 +287,7 @@ class Compressor:
         The content plus everything else that changes the output, so an upgrade
         or a changed setting doesn't return the old output.
         """
-        return get_hexdigest(
-            json.dumps([self.content, self.mtimes, self.configuration]), 12
-        )
+        return get_hexdigest(json.dumps([self.content, self.mtimes, self.configuration]), 12)
 
     @property
     def configuration(self) -> str:
@@ -307,7 +296,7 @@ class Compressor:
         block until a setting changes.
         """
         values = [
-            __version__,
+            VERSION,
             self.backend_conf,
             settings.PRECOMPILERS,
             settings.CSS_HASHING_METHOD,
@@ -361,34 +350,20 @@ class Compressor:
 
             if kind == SOURCE_FILE:
                 options = dict(options, filename=value)
-                value = self.get_filecontent(value, charset)
+                content = self.get_filecontent(value, charset)
+            else:
+                content = value
 
             if self.precompiler_mimetypes:
-                precompiled, value = self.precompile(value, **options)
+                precompiled, content = self.precompile(content, **options)
 
             if enabled:
-                yield self.backend.compress(value, **options)
+                yield self.backend.compress(content, **options)
             elif precompiled:
-                # If precompiled but compression disabled, we might still want to run some filters?
-                # The old code ran filters that had `run_with_compression_disabled = True`.
-                # This is tricky with the new backend.
-                # We can assume the backend handles this logic if we pass a flag or just call it?
-                # Or we explicitly ask the backend if it wants to run?
-                # For FiltersBackend, it needs to check run_with_compression_disabled.
-                # Let's pass 'compression_enabled=False' to backend?
-                # Or just rely on the backend to know?
-                # The old code did:
-                # for filter_cls in self.cached_filters:
-                #    if filter_cls.run_with_compression_disabled:
-                #        value = self.filter(value, [filter_cls], **options)
-
-                # We can call compress even if disabled, but tell it?
-                # Or just trust the backend configuration?
-                # Since enabled=False here, we are in the elif.
-                # Let's call compress with disabled flag.
+                # Some filters still run: those with run_with_compression_disabled
                 options["compression_enabled"] = False
-                value = self.backend.compress(value, **options)
-                yield self.handle_output(kind, value, forced=True, basename=basename)
+                content = self.backend.compress(content, **options)
+                yield self.handle_output(kind, content, forced=True, basename=basename)
             else:
                 yield self.parser.elem_str(elem)
 
@@ -406,10 +381,7 @@ class Compressor:
         Passes each hunk (file or code) to the 'input' methods
         of the compressor filters.
         """
-        content = []
-        for hunk in self.hunks(forced):
-            content.append(hunk)
-        return content
+        return list(self.hunks(forced))
 
     def precompile(
         self,
@@ -439,27 +411,27 @@ class Compressor:
             raise CompressorError(
                 "Couldn't find any precompiler in "
                 "DJ_CINCH['PRECOMPILERS'] setting for "
-                "mimetype '%s'." % mimetype
+                f"mimetype '{mimetype}'."
             )
 
         mod_name, cls_name = get_mod_func(filter_or_command)
         try:
             mod = import_module(mod_name)
         except (ImportError, TypeError):
-            filter = self.command_filter(content, mimetype, filename, charset)
-            return True, filter.input(**kwargs)
+            command = self.command_filter(content, mimetype, filename, charset)
+            return True, command.input(**kwargs)
         try:
             precompiler_class = getattr(mod, cls_name)
-        except AttributeError:
-            raise FilterDoesNotExist('Could not find "%s".' % filter_or_command)
-        filter = precompiler_class(
+        except AttributeError as e:
+            raise FilterDoesNotExist(f'Could not find "{filter_or_command}".') from e
+        precompiler = precompiler_class(
             content,
             attrs=attrs,
             filter_type=self.resource_kind,
             charset=charset,
             filename=filename,
         )
-        return True, filter.input(**kwargs)
+        return True, precompiler.input(**kwargs)
 
     def command_filter(
         self, content: str, mimetype: str, filename: str | None, charset: str | None
@@ -479,21 +451,20 @@ class Compressor:
         """
         if current_workers() is None:
             return
-        for kind, value, basename, elem in self.split_content:
+        for kind, value, _basename, elem in self.split_content:
             attribs = self.parser.elem_attribs(elem)
             mimetype = attribs.get("type")
             command = self.precompiler_mimetypes.get(mimetype)
             if command is None or is_importable(command):
                 continue
             charset = attribs.get("charset", self.charset)
-            filename = None
             if kind == SOURCE_FILE:
-                filename, value = value, self.get_filecontent(value, charset)
-            self.command_filter(value, mimetype, filename, charset).start()
+                filename, content = value, self.get_filecontent(value, charset)
+            else:
+                filename, content = None, value
+            self.command_filter(content, mimetype, filename, charset).start()
 
-    def output(
-        self, mode: str = "file", forced: bool = False, basename: str | None = None
-    ) -> str:
+    def output(self, mode: str = "file", forced: bool = False, basename: str | None = None) -> str:
         """
         The general output method, override in subclass if you need to do
         any custom modification. Calls other mode specific methods or simply
@@ -518,11 +489,11 @@ class Compressor:
         basename: str | None = None,
     ) -> str:
         # Then check for the appropriate output method and call it
-        output_func = getattr(self, "output_%s" % mode, None)
+        output_func = getattr(self, f"output_{mode}", None)
         if callable(output_func):
             return output_func(mode, content, forced, basename)
         # Total failure, raise a general exception
-        raise CompressorError("Couldn't find output method for mode '%s'" % mode)
+        raise CompressorError(f"Couldn't find output method for mode '{mode}'")
 
     def output_file(
         self,
@@ -540,10 +511,8 @@ class Compressor:
         is_local = isinstance(self.storage, FileSystemStorage)
         with contextlib.nullcontext() if is_local else waiting():
             if forced or not self.storage.exists(new_filepath):
-                self.storage.save(
-                    new_filepath, ContentFile(content.encode(self.charset))
-                )
-        url = mark_safe(self.storage.url(new_filepath))
+                self.storage.save(new_filepath, ContentFile(content.encode(self.charset)))
+        url = mark_safe(self.storage.url(new_filepath))  # noqa: S308 - the storage makes the URL
         context = {
             "url": url,
         }
@@ -594,11 +563,9 @@ class Compressor:
         self.context["compressed"].update(context or {})
         self.context["compressed"].update(self.extra_context)
 
-        if hasattr(self.context, "flatten"):
-            # Passing Contexts to Template.render is deprecated since Django 1.8.
-            final_context = self.context.flatten()
-        else:
-            final_context = self.context
+        # A Context can't be passed to Template.render, only a dict
+        flatten = getattr(self.context, "flatten", None)
+        final_context = flatten() if flatten else self.context
 
         post_compress.send(
             sender=self.__class__,
@@ -621,5 +588,5 @@ class Compressor:
         for algo in hashes:
             digest = hashlib.new(algo, content_bytes).digest()
             encoded = base64.b64encode(digest).decode("ascii")
-            integrity_parts.append("%s-%s" % (algo, encoded))
+            integrity_parts.append(f"{algo}-{encoded}")
         return " ".join(integrity_parts)

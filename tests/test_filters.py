@@ -1,4 +1,3 @@
-import io
 import json
 import os
 import shlex
@@ -8,11 +7,11 @@ import time
 from collections import defaultdict
 from unittest import mock
 
-from dj_cinch.conf import settings
 from django.test import TestCase, override_settings
 from django.utils.encoding import smart_str
 
 from dj_cinch.cache import cache, get_hashed_content, get_hashed_mtime
+from dj_cinch.conf import settings
 from dj_cinch.css import CssCompressor
 from dj_cinch.exceptions import FilterError
 from dj_cinch.filters import (
@@ -35,20 +34,20 @@ class PrecompilerTestCase(TestCase):
     def setUp(self):
         self.test_precompiler = os.path.join(test_dir, "precompiler.py")
         self.setup_infile()
-        self.cached_precompiler_args = dict(
-            content=self.content,
-            charset=self.CHARSET,
-            filename=self.filename,
-            mimetype="text/css",
-        )
+        self.cached_precompiler_args = {
+            "content": self.content,
+            "charset": self.CHARSET,
+            "filename": self.filename,
+            "mimetype": "text/css",
+        }
 
     def setup_infile(self, filename="static/css/one.css"):
         self.filename = os.path.join(test_dir, filename)
-        with io.open(self.filename, encoding=self.CHARSET) as file:
+        with open(self.filename, encoding=self.CHARSET) as file:
             self.content = file.read()
 
     def test_precompiler_dict_options(self):
-        command = "%s %s {option}" % (sys.executable, self.test_precompiler)
+        command = f"{sys.executable} {self.test_precompiler} {{option}}"
         option = (
             "option",
             "option",
@@ -63,10 +62,7 @@ class PrecompilerTestCase(TestCase):
         self.assertIn(option, compiler.options)
 
     def test_precompiler_infile_outfile(self):
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
         compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
@@ -77,10 +73,7 @@ class PrecompilerTestCase(TestCase):
 
     def test_precompiler_infile_with_spaces(self):
         self.setup_infile("static/css/filename with spaces.css")
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
         compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
@@ -90,134 +83,100 @@ class PrecompilerTestCase(TestCase):
         self.assertEqual("body { color:#424242; }", compiler.input())
 
     def test_precompiler_infile_stdout(self):
-        command = "%s %s -f {infile}" % (sys.executable, self.test_precompiler)
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}}"
         compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
-        self.assertEqual("body { color:#990; }%s" % os.linesep, compiler.input())
+        self.assertEqual(f"body {{ color:#990; }}{os.linesep}", compiler.input())
 
     def test_precompiler_stdin_outfile(self):
-        command = "%s %s -o {outfile}" % (sys.executable, self.test_precompiler)
+        command = f"{sys.executable} {self.test_precompiler} -o {{outfile}}"
         compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
         self.assertEqual("body { color:#990; }", compiler.input())
 
     def test_precompiler_stdin_stdout(self):
-        command = "%s %s" % (sys.executable, self.test_precompiler)
+        command = f"{sys.executable} {self.test_precompiler}"
         compiler = CommandInputFilter(
             content=self.content, filename=None, charset=None, command=command
         )
-        self.assertEqual("body { color:#990; }%s" % os.linesep, compiler.input())
+        self.assertEqual(f"body {{ color:#990; }}{os.linesep}", compiler.input())
 
     def test_precompiler_stdin_stdout_filename(self):
-        command = "%s %s" % (sys.executable, self.test_precompiler)
+        command = f"{sys.executable} {self.test_precompiler}"
         compiler = CommandInputFilter(
             content=self.content,
             filename=self.filename,
             charset=self.CHARSET,
             command=command,
         )
-        self.assertEqual("body { color:#990; }%s" % os.linesep, compiler.input())
+        self.assertEqual(f"body {{ color:#990; }}{os.linesep}", compiler.input())
 
     def test_precompiler_output_unicode(self):
-        command = "%s %s" % (sys.executable, self.test_precompiler)
-        compiler = CommandInputFilter(
-            content=self.content, filename=self.filename, command=command
-        )
+        command = f"{sys.executable} {self.test_precompiler}"
+        compiler = CommandInputFilter(content=self.content, filename=self.filename, command=command)
         self.assertEqual(type(compiler.input()), str)
 
     def test_precompiler_cache(self):
         # The cache may already have data in it depending on the order the tests are
         # run, so start by clearing it:
         cache.clear()
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
         # We tell whether the precompiler actually ran by inspecting compiler.infile. If not None, the compiler had to
         # write the input out to the file for the external command. If None, it was in the cache and thus skipped.
         self.assertIsNotNone(compiler.infile)  # Not cached
 
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNone(compiler.infile)  # Cached
 
         self.cached_precompiler_args["content"] += (
             " "  # Invalidate cache by slightly changing content
         )
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
     @mock.patch("django.core.cache.backends.locmem.LocMemCache.get")
     def test_precompiler_cache_issue750(self, mock_cache):
         # emulate memcached and return string
-        mock_cache.side_effect = lambda key: str("body { color:#990; }")
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        mock_cache.side_effect = lambda key: "body { color:#990; }"
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
-        self.assertEqual(
-            type(compiler.input()), type(smart_str("body { color:#990; }"))
-        )
+        self.assertEqual(type(compiler.input()), type(smart_str("body { color:#990; }")))
 
     def test_precompiler_not_cacheable(self):
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
         self.cached_precompiler_args["mimetype"] = "text/different"
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
         self.assertIsNotNone(compiler.infile)  # Not cached
 
     def test_precompiler_caches_empty_files(self):
-        command = "%s %s -f {infile} -o {outfile}" % (
-            sys.executable,
-            self.test_precompiler,
-        )
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        command = f"{sys.executable} {self.test_precompiler} -f {{infile}} -o {{outfile}}"
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("body { color:#990; }", compiler.input())
 
         cache.set(compiler.get_cache_key(), "")
-        compiler = CachedCommandInputFilter(
-            command=command, **self.cached_precompiler_args
-        )
+        compiler = CachedCommandInputFilter(command=command, **self.cached_precompiler_args)
         self.assertEqual("", compiler.input())
 
 
 class CommandInputFilterSecurityTests(TestCase):
     def test_shell_false_prevents_command_injection_from_filename(self):
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix="; touch pwned", delete=False
-        ) as infile:
+        with tempfile.NamedTemporaryFile(mode="w", suffix="; touch pwned", delete=False) as infile:
             infile.write("body { background: red; }")
             infile_name = infile.name
 
-        command = "%s %s -f {infile}" % (
+        command = "{} {} -f {{infile}}".format(
             sys.executable,
             os.path.join(test_dir, "precompiler.py"),
         )
@@ -228,7 +187,7 @@ class CommandInputFilterSecurityTests(TestCase):
                 charset="utf-8",
                 command=command,
             )
-            self.assertEqual("body { color: red; }%s" % os.linesep, compiler.input())
+            self.assertEqual(f"body {{ color: red; }}{os.linesep}", compiler.input())
             self.assertFalse(os.path.exists("pwned"))
         finally:
             os.unlink(infile_name)
@@ -247,7 +206,7 @@ class CommandInputFilterSecurityTests(TestCase):
         class ShellFilter(CommandInputFilter):
             shell = True
 
-        sleep = '%s -c "import time; time.sleep(30)"' % sys.executable
+        sleep = f'{sys.executable} -c "import time; time.sleep(30)"'
         for filter_class, command in (
             (CommandInputFilter, sleep),
             # The shell starts a second process, which has to be stopped too
@@ -262,15 +221,21 @@ class CommandInputFilterSecurityTests(TestCase):
                     filter_class("content", command=command).input()
                 self.assertLess(time.monotonic() - start, 10)
 
+    def test_file_without_a_charset(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".css") as infile:
+            infile.write("a{}")
+            infile.flush()
+            command = f"{shlex.quote(sys.executable)} {shlex.quote(os.path.join(test_dir, 'precompiler.py'))} -f {{infile}} -o {{outfile}}"
+            compiler = CommandInputFilter(content="", filename=infile.name, command=command)
+            self.assertIn("a{}", compiler.input())
+
     @mock.patch.object(CommandInputFilter, "shell", True)
     def test_shell_true_still_executes_command(self):
-        with tempfile.NamedTemporaryFile(
-            mode="w", suffix=".css", delete=False
-        ) as infile:
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".css", delete=False) as infile:
             infile.write("body { background: red; }")
             infile_name = infile.name
 
-        outfile = tempfile.NamedTemporaryFile(mode="w", delete=False)
+        outfile = tempfile.NamedTemporaryFile(mode="w", delete=False)  # noqa: SIM115 - closed below
         outfile.close()
         try:
             compiler = CommandInputFilter(
@@ -378,15 +343,13 @@ class CssAbsolutizingTestCase(TestCase):
     def tearDown(self):
         if self._old_backends:
             settings.BACKENDS = self._old_backends
-        else:
-            if hasattr(settings, "BACKENDS"):
-                del settings.BACKENDS
+        elif hasattr(settings, "BACKENDS"):
+            del settings.BACKENDS
 
         if self._old_hashing:
             settings.CSS_HASHING_METHOD = self._old_hashing
-        else:
-            if hasattr(settings, "CSS_HASHING_METHOD"):
-                del settings.CSS_HASHING_METHOD
+        elif hasattr(settings, "CSS_HASHING_METHOD"):
+            del settings.CSS_HASHING_METHOD
 
     @override_settings(DJ_CINCH={"CSS_HASHING_METHOD": None})
     def test_css_no_hash(self):
@@ -398,10 +361,8 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
@@ -414,10 +375,8 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_url_fragment(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
@@ -431,26 +390,20 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_only_url_fragment(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = "p { background: url('#foo') }"
-        filter = self.filter_class(content)
-        self.assertEqual(
-            content, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(content, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_only_url_fragment_wrap_double_quotes(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = 'p { background: url("#foo") }'
-        filter = self.filter_class(content)
-        self.assertEqual(
-            content, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(content, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_querystring(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
@@ -464,10 +417,8 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_https(self):
         with self.settings(
@@ -495,10 +446,8 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_css_absolute_filter_filename_outside_compress_root(self):
         filename = "/foo/bar/baz/test.css"
@@ -509,37 +458,33 @@ class CssAbsolutizingTestCase(TestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="bar/baz/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="bar/baz/test.css"))
 
     def test_css_hunks(self):
-        hash_python_png = self.hashing_func(
-            os.path.join(settings.ROOT, "img/python.png")
-        )
+        hash_python_png = self.hashing_func(os.path.join(settings.ROOT, "img/python.png"))
         hash_add_png = self.hashing_func(os.path.join(settings.ROOT, "img/add.png"))
 
-        css1 = """\
-p { background: url('%(compress_url)simg/python.png?%(hash)s'); }
-p { background: url(%(compress_url)simg/python.png?%(hash)s); }
-p { background: url(%(compress_url)simg/python.png?%(hash)s); }
-p { background: url('%(compress_url)simg/python.png?%(hash)s'); }
-p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_url)simg/python.png?%(hash)s'); }
-""" % dict(compress_url=self.expected_url_prefix, hash=hash_python_png)
+        css1 = f"""\
+p {{ background: url('{self.expected_url_prefix}img/python.png?{hash_python_png}'); }}
+p {{ background: url({self.expected_url_prefix}img/python.png?{hash_python_png}); }}
+p {{ background: url({self.expected_url_prefix}img/python.png?{hash_python_png}); }}
+p {{ background: url('{self.expected_url_prefix}img/python.png?{hash_python_png}'); }}
+p {{ filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='{self.expected_url_prefix}img/python.png?{hash_python_png}'); }}
+"""
 
-        css2 = """\
-p { background: url('%(compress_url)simg/add.png?%(hash)s'); }
-p { background: url(%(compress_url)simg/add.png?%(hash)s); }
-p { background: url(%(compress_url)simg/add.png?%(hash)s); }
-p { background: url('%(compress_url)simg/add.png?%(hash)s'); }
-p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_url)simg/add.png?%(hash)s'); }
-""" % dict(compress_url=self.expected_url_prefix, hash=hash_add_png)
+        css2 = f"""\
+p {{ background: url('{self.expected_url_prefix}img/add.png?{hash_add_png}'); }}
+p {{ background: url({self.expected_url_prefix}img/add.png?{hash_add_png}); }}
+p {{ background: url({self.expected_url_prefix}img/add.png?{hash_add_png}); }}
+p {{ background: url('{self.expected_url_prefix}img/add.png?{hash_add_png}'); }}
+p {{ filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='{self.expected_url_prefix}img/add.png?{hash_add_png}'); }}
+"""
 
-        css = """
-        <link rel="stylesheet" href="%(compress_url)scss/url/url1.css" type="text/css">
-        <link rel="stylesheet" href="%(compress_url)scss/url/2/url2.css" type="text/css">
-        """ % dict(compress_url=settings.URL)
+        css = f"""
+        <link rel="stylesheet" href="{settings.URL}css/url/url1.css" type="text/css">
+        <link rel="stylesheet" href="{settings.URL}css/url/2/url2.css" type="text/css">
+        """
         css_node = CssCompressor("css", css)
 
         self.assertEqual([css1, css2], list(css_node.hunks()))
@@ -556,33 +501,33 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
     def test_repeated_url_is_resolved_once_per_file(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = self.template % blankdict(url="../../")
-        filter = self.filter_class(content * 3)
+        filter_ = self.filter_class(content * 3)
         with mock.patch.object(
-            filter, "guess_filename", wraps=filter.guess_filename
+            filter_, "guess_filename", wraps=filter_.guess_filename
         ) as guess_filename:
-            output = filter.input(filename=filename, basename="css/url/test.css")
+            output = filter_.input(filename=filename, basename="css/url/test.css")
             self.assertEqual(guess_filename.call_count, 1)
             # The same URL means another file when the CSS is in another folder
-            other = filter.input(filename=filename, basename="css/test.css")
+            other = filter_.input(filename=filename, basename="css/test.css")
             self.assertEqual(guess_filename.call_count, 2)
         single = self.filter_class(content)
-        self.assertEqual(
-            output, single.input(filename=filename, basename="css/url/test.css") * 3
-        )
+        self.assertEqual(output, single.input(filename=filename, basename="css/url/test.css") * 3)
         self.assertNotEqual(output, other)
 
     def test_guess_filename(self):
-        url = "%s/img/python.png" % settings.URL.rstrip("/")
+        url = "{}/img/python.png".format(settings.URL.rstrip("/"))
         path = os.path.join(settings.ROOT, "img/python.png")
-        content = "p { background: url('%s') }" % url
-        filter = self.filter_class(content)
-        self.assertEqual(path, filter.guess_filename(url))
+        content = f"p {{ background: url('{url}') }}"
+        filter_ = self.filter_class(content)
+        self.assertEqual(path, filter_.guess_filename(url))
 
     def test_filenames_with_space(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         imagefilename = os.path.join(settings.ROOT, "img/add with spaces.png")
 
-        template = "p { background: url('%(url)simg/add with spaces.png%(query)s%(hash)s%(frag)s') }"
+        template = (
+            "p { background: url('%(url)simg/add with spaces.png%(query)s%(hash)s%(frag)s') }"
+        )
 
         content = template % blankdict(url="../../")
         params = blankdict(
@@ -592,27 +537,21 @@ p { filter: progid:DXImageTransform.Microsoft.AlphaImageLoader(src='%(compress_u
             }
         )
         output = template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))
 
     def test_does_not_change_nested_urls(self):
         css = """body { background-image: url("data:image/svg+xml;utf8,<svg><rect fill='url(%23gradient)'/></svg>");}"""
-        filter = self.filter_class(css, filename="doesntmatter")
-        self.assertEqual(
-            css, filter.input(filename="doesntmatter", basename="doesntmatter")
-        )
+        filter_ = self.filter_class(css, filename="doesntmatter")
+        self.assertEqual(css, filter_.input(filename="doesntmatter", basename="doesntmatter"))
 
     def test_does_not_change_quotes_in_src(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         hash_add_png = self.hashing_func(os.path.join(settings.ROOT, "img/add.png"))
         css = """p { filter: Alpha(src="/img/add.png%(hash)s") }"""
-        filter = self.filter_class(css % dict(hash=""))
-        expected = css % dict(hash="?" + hash_add_png)
-        self.assertEqual(
-            expected, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(css % {"hash": ""})
+        expected = css % {"hash": "?" + hash_add_png}
+        self.assertEqual(expected, filter_.input(filename=filename, basename="css/url/test.css"))
 
 
 @override_settings(DJ_CINCH={"URL": "http://static.example.com/"})
@@ -636,9 +575,7 @@ class CssRelativizingTestCase(CssAbsolutizingTestCase):
     filter_class = CssRelativeFilter
     expected_url_prefix = "../../"
 
-    @override_settings(
-        DJ_CINCH={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"}
-    )
+    @override_settings(DJ_CINCH={"CSS_HASHING_METHOD": None, "OUTPUT_DIR": "CACHE/in/depth"})
     def test_nested_cache_dir(self):
         filename = os.path.join(settings.ROOT, "css/url/test.css")
         content = self.template % blankdict(url="../../")
@@ -648,7 +585,5 @@ class CssRelativizingTestCase(CssAbsolutizingTestCase):
             }
         )
         output = self.template % params
-        filter = self.filter_class(content)
-        self.assertEqual(
-            output, filter.input(filename=filename, basename="css/url/test.css")
-        )
+        filter_ = self.filter_class(content)
+        self.assertEqual(output, filter_.input(filename=filename, basename="css/url/test.css"))

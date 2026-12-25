@@ -1,25 +1,49 @@
-# Justfile
+import? '../django-lib-conventions/release.justfile'
 
-set shell := ["bash", "-c"]
+python_paths := "dj_cinch tests benchmarks noxfile.py"
 
-# Setup environment
-setup:
-    uv sync --all-extras
+# List commands
+_default:
+    just --list --unsorted --justfile {{ justfile() }}
 
-# Run linting with ruff
+# Set up .venv with the dev group (the latest Django) and install the git hooks
+sync:
+    uv sync
+    uvx prek install
+
+# Tests, with coverage
+test *ARGS:
+    .venv/bin/python -m pytest --cov=dj_cinch --cov-branch {{ ARGS }}
+
+# The CI matrix (python x django) locally, via nox + uv. e.g. `just matrix -s tests-3.13`
+matrix *ARGS="-s tests":
+    uvx nox {{ ARGS }}
+
+# Time `manage.py compress` on generated projects (--help for the options)
+bench *ARGS:
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python benchmarks/offline.py {{ ARGS }}
+
+# Lint Python
 lint:
-    uv run ruff check dj_cinch
-    uv run ruff format --check dj_cinch
+    .venv/bin/ruff check {{ python_paths }}
+    .venv/bin/ruff format --check {{ python_paths }}
 
-# Run pytest
-test:
-    uv run pytest --cov=dj_cinch --cov-branch
+# Format Python
+fmt:
+    .venv/bin/ruff format {{ python_paths }}
+    .venv/bin/ruff check --fix {{ python_paths }}
 
-# Show coverage report
-coverage:
-    uv run coverage report
+# Type-check the package code with ty (tests are left out: Django's dynamic attributes)
+type *ARGS="dj_cinch":
+    .venv/bin/ty check {{ ARGS }}
 
-# Format code with ruff
-format:
-    uv run ruff check --fix dj_cinch
-    uv run ruff format dj_cinch
+# Lint, type-check and test: run before you commit
+check: lint type test
+
+# Build the sdist and wheel into dist/
+build:
+    rm -rf dist && uv build
+
+# Build the docs into docs/_build/html
+docs:
+    uv run --group docs sphinx-build -T -E -b html -d docs/_build/doctrees docs docs/_build/html

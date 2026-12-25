@@ -25,9 +25,7 @@ class ConfTestCase(SimpleTestCase):
     @override_settings(DJ_CINCH={"SRI_HASHES": ("md5",)})
     def test_sri_hashes_invalid(self):
         conf = CinchSettings()
-        with self.assertRaisesMessage(
-            Exception, "DJ_CINCH['SRI_HASHES'] setting only supports"
-        ):
+        with self.assertRaisesMessage(Exception, "DJ_CINCH['SRI_HASHES'] setting only supports"):
             _ = conf.SRI_HASHES
 
     @override_settings(DJ_CINCH={"SRI_CROSSORIGIN": "anonymous"})
@@ -39,9 +37,7 @@ class ConfTestCase(SimpleTestCase):
 class CachedSettingsTestCase(SimpleTestCase):
     def test_value_is_worked_out_once(self):
         conf = CinchSettings()
-        with patch.object(
-            conf, "_configure_url", wraps=conf._configure_url
-        ) as configure:
+        with patch.object(conf, "_configure_url", wraps=conf._configure_url) as configure:
             self.assertEqual(conf.URL, conf.URL)
         self.assertEqual(configure.call_count, 1)
 

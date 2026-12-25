@@ -66,8 +66,7 @@ class SwallowedErrorTestCase(OfflineProjectTestCase):
     def test_error_in_block_content_fails_the_command(self):
         self.write(
             "bad.html",
-            "{% compress js %}<script>var u = \"{% url 'missing' %}\";</script>"
-            "{% endcompress %}",
+            "{% compress js %}<script>var u = \"{% url 'missing' %}\";</script>{% endcompress %}",
         )
         self.write(
             "good.html",
@@ -96,10 +95,7 @@ class ManifestKeyTestCase(OfflineProjectTestCase):
         self.assertIn("/two.", self.render("two.html"))
 
     def test_kinds_keep_their_own_output(self):
-        content = (
-            "<style>p { color: red; }</style><script>var a = 1;</script>"
-            "{% endcompress %}"
-        )
+        content = "<style>p { color: red; }</style><script>var a = 1;</script>{% endcompress %}"
         self.write("css.html", "{% compress css %}" + content)
         self.write("js.html", "{% compress js %}" + content)
         self.compress()
@@ -123,17 +119,13 @@ class SharedParentTestCase(OfflineProjectTestCase):
         names = ("a", "b", "c")
         for name in names:
             (self.templates / f"{name}.html").write_text(
-                '{% extends "base.html" %}{% block js %}child_'
-                + name
-                + "{% endblock %}"
+                '{% extends "base.html" %}{% block js %}child_' + name + "{% endblock %}"
             )
         count, _ = self.compress()
         self.assertEqual(count, 4)
         self.assertEqual(self.render("base.html"), "<script>base();</script>")
         for name in names:
-            self.assertEqual(
-                self.render(f"{name}.html"), f"<script>child_{name}();</script>"
-            )
+            self.assertEqual(self.render(f"{name}.html"), f"<script>child_{name}();</script>")
 
 
 class WorkersTestCase(OfflineProjectTestCase):
@@ -188,9 +180,7 @@ class WorkersTestCase(OfflineProjectTestCase):
 
     def test_contexts_overlap_but_a_node_never_does(self):
         _, moments = self.run_with(workers=12)
-        self.assertTrue(
-            any(len({theme for _, theme in moment}) > 1 for moment in moments)
-        )
+        self.assertTrue(any(len({theme for _, theme in moment}) > 1 for moment in moments))
         for moment in moments:
             nodes = [node for node, _ in moment]
             self.assertEqual(len(nodes), len(set(nodes)))
@@ -201,9 +191,7 @@ class WorkersTestCase(OfflineProjectTestCase):
         for context in self.contexts:
             for i in range(6):
                 output = get_template(f"page{i}.html").template.render(Context(context))
-                self.assertEqual(
-                    output, f"<script>var a = '{i}{context['theme']}';;</script>"
-                )
+                self.assertEqual(output, f"<script>var a = '{i}{context['theme']}';;</script>")
 
     def test_invalid_worker_count(self):
         with self.assertRaisesMessage(CommandError, "at least 1"):
@@ -278,12 +266,12 @@ class NodeLockTestCase(OfflineProjectTestCase):
 
 class ForcedSaveTestCase(OfflineProjectTestCase):
     def test_forced_output_does_not_ask_if_the_file_exists(self):
-        self.write(
-            "a.html", "{% compress js %}<script>var a = 1;</script>{% endcompress %}"
-        )
-        with patch.object(CompressorFileStorage, "exists") as exists:
-            with patch.object(CompressorFileStorage, "save") as save:
-                self.compress()
+        self.write("a.html", "{% compress js %}<script>var a = 1;</script>{% endcompress %}")
+        with (
+            patch.object(CompressorFileStorage, "exists") as exists,
+            patch.object(CompressorFileStorage, "save") as save,
+        ):
+            self.compress()
         exists.assert_not_called()
         self.assertTrue(save.called)
 
@@ -381,9 +369,7 @@ class ProcessesTestCase(OfflineProjectTestCase):
             )
 
     def run_with(self, processes, log=None):
-        return Command().handle_inner(
-            verbosity=1, log=log or io.StringIO(), processes=processes
-        )
+        return Command().handle_inner(verbosity=1, log=log or io.StringIO(), processes=processes)
 
     def test_same_manifest(self):
         self.run_with(1)
@@ -438,9 +424,7 @@ class ManifestOrderTestCase(OfflineProjectTestCase):
         with self.settings(DJ_CINCH=assets):
             for processes in (1, 2):
                 with self.subTest(processes):
-                    Command().handle_inner(
-                        verbosity=0, log=io.StringIO(), processes=processes
-                    )
+                    Command().handle_inner(verbosity=0, log=io.StringIO(), processes=processes)
                     self.assertEqual(
                         list(get_offline_manifest().values()),
                         [f"<script>{script};</script>" for script in expected],
@@ -462,9 +446,7 @@ class InheritedBlockTestCase(OfflineProjectTestCase):
             )
 
     def rendered_nodes(self):
-        with patch.object(
-            DjangoParser, "render_nodelist", autospec=True
-        ) as render_nodelist:
+        with patch.object(DjangoParser, "render_nodelist", autospec=True) as render_nodelist:
             render_nodelist.side_effect = lambda self, template, context, node: (
                 node.nodelist.render(context)
             )

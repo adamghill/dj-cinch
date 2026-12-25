@@ -1,14 +1,14 @@
+from importlib import reload
+
+import django
+import django.contrib.staticfiles.finders
 from django.test import TestCase
 from django.test.utils import override_settings
-from dj_cinch.conf import settings
-import django.contrib.staticfiles.finders
-import django
 
 import dj_cinch.utils.staticfiles
+from dj_cinch.conf import settings
 from dj_cinch.exceptions import FilterError
 from dj_cinch.utils import get_class
-
-from importlib import reload
 
 
 def get_apps_without_staticfiles(apps):
@@ -23,9 +23,7 @@ def get_apps_with_staticfiles_using_appconfig(apps):
 
 class StaticFilesTestCase(TestCase):
     def test_has_finders_from_staticfiles(self):
-        self.assertTrue(
-            dj_cinch.utils.staticfiles.finders is django.contrib.staticfiles.finders
-        )
+        self.assertTrue(dj_cinch.utils.staticfiles.finders is django.contrib.staticfiles.finders)
 
     def test_has_finders_from_staticfiles_if_configured_per_appconfig(self):
         apps = get_apps_with_staticfiles_using_appconfig(settings.INSTALLED_APPS)
@@ -33,8 +31,7 @@ class StaticFilesTestCase(TestCase):
             with override_settings(INSTALLED_APPS=apps):
                 reload(dj_cinch.utils.staticfiles)
                 self.assertTrue(
-                    dj_cinch.utils.staticfiles.finders
-                    is django.contrib.staticfiles.finders
+                    dj_cinch.utils.staticfiles.finders is django.contrib.staticfiles.finders
                 )
         finally:
             reload(dj_cinch.utils.staticfiles)
@@ -55,8 +52,6 @@ class TestGetClass(TestCase):
             get_class("common.uglify.JsUglifySourcemapCompressor")
 
         self.assertTrue(
-            (
-                "Failed to import common.uglify.JsUglifySourcemapCompressor. "
-                "ImportError is: No module named" in str(context.exception)
-            )
+            "Failed to import common.uglify.JsUglifySourcemapCompressor. "
+            "ImportError is: No module named" in str(context.exception)
         )

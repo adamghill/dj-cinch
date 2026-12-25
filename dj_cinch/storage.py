@@ -66,6 +66,7 @@ class CompressorFileStorage(FileSystemStorage):
     def modified_time(self, name):
         return datetime.fromtimestamp(os.path.getmtime(self.path(name)))
 
+    # ty: ignore[incompatible-method-override] - django-compressor's signature
     def save(self, filename, content):
         # An existing file is never written again, because its name contains a hash
         # of its content. So it must not be visible before it is complete: write it
@@ -89,9 +90,7 @@ class CompressorFileStorage(FileSystemStorage):
         if isinstance(data, str):
             data = data.encode()
         # The copy goes first: if the file exists, its copy has to exist too.
-        copy = CompressorFileStorage.save(
-            self, f"{filename}{suffix}", ContentFile(compress(data))
-        )
+        copy = CompressorFileStorage.save(self, f"{filename}{suffix}", ContentFile(compress(data)))
         filename = CompressorFileStorage.save(self, filename, ContentFile(data))
 
         # os.stat() returns nanosecond resolution on Linux, but os.utime()
@@ -105,9 +104,7 @@ class CompressorFileStorage(FileSystemStorage):
 
 
 compressor_file_storage = SimpleLazyObject(
-    lambda: storages.create_storage(
-        {"BACKEND": "dj_cinch.storage.CompressorFileStorage"}
-    )
+    lambda: storages.create_storage({"BACKEND": "dj_cinch.storage.CompressorFileStorage"})
 )
 
 

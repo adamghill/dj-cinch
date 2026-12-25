@@ -66,9 +66,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
         css = "<style>body { color: red; }</style>"
         with self.settings(
             DJ_CINCH={
-                "BACKENDS": self._backend(
-                    ["tests.test_third_party_compat.UppercaseCssFilter"]
-                )
+                "BACKENDS": self._backend(["tests.test_third_party_compat.UppercaseCssFilter"])
             }
         ):
             output = CssCompressor("css", css).output("inline")
@@ -77,11 +75,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
     def test_callback_output_filter_works(self):
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_CINCH={
-                "BACKENDS": self._backend(
-                    ["tests.test_third_party_compat.BannerCssFilter"]
-                )
-            }
+            DJ_CINCH={"BACKENDS": self._backend(["tests.test_third_party_compat.BannerCssFilter"])}
         ):
             output = CssCompressor("css", css).output("inline")
         self.assertIn("/* banner */", output)
@@ -92,9 +86,7 @@ class ThirdPartyFilterCompatTestCase(SimpleTestCase):
 
         css = "<style>body { color: red; }</style>"
         with self.settings(
-            DJ_CINCH={
-                "BACKENDS": self._backend(["tests.test_third_party_compat.CatFilter"])
-            }
+            DJ_CINCH={"BACKENDS": self._backend(["tests.test_third_party_compat.CatFilter"])}
         ):
             output = CssCompressor("css", css).output("inline")
         self.assertIn("body { color: red; }", output)

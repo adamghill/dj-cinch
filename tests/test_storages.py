@@ -68,9 +68,7 @@ class StorageTestCase(TestCase):
         zstd_storage = ZstdStorage()
         zstd_storage.save("test_zstd.txt", ContentFile(payload))
         self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "test_zstd.txt")))
-        self.assertTrue(
-            os.path.exists(os.path.join(settings.ROOT, "test_zstd.txt.zst"))
-        )
+        self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "test_zstd.txt.zst")))
         with open(os.path.join(settings.ROOT, "test_zstd.txt.zst"), "rb") as f:
             decompressed_data = zstd.decompress(f.read())
         self.assertEqual(payload, decompressed_data)
@@ -128,7 +126,7 @@ class StorageTestCase(TestCase):
                 replaced = []
                 replace = os.replace
 
-                def record(source, target):
+                def record(source, target, replaced=replaced, replace=replace):
                     replaced.append(os.path.basename(target))
                     return replace(source, target)
 
@@ -137,12 +135,8 @@ class StorageTestCase(TestCase):
                 self.assertEqual(replaced, [f"test.css{suffix}", "test.css"])
 
     def test_offline_manifest_storage(self):
-        storage.default_offline_manifest_storage.save(
-            "test.txt", ContentFile("yeah yeah")
-        )
-        self.assertTrue(
-            os.path.exists(os.path.join(settings.ROOT, "CACHE", "test.txt"))
-        )
+        storage.default_offline_manifest_storage.save("test.txt", ContentFile("yeah yeah"))
+        self.assertTrue(os.path.exists(os.path.join(settings.ROOT, "CACHE", "test.txt")))
         # Check that the file is stored at the same default location as before
         # the new manifest storage.
         self.assertTrue(self.default_storage.exists(os.path.join("CACHE", "test.txt")))

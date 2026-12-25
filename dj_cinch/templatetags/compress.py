@@ -1,4 +1,5 @@
-from functools import lru_cache
+from functools import cache
+from typing import Any
 
 from django import template
 from django.conf import settings as django_settings
@@ -38,8 +39,9 @@ class CompressorMixin:
     def compressor_cls(self, kind):
         if kind not in COMPRESSOR_CLASSES:
             raise template.TemplateSyntaxError(
-                "The compress tag's argument must be one of: %s."
-                % ", ".join(map(repr, COMPRESSOR_CLASSES.keys()))
+                "The compress tag's argument must be one of: {}.".format(
+                    ", ".join(map(repr, COMPRESSOR_CLASSES.keys()))
+                )
             )
         return COMPRESSOR_CLASSES[kind]
 
@@ -93,9 +95,9 @@ class CompressorMixin:
         else:
             raise OfflineGenerationError(
                 "You have offline compression "
-                'enabled but key "%s" is missing from offline manifest. '
+                f'enabled but key "{key}" is missing from offline manifest. '
                 'You may need to run "python manage.py compress". Here '
-                "is the original content:\n\n%s" % (key, original_content)
+                f"is the original content:\n\n{original_content}"
             )
 
     def render_cached(self, compressor, kind, mode, name=None):
@@ -132,9 +134,7 @@ class CompressorMixin:
         # Check cache
         cache_key = None
         if settings.ENABLED and not forced:
-            cache_key, cache_content = self.render_cached(
-                compressor, kind, mode, file_basename
-            )
+            cache_key, cache_content = self.render_cached(compressor, kind, mode, file_basename)
             if cache_content is not None:
                 return show_nonce(cache_content, nonce)
 
@@ -162,7 +162,7 @@ def is_constant(node):
     )
 
 
-@lru_cache(maxsize=None)
+@cache
 def has_constant_urls(storage_class):
     """
     Return True if Django's own code makes the URLs of a static files storage. A
@@ -179,7 +179,7 @@ def has_constant_urls(storage_class):
 
 class CompressorNode(CompressorMixin, template.Node):
     # The content and what it depends on, if it is the same in every render
-    _constant_content = (None, None)
+    _constant_content: tuple[Any, Any] = (None, None)
 
     def __init__(self, nodelist, kind=None, mode=OUTPUT_FILE, name=None):
         self.nodelist = nodelist
@@ -255,7 +255,7 @@ def compress(parser, token):
 
     if len(args) not in (2, 3, 4):
         raise template.TemplateSyntaxError(
-            "%r tag requires either one, two or three arguments." % args[0]
+            f"{args[0]!r} tag requires either one, two or three arguments."
         )
 
     kind = args[1]
@@ -264,13 +264,9 @@ def compress(parser, token):
         mode = args[2]
         if mode not in OUTPUT_MODES:
             raise template.TemplateSyntaxError(
-                "%r's second argument must be '%s' or '%s'."
-                % (args[0], OUTPUT_FILE, OUTPUT_INLINE)
+                f"{args[0]!r}'s second argument must be '{OUTPUT_FILE}' or '{OUTPUT_INLINE}'."
             )
     else:
         mode = OUTPUT_FILE
-    if len(args) == 4:
-        name = args[3]
-    else:
-        name = None
+    name = args[3] if len(args) == 4 else None
     return CompressorNode(nodelist, kind, mode, name)

@@ -1,5 +1,7 @@
-from dj_cinch.utils import staticfiles
 from dj_cinch.storage import CompressorFileStorage
+from dj_cinch.utils import staticfiles
+
+assert staticfiles.finders  # Django only imports this if staticfiles is installed
 
 
 class CompressorFinder(staticfiles.finders.BaseStorageFinder):

@@ -9,5 +9,5 @@ build:
     python: "3.12"
   commands:
     - pip install uv
-    - uv sync --extra docs
+    - uv sync --group docs
     - uv run --no-sync sphinx-build -T -E -b html -d docs/_build/doctrees -D language=en docs $READTHEDOCS_OUTPUT/html

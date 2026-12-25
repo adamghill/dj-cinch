@@ -63,9 +63,8 @@ class WaitingTestCase(SimpleTestCase):
         lock = threading.Lock()
 
         def job():
-            with lock:
-                with waiting():
-                    time.sleep(0.001)
+            with lock, waiting():
+                time.sleep(0.001)
 
         self.run_jobs(job, limit=1)
 

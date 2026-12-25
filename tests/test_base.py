@@ -21,10 +21,12 @@ from dj_cinch.css import CssCompressor
 from dj_cinch.exceptions import (
     FilterDoesNotExist,
     FilterError,
+    ParserError,
     UncompressableFileError,
 )
 from dj_cinch.filters import FilterBase
 from dj_cinch.js import JsCompressor
+from dj_cinch.parser.html_parser import HtmlParser
 from dj_cinch.storage import DefaultStorage
 
 
@@ -73,7 +75,7 @@ def parse_html(markup):
 
 
 def css_tag(href, **kwargs):
-    rendered_attrs = "".join([' %s="%s"' % (k, v) for k, v in kwargs.items()])
+    rendered_attrs = "".join([f' {k}="{v}"' for k, v in kwargs.items()])
     template = '<link rel="stylesheet" href="%s" type="text/css"%s>'
     return template % (href, rendered_attrs)
 
@@ -118,28 +120,22 @@ test_dir = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 
 class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
     def setUp(self):
-        self.html_orig = '<link rel="stylesheet" href="/static/css/relative_url.css" type="text/css" />'
-        self.html_auto_close_removed = '<link rel="stylesheet" href="/static/css/relative_url.css" type="text/css">'
+        self.html_orig = (
+            '<link rel="stylesheet" href="/static/css/relative_url.css" type="text/css" />'
+        )
+        self.html_auto_close_removed = (
+            '<link rel="stylesheet" href="/static/css/relative_url.css" type="text/css">'
+        )
         self.html_link_to_precompiled_css = '<link rel="stylesheet" href="/static/CACHE/css/relative_url.e8602322bfa6.css" type="text/css">'
         self.html_link_to_absolutized_css = '<link rel="stylesheet" href="/static/CACHE/css/relative_url.376db5682982.css" type="text/css">'
-        self.css_orig = (
-            "p { background: url('../img/python.png'); }"  # content of relative_url.css
-        )
-        self.css_absolutized = (
-            "p { background: url('/static/img/python.png?ccb38978f900'); }"
-        )
+        self.css_orig = "p { background: url('../img/python.png'); }"  # content of relative_url.css
+        self.css_absolutized = "p { background: url('/static/img/python.png?ccb38978f900'); }"
 
     def helper(self, enabled, use_precompiler, use_absolute_filter, expected_output):
         precompiler = (
-            (("text/css", "tests.test_base.PassthroughPrecompiler"),)
-            if use_precompiler
-            else ()
+            (("text/css", "tests.test_base.PassthroughPrecompiler"),) if use_precompiler else ()
         )
-        filters = (
-            ["dj_cinch.filters.css_default.CssAbsoluteFilter"]
-            if use_absolute_filter
-            else []
-        )
+        filters = ["dj_cinch.filters.css_default.CssAbsoluteFilter"] if use_absolute_filter else []
         backends = {
             "css": {
                 "BACKEND": "dj_cinch.backends.filters.FiltersBackend",
@@ -160,7 +156,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
             }
         ):
             css_node = CssCompressor("css", self.html_orig)
-            output = list(css_node.hunks())[0]
+            output = next(iter(css_node.hunks()))
             self.assertEqual(output, expected_output)
 
     @override_settings(DJ_CINCH={"CSS_HASHING_METHOD": "content"})
@@ -221,9 +217,7 @@ class PrecompilerAndAbsoluteFilterTestCase(SimpleTestCase):
         )
 
 
-@override_settings(
-    DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
-)
+@override_settings(DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"})
 class CompressorTestCase(SimpleTestCase):
     def setUp(self):
         self.css = """\
@@ -294,19 +288,19 @@ class CompressorTestCase(SimpleTestCase):
 
     def test_css_output(self):
         out = "body { background:#990; }\np { border:5px solid green;}\nbody { color:#fff; }"
-        hunks = "\n".join([h for h in self.css_node.hunks()])
+        hunks = "\n".join(list(self.css_node.hunks()))
         self.assertEqual(out, hunks)
 
     @override_settings(DJ_CINCH={"SRI_HASHES": ("sha256", "sha384")})
     def test_integrity_hashes(self):
         content = "body { background:#990; }\np { border:5px solid green;}\nbody { color:#fff; }"
-        expected_sha256 = base64.b64encode(
-            hashlib.sha256(content.encode("utf-8")).digest()
-        ).decode("ascii")
-        expected_sha384 = base64.b64encode(
-            hashlib.sha384(content.encode("utf-8")).digest()
-        ).decode("ascii")
-        expected = "sha256-%s sha384-%s" % (expected_sha256, expected_sha384)
+        expected_sha256 = base64.b64encode(hashlib.sha256(content.encode("utf-8")).digest()).decode(
+            "ascii"
+        )
+        expected_sha384 = base64.b64encode(hashlib.sha384(content.encode("utf-8")).digest()).decode(
+            "ascii"
+        )
+        expected = f"sha256-{expected_sha256} sha384-{expected_sha384}"
         self.assertEqual(expected, self.css_node.get_integrity(content))
 
     def test_css_output_with_bom_input(self):
@@ -314,7 +308,7 @@ class CompressorTestCase(SimpleTestCase):
         css = """<link rel="stylesheet" href="/static/css/one.css" type="text/css" />
         <link rel="stylesheet" href="/static/css/utf-8_with-BOM.css" type="text/css" />"""
         css_node_with_bom = CssCompressor("css", css)
-        hunks = "\n".join([h for h in css_node_with_bom.hunks()])
+        hunks = "\n".join(list(css_node_with_bom.hunks()))
         self.assertEqual(out, hunks)
 
     def test_css_mtimes(self):
@@ -322,8 +316,7 @@ class CompressorTestCase(SimpleTestCase):
         for date in self.css_node.mtimes:
             self.assertTrue(
                 is_date.match(str(float(date))),
-                "mtimes is returning something that doesn't look like a date: %s"
-                % date,
+                f"mtimes is returning something that doesn't look like a date: {date}",
             )
 
     @override_settings(DJ_CINCH={"ENABLED": False})
@@ -354,7 +347,7 @@ class CompressorTestCase(SimpleTestCase):
         self.assertEqual(keys, [cachekey(**options) for options in configurations])
         # The other kind's backend doesn't matter
         self.assertEqual(keys[0], cachekey(BACKENDS={"js": minify["css"]}))
-        with mock.patch("dj_cinch.base.__version__", "0", create=True):
+        with mock.patch("dj_cinch.base.VERSION", "0"):
             self.assertNotEqual(keys[0], cachekey())
 
     def test_cachekey_is_the_same_in_every_process(self):
@@ -412,9 +405,7 @@ class CompressorTestCase(SimpleTestCase):
 
     def test_js_preload_output(self):
         # this needs to have the same hash as in the test above
-        out = (
-            '<link rel="preload" href="/static/CACHE/js/a3fe9e69140d.js" as="script" />'
-        )
+        out = '<link rel="preload" href="/static/CACHE/js/a3fe9e69140d.js" as="script" />'
         self.assertEqual(out, self.js_node.output(mode="preload"))
 
     def test_js_override_url(self):
@@ -544,9 +535,7 @@ class AttributesWhenCompressDisabledTestCase(SimpleTestCase):
         self.assertEqual(html, compressor(kind, html).output())
 
     def test_attribute_without_value(self):
-        self.assertUnchanged(
-            JsCompressor, "js", '<script src="/static/js/one.js" async></script>'
-        )
+        self.assertUnchanged(JsCompressor, "js", '<script src="/static/js/one.js" async></script>')
         self.assertUnchanged(
             CssCompressor,
             "css",
@@ -595,10 +584,7 @@ class CssMediaTestCase(SimpleTestCase):
         self.assertEqual(media, [link.get("media", None) for link in links])
 
     def test_avoid_reordering_css(self):
-        css = (
-            self.css
-            + '<style type="text/css" media="print">p { border:10px solid red;}</style>'
-        )
+        css = self.css + '<style type="text/css" media="print">p { border:10px solid red;}</style>'
         css_node = CssCompressor("css", css)
         media = ["screen", "print", "all", None, "print"]
         links = parse_html(css_node.output()).find_all("link")
@@ -609,8 +595,9 @@ class CssMediaTestCase(SimpleTestCase):
             "PRECOMPILERS": (
                 (
                     "text/foobar",
-                    "%s %s {infile} {outfile}"
-                    % (sys.executable, os.path.join(test_dir, "precompiler.py")),
+                    "{} {} {{infile}} {{outfile}}".format(
+                        sys.executable, os.path.join(test_dir, "precompiler.py")
+                    ),
                 ),
             ),
             "ENABLED": False,
@@ -827,7 +814,7 @@ class SourceFilesCacheTestCase(SimpleTestCase):
             ) as get_filename,
         ):
             for _ in range(times):
-                self.compressor().cachekey
+                self.compressor().cachekey  # noqa: B018 - a property
         return get_filename.call_count
 
     def test_files_are_looked_up_once(self):
@@ -853,7 +840,7 @@ class SourceFilesCacheTestCase(SimpleTestCase):
             mock.patch.object(cachemod.source_files_cache, "max_entries", 3),
         ):
             for i in range(10):
-                self.compressor(f"<script>a({i})</script>").cachekey
+                self.compressor(f"<script>a({i})</script>").cachekey  # noqa: B018 - a property
                 self.assertLessEqual(len(cachemod.source_files_cache._entries), 3)
 
     def test_changed_file_changes_the_key(self):
@@ -865,11 +852,11 @@ class SourceFilesCacheTestCase(SimpleTestCase):
 
     def test_deleted_file_is_looked_up_again(self):
         with override_settings(DJ_CINCH=self.assets):
-            self.compressor().cachekey
+            self.compressor().cachekey  # noqa: B018 - a property
             self.file.unlink()
             cachemod.cache.clear()
             with self.assertRaises(UncompressableFileError):
-                self.compressor().cachekey
+                self.compressor().cachekey  # noqa: B018 - a property
 
     def test_css_and_js_are_kept_apart(self):
         content = '<style>a{}</style><script src="/static/a.js"></script>'
@@ -937,9 +924,7 @@ class CacheTestCase(SimpleTestCase):
 
 class CompressorInDebugModeTestCase(SimpleTestCase):
     def setUp(self):
-        self.css = (
-            '<link rel="stylesheet" href="/static/css/one.css" type="text/css" />'
-        )
+        self.css = '<link rel="stylesheet" href="/static/css/one.css" type="text/css" />'
         self.expected_css_hash = "64f74be417da"
         self.tmpdir = mkdtemp()
         new_static_root = os.path.join(self.tmpdir, "static")
@@ -968,10 +953,7 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
         # files can be outdated. So compressor's output shouldn't change from
         # the one pre-generated if we modify the file in STATIC_ROOT.
         def compare():
-            expected = (
-                '<link rel="stylesheet" href="/static/CACHE/css/%s.css" type="text/css">'
-                % self.expected_css_hash
-            )
+            expected = f'<link rel="stylesheet" href="/static/CACHE/css/{self.expected_css_hash}.css" type="text/css">'
             compressor = CssCompressor("css", self.css)
             compressor.storage = DefaultStorage()
             output = compressor.output()
@@ -987,9 +969,9 @@ class CompressorInDebugModeTestCase(SimpleTestCase):
         compare()
 
         result_filename = os.path.join(
-            settings.ROOT, "CACHE", "css", "%s.css" % self.expected_css_hash
+            settings.ROOT, "CACHE", "css", f"{self.expected_css_hash}.css"
         )
-        with open(result_filename, "r") as f:
+        with open(result_filename) as f:
             result = f.read()
         self.assertTrue(test_css_content not in result)
 
@@ -1010,3 +992,12 @@ class GetFileContentTestCase(SimpleTestCase):
 
     def test_charset_is_used(self):
         self.assertEqual(self.read(b"\xe9", "latin-1"), "\xe9")
+
+
+class HtmlParserErrorTestCase(SimpleTestCase):
+    def test_an_error_is_a_parser_error_with_the_line(self):
+        with (
+            mock.patch.object(HtmlParser, "handle_starttag", side_effect=ValueError("broken")),
+            self.assertRaisesMessage(ParserError, "broken (line: '<script>')"),
+        ):
+            HtmlParser("text\n<script>")

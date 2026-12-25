@@ -76,9 +76,7 @@ def compress_page(page):
 def static_page(page):
     return (
         "{% load static %}"
-        + "".join(
-            css_tag(static_url(name)) for name in [*SHARED_CSS, f"page{page}.css"]
-        )
+        + "".join(css_tag(static_url(name)) for name in [*SHARED_CSS, f"page{page}.css"])
         + "".join(js_tag(static_url(name)) for name in [*SHARED_JS, f"page{page}.js"])
     )
 
@@ -120,8 +118,7 @@ def generate(root):
     for name in names:
         (source / f"{name}.js").write_text(
             "".join(
-                f"function {name}_{i}(a, b) {{\n  // add\n  return a + b;\n}}\n"
-                for i in range(200)
+                f"function {name}_{i}(a, b) {{\n  // add\n  return a + b;\n}}\n" for i in range(200)
             )
         )
         (source / f"{name}.css").write_text(
@@ -211,8 +208,7 @@ def setup(library, root):
                 "ENABLED": True,
                 "OFFLINE": True,
                 "BACKENDS": {
-                    kind: {"BACKEND": backend, "FILTERS": names}
-                    for kind, names in filters.items()
+                    kind: {"BACKEND": backend, "FILTERS": names} for kind, names in filters.items()
                 },
             }
         }
@@ -289,6 +285,7 @@ def run_child(step, library, root):
         capture_output=True,
         text=True,
         env=env,
+        check=False,
     )
     if result.returncode:
         sys.exit(f"{library}: {step} failed\n{result.stderr}")

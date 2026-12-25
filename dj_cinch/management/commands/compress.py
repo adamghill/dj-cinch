@@ -61,9 +61,7 @@ def _add_place(places, key, place):
 
 
 def _in_order(offline_manifest, places):
-    return OrderedDict(
-        sorted(offline_manifest.items(), key=lambda entry: places[entry[0]])
-    )
+    return OrderedDict(sorted(offline_manifest.items(), key=lambda entry: places[entry[0]]))
 
 
 class Command(BaseCommand):
@@ -119,9 +117,7 @@ class Command(BaseCommand):
         template_source_loaders = []
         for e in engines.all():
             if hasattr(e, "engine"):
-                template_source_loaders.extend(
-                    e.engine.get_template_loaders(e.engine.loaders)
-                )
+                template_source_loaders.extend(e.engine.get_template_loaders(e.engine.loaders))
         loaders = []
         # If template loader is CachedTemplateLoader, return the loaders
         # that it wraps around. So if we have
@@ -148,9 +144,7 @@ class Command(BaseCommand):
 
         return DjangoParser(charset=charset)
 
-    def compress(
-        self, extensions, verbosity, follow_links, log, workers=None, processes=1
-    ):
+    def compress(self, extensions, verbosity, follow_links, log, workers=None, processes=1):
         """
         Searches templates containing 'compress' nodes and compresses them
         "offline" -- outside of the request/response cycle.
@@ -256,9 +250,7 @@ class Command(BaseCommand):
             )
         return offline_manifest, len(offline_manifest), offline_manifest.values()
 
-    def _compress_in_processes(
-        self, templates, contexts, verbosity, log, workers, processes
-    ):
+    def _compress_in_processes(self, templates, contexts, verbosity, log, workers, processes):
         """
         Give every process a part of the templates, and merge their results.
         """
@@ -299,9 +291,7 @@ class Command(BaseCommand):
         messages = [str(error) for error in errors]
         return manifest, places, count, messages, log.getvalue()
 
-    def _compress_templates(
-        self, templates, contexts, verbosity, log, workers, processes
-    ):
+    def _compress_templates(self, templates, contexts, verbosity, log, workers, processes):
         """
         Return the manifest entries of the templates, the place of each entry, the
         number of compress nodes and the errors.
@@ -322,9 +312,7 @@ class Command(BaseCommand):
         constant_nodes = set()
         # Commands can run while other templates are parsed. Without them, there is
         # nothing to gain: only one thread at a time runs Python code.
-        has_commands = any(
-            not is_importable(command) for _, command in settings.PRECOMPILERS
-        )
+        has_commands = any(not is_importable(command) for _, command in settings.PRECOMPILERS)
 
         # One pool for all contexts, so none of them waits for the slowest block of
         # the one before.
@@ -376,10 +364,7 @@ class Command(BaseCommand):
                             nodes_count += 1
                             # Templates share the nodes they inherit, and this one
                             # has the same output in each of them
-                            if (
-                                type(node) is CompressorNode
-                                and node.has_constant_content()
-                            ):
+                            if type(node) is CompressorNode and node.has_constant_content():
                                 if node in constant_nodes:
                                     continue
                                 constant_nodes.add(node)
@@ -409,9 +394,7 @@ class Command(BaseCommand):
                 continue
             except TemplateSyntaxError as e:  # broken template -> ignore
                 if verbosity >= 1:
-                    log.write(
-                        "Invalid template %s: %s\n" % (template_name, smart_str(e))
-                    )
+                    log.write("Invalid template %s: %s\n" % (template_name, smart_str(e)))
                 continue
             except TemplateDoesNotExist:  # non existent template -> ignore
                 if verbosity >= 1:
@@ -420,8 +403,7 @@ class Command(BaseCommand):
             except UnicodeDecodeError:
                 if verbosity >= 1:
                     log.write(
-                        "UnicodeDecodeError while trying to read "
-                        "template %s\n" % template_name
+                        "UnicodeDecodeError while trying to read template %s\n" % template_name
                     )
                 continue
             yield template
@@ -446,9 +428,7 @@ class Command(BaseCommand):
 
                         parser.process_node(template, context, node)
                         rendered = parser.render_nodelist(template, context, node)
-                        node_key = get_offline_hexdigest(
-                            rendered, node.kind, node.mode, node.name
-                        )
+                        node_key = get_offline_hexdigest(rendered, node.kind, node.mode, node.name)
 
                         # Atomically check if the key exists in offline manifest.
                         # If it doesn't, set a placeholder key (None). This is to prevent

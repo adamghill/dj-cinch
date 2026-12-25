@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from dj_cinch.base import SOURCE_FILE, SOURCE_HUNK, Compressor
 from dj_cinch.conf import settings
-from dj_cinch.base import Compressor, SOURCE_HUNK, SOURCE_FILE
-
 
 # The types that make a browser run a script as JavaScript:
 # https://mimesniff.spec.whatwg.org/#javascript-mime-type
@@ -118,6 +117,7 @@ class JsCompressor(Compressor):
             # error like TypeError...
             # Forcing a semicolon in between fixes it.
             if settings.ENABLED or forced:
-                hunk += ";"
-            content.append(hunk)
+                content.append(f"{hunk};")
+            else:
+                content.append(hunk)
         return content

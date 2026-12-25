@@ -3,19 +3,18 @@ from copy import copy
 
 from django import template
 from django.template import Context, engines
-from django.template.base import Node, VariableNode, TextNode, NodeList
+from django.template.base import Node, NodeList, TextNode, VariableNode
 from django.template.defaulttags import IfNode
 from django.template.loader import get_template
 from django.template.loader_tags import (
     BLOCK_CONTEXT_KEY,
-    ExtendsNode,
-    BlockNode,
     BlockContext,
+    BlockNode,
+    ExtendsNode,
 )
 
-from dj_cinch.exceptions import TemplateSyntaxError, TemplateDoesNotExist
+from dj_cinch.exceptions import TemplateDoesNotExist, TemplateSyntaxError
 from dj_cinch.templatetags.compress import CompressorNode
-
 
 TAG_NAME_PATTERN = re.compile(r"{%\s*([^\s%]+)")
 
@@ -28,9 +27,7 @@ def handle_extendsnode(extendsnode, context):
     if BLOCK_CONTEXT_KEY not in context.render_context:
         context.render_context[BLOCK_CONTEXT_KEY] = BlockContext()
     block_context = context.render_context[BLOCK_CONTEXT_KEY]
-    blocks = dict(
-        (n.name, n) for n in extendsnode.nodelist.get_nodes_by_type(BlockNode)
-    )
+    blocks = {n.name: n for n in extendsnode.nodelist.get_nodes_by_type(BlockNode)}
     block_context.add_blocks(blocks)
 
     compiled_parent = extendsnode.get_parent(context)
@@ -43,7 +40,7 @@ def handle_extendsnode(extendsnode, context):
                 return handle_extendsnode(node, context)
             break
     # Add blocks of the root template to block context.
-    blocks = dict((n.name, n) for n in parent_nodelist.get_nodes_by_type(BlockNode))
+    blocks = {n.name: n for n in parent_nodelist.get_nodes_by_type(BlockNode)}
     block_context.add_blocks(blocks)
 
     block_stack = []
@@ -89,7 +86,9 @@ def remove_block_nodes(nodelist, block_stack, block_context):
                 ]
                 if any(
                     new[1] is not old[1]
-                    for new, old in zip(conditions_nodelists, node.conditions_nodelists)
+                    for new, old in zip(
+                        conditions_nodelists, node.conditions_nodelists, strict=True
+                    )
                 ):
                     node = copy(node)
                     node.conditions_nodelists = conditions_nodelists
@@ -173,9 +172,9 @@ class DjangoParser:
         try:
             return get_template(template_name).template
         except template.TemplateSyntaxError as e:
-            raise TemplateSyntaxError(str(e))
+            raise TemplateSyntaxError(str(e)) from e
         except template.TemplateDoesNotExist as e:
-            raise TemplateDoesNotExist(str(e))
+            raise TemplateDoesNotExist(str(e)) from e
 
     def process_template(self, template, context):
         return True
@@ -201,9 +200,9 @@ class DjangoParser:
                 context.template = original
                 return handle_extendsnode(node, context)
             except template.TemplateSyntaxError as e:
-                raise TemplateSyntaxError(str(e))
+                raise TemplateSyntaxError(str(e)) from e
             except template.TemplateDoesNotExist as e:
-                raise TemplateDoesNotExist(str(e))
+                raise TemplateDoesNotExist(str(e)) from e
 
         # Check if node is an ```if``` switch with true and false branches
         nodelist = []
@@ -219,13 +218,10 @@ class DjangoParser:
     def walk_nodes(self, node, original=None, context=None):
         if original is None:
             original = node
-        for node in self.get_nodelist(node, original, context):
-            if isinstance(node, CompressorNode) and node.is_offline_compression_enabled(
+        for child in self.get_nodelist(node, original, context):
+            if isinstance(child, CompressorNode) and child.is_offline_compression_enabled(
                 forced=True
             ):
-                yield node
-            elif isinstance(node, (TextNode, VariableNode)):
-                continue
-            else:
-                for node in self.walk_nodes(node, original, context):
-                    yield node
+                yield child
+            elif not isinstance(child, (TextNode, VariableNode)):
+                yield from self.walk_nodes(child, original, context)

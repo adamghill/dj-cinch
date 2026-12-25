@@ -5,7 +5,6 @@ from django.utils.encoding import smart_str
 from dj_cinch.exceptions import ParserError
 from dj_cinch.parser.base import ParserBase
 
-
 # The HTMLParser constructor takes a 'convert_charrefs'
 # argument which raises a warning if we don't pass it.
 HTML_PARSER_ARGS = {
@@ -20,7 +19,7 @@ def attribute_str(name, value):
     """
     if value is None:
         return name
-    return '%s="%s"' % (name, value.replace("&", "&amp;").replace('"', "&quot;"))
+    return '{}="{}"'.format(name, value.replace("&", "&amp;").replace('"', "&quot;"))
 
 
 class HtmlParser(ParserBase, html.parser.HTMLParser):
@@ -34,11 +33,11 @@ class HtmlParser(ParserBase, html.parser.HTMLParser):
             self.feed(self.content)
             self.close()
         except Exception as err:
-            lineno = err.lineno
-            line = self.content.splitlines()[lineno]
+            lineno, _ = self.getpos()
+            line = "".join(self.content.splitlines()[lineno - 1 : lineno])
             raise ParserError(
-                "Error while initializing HtmlParser: %s (line: %s)" % (err, repr(line))
-            )
+                f"Error while initializing HtmlParser: {err} (line: {line!r})"
+            ) from err
 
     def handle_starttag(self, tag, attrs):
         tag = tag.lower()
@@ -88,17 +87,17 @@ class HtmlParser(ParserBase, html.parser.HTMLParser):
         return smart_str(elem["text"])
 
     def elem_source(self, elem):
-        return "%(start)s%(text)s</%(tag)s>" % elem
+        return "{start}{text}</{tag}>".format(**elem)
 
     def elem_str(self, elem):
         tag = {}
         tag.update(elem)
         tag["attrs"] = ""
         if len(elem["attrs"]):
-            tag["attrs"] = " %s" % " ".join(
-                [attribute_str(name, value) for name, value in elem["attrs"]]
+            tag["attrs"] = " {}".format(
+                " ".join([attribute_str(name, value) for name, value in elem["attrs"]])
             )
         if elem["tag"] == "link":
-            return "<%(tag)s%(attrs)s>" % tag
+            return "<{tag}{attrs}>".format(**tag)
         else:
-            return "<%(tag)s%(attrs)s>%(text)s</%(tag)s>" % tag
+            return "<{tag}{attrs}>{text}</{tag}>".format(**tag)

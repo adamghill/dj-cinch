@@ -9,17 +9,18 @@ behavior, open an issue first, so we can agree on it before you write the code.
 You need [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
 
 ```bash
-just setup     # install everything, with the test and docs extras
+just sync      # install everything and the git hooks
 just test      # run the tests with coverage
-just lint      # check the code with ruff
-just format    # fix and format the code
+just check     # lint, type-check and test: run it before you commit
+just fmt       # fix and format the code
+just matrix    # run the tests on every supported Python and Django
 ```
 
 ## Pull requests
 
 - Keep one change per commit, with its test.
 - A bug fix needs a test that fails without the fix.
-- Add a line to `docs/changelog.md` for a change that users can see, and update the docs.
+- Add a line under `## Unreleased` in `CHANGELOG.md` for a change that users can see, and update the docs.
 - If you chose between alternatives, add an architecture decision record in `docs/adr/`. Read the
   existing ones first: they list what was already rejected, and why.
 
@@ -29,7 +30,7 @@ Measure a change that could affect speed before and after:
 
 ```bash
 # Time `manage.py compress` on generated projects
-uv run python benchmarks/offline.py
+just bench
 
 # Compare with django-compressor and other libraries
 uv run benchmarks/compare.py
@@ -45,12 +46,13 @@ The results for real projects are in [Benchmarks](benchmarks.md).
 The docs are written in Markdown and built with [Sphinx](https://www.sphinx-doc.org/):
 
 ```bash
-uv sync --extra docs
-uv run --no-sync sphinx-build -E -b html docs docs/_build/html
+just docs
 ```
 
 ## Releases
 
-1. Set `__version__` in `dj_cinch/__init__.py` and rename the "Next" heading in `docs/changelog.md`.
-2. Publish a GitHub release with that version as its tag, such as `0.1.0`. The `Publish` workflow builds
-   the package and uploads it to PyPI. It stops if the tag and the version differ.
+1. Run `just release X.Y.Z` on `main`. It checks the code, sets the version in `pyproject.toml`, moves the
+   notes in `CHANGELOG.md` from `## Unreleased` to `## X.Y.Z`, commits and tags. It needs
+   [django-lib-conventions](https://github.com/adamghill/django-lib-conventions) checked out beside this repo.
+2. Push the commit and the tag: `git push origin main X.Y.Z`. The `release` workflow uploads the package to
+   PyPI and creates the GitHub release. It stops if the tag and the version differ.

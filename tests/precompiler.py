@@ -24,7 +24,7 @@ def main():
         default=None,
     )
 
-    options, arguments = p.parse_args()
+    options, _arguments = p.parse_args()
 
     if options.filename:
         with open(options.filename) as f:
