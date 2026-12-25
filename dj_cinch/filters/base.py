@@ -9,7 +9,7 @@ from collections.abc import Callable
 from concurrent.futures import Future
 from importlib import import_module
 from platform import system
-from typing import Any
+from typing import IO, Any
 
 if system() != "Windows":
     from shlex import quote as shell_quote
@@ -161,8 +161,8 @@ class CommandInputFilter(FilterBase):
         self.stdout: int = subprocess.PIPE
         self.stdin: int = subprocess.PIPE
         self.stderr: int = subprocess.PIPE
-        self.infile: Any = None
-        self.outfile: Any = None
+        self.infile: IO[bytes] | IO[str] | None = None
+        self.outfile: IO[str] | None = None
 
     def _build_argv(self, options: dict[str, Any]) -> list[str]:
         """
