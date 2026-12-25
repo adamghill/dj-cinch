@@ -27,7 +27,7 @@ class TestMtimeCacheCommand(TestCase):
     ]
 
     def default_ignore(self):
-        return ["--ignore=%s" % pattern for pattern in self.exclusion_patterns]
+        return [f"--ignore={pattern}" for pattern in self.exclusion_patterns]
 
     def _expected_count(self):
         """Count files the same way ``mtime_cache`` does."""
@@ -36,18 +36,13 @@ class TestMtimeCacheCommand(TestCase):
         count = 0
         for root, dirs, files in os.walk(settings.ROOT):
             for dir_ in list(dirs):
-                if any(
-                    fnmatch.fnmatchcase(dir_, pattern) for pattern in ignore_patterns
-                ):
+                if any(fnmatch.fnmatchcase(dir_, pattern) for pattern in ignore_patterns):
                     dirs.remove(dir_)
             for filename in files:
                 common = "".join(root.split(settings.ROOT))
-                if common.startswith(os.sep):
-                    common = common[len(os.sep) :]
+                common = common.removeprefix(os.sep)
                 path = os.path.join(common, filename)
-                if any(
-                    fnmatch.fnmatchcase(path, pattern) for pattern in ignore_patterns
-                ):
+                if any(fnmatch.fnmatchcase(path, pattern) for pattern in ignore_patterns):
                     continue
                 count += 1
         return count
@@ -62,8 +57,8 @@ class TestMtimeCacheCommand(TestCase):
         with self.settings(CACHES={}):
             call_command("mtime_cache", "--add", *self.default_ignore(), stdout=out)
         output = out.getvalue()
-        self.assertIn("Deleted mtimes of %d files from the cache." % expected, output)
-        self.assertIn("Added mtimes of %d files to cache." % expected, output)
+        self.assertIn(f"Deleted mtimes of {expected} files from the cache.", output)
+        self.assertIn(f"Added mtimes of {expected} files to cache.", output)
 
     def test_handle_clean(self):
         out = io.StringIO()
@@ -71,5 +66,5 @@ class TestMtimeCacheCommand(TestCase):
         with self.settings(CACHES={}):
             call_command("mtime_cache", "--clean", *self.default_ignore(), stdout=out)
         output = out.getvalue()
-        self.assertIn("Deleted mtimes of %d files from the cache." % expected, output)
+        self.assertIn(f"Deleted mtimes of {expected} files from the cache.", output)
         self.assertNotIn("Added mtimes of", output)

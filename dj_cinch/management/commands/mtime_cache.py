@@ -3,8 +3,8 @@ import os
 
 from django.core.management.base import BaseCommand, CommandError
 
-from dj_cinch.conf import settings
 from dj_cinch.cache import cache, get_mtime, get_mtime_cachekey
+from dj_cinch.conf import settings
 
 
 class Command(BaseCommand):
@@ -29,8 +29,7 @@ class Command(BaseCommand):
                 action="store_false",
                 dest="use_default_ignore_patterns",
                 default=True,
-                help="Don't ignore the common private glob-style patterns 'CVS', "
-                "'.*' and '*~'.",
+                help="Don't ignore the common private glob-style patterns 'CVS', '.*' and '*~'.",
             ),
         )
         (
@@ -53,21 +52,14 @@ class Command(BaseCommand):
                 help="Remove all items",
             ),
         )
-        (
-            parser.add_argument(
-                "-a", "--add", dest="add", action="store_true", help="Add all items"
-            ),
-        )
+        (parser.add_argument("-a", "--add", dest="add", action="store_true", help="Add all items"),)
 
     def is_ignored(self, path):
         """
         Return True or False depending on whether the ``path`` should be
         ignored (if it matches any pattern in ``ignore_patterns``).
         """
-        for pattern in self.ignore_patterns:
-            if fnmatch.fnmatchcase(path, pattern):
-                return True
-        return False
+        return any(fnmatch.fnmatchcase(path, pattern) for pattern in self.ignore_patterns)
 
     def handle(self, **options):
         ignore_patterns = options["ignore_patterns"]
@@ -76,9 +68,7 @@ class Command(BaseCommand):
             options["ignore_patterns"] = ignore_patterns
         self.ignore_patterns = ignore_patterns
 
-        if (options["add"] and options["clean"]) or (
-            not options["add"] and not options["clean"]
-        ):
+        if (options["add"] and options["clean"]) or (not options["add"] and not options["clean"]):
             raise CommandError('Please specify either "--add" or "--clean"')
 
         if not settings.MTIME_DELAY:
@@ -90,30 +80,25 @@ class Command(BaseCommand):
         files_to_add = set()
         keys_to_delete = set()
 
-        for root, dirs, files in os.walk(
-            settings.ROOT, followlinks=options["follow_links"]
-        ):
+        for root, dirs, files in os.walk(settings.ROOT, followlinks=options["follow_links"]):
             for dir_ in dirs:
                 if self.is_ignored(dir_):
                     dirs.remove(dir_)
             for filename in files:
                 common = "".join(root.split(settings.ROOT))
-                if common.startswith(os.sep):
-                    common = common[len(os.sep) :]
+                common = common.removeprefix(os.sep)
                 if self.is_ignored(os.path.join(common, filename)):
                     continue
-                filename = os.path.join(root, filename)
-                keys_to_delete.add(get_mtime_cachekey(filename))
+                path = os.path.join(root, filename)
+                keys_to_delete.add(get_mtime_cachekey(path))
                 if options["add"]:
-                    files_to_add.add(filename)
+                    files_to_add.add(path)
 
         if keys_to_delete:
             cache.delete_many(list(keys_to_delete))
-            self.stdout.write(
-                "Deleted mtimes of %d files from the cache." % len(keys_to_delete)
-            )
+            self.stdout.write(f"Deleted mtimes of {len(keys_to_delete)} files from the cache.")
 
         if files_to_add:
             for filename in files_to_add:
                 get_mtime(filename)
-            self.stdout.write("Added mtimes of %d files to cache." % len(files_to_add))
+            self.stdout.write(f"Added mtimes of {len(files_to_add)} files to cache.")

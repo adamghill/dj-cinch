@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from dj_cinch.base import Compressor, SOURCE_HUNK, SOURCE_FILE
+from dj_cinch.base import SOURCE_FILE, SOURCE_HUNK, Compressor
 from dj_cinch.conf import settings
 from dj_cinch.exceptions import UncompressableFileError
 
@@ -96,16 +96,18 @@ class CssCompressor(Compressor):
             # The stylesheets aren't combined
             return content
         combined = ImportPosition()
-        for (_, _, basename, _), hunk in zip(self.split_contents(), content):
+        for (_, _, basename, _), hunk in zip(self.split_contents(), content, strict=False):
             own = ImportPosition()
             end = 0
             while own.is_allowed:
-                start = CSS_SPACE.match(hunk, end).end()
+                space = CSS_SPACE.match(hunk, end)
+                assert space  # it also matches an empty string
+                start = space.end()
                 if start == len(hunk):
                     break
                 statement = CSS_STATEMENT.match(hunk, start)
                 name = statement["name"].lower() if statement else None
-                if name == "import" and not combined.is_allowed:
+                if statement and name == "import" and not combined.is_allowed:
                     source = f"'{basename}'" if basename else "A <style> element"
                     raise UncompressableFileError(
                         f"{source} has an @import that would end up below the rules "

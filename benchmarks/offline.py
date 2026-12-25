@@ -34,8 +34,7 @@ SCENARIOS = {
 }
 
 PLAIN = "".join(
-    "<div>{%% if a%d %%}{{ x%d|default:'-' }}{%% endif %%}</div>\n" % (i, i)
-    for i in range(40)
+    f"<div>{{% if a{i} %}}{{{{ x{i}|default:'-' }}}}{{% endif %}}</div>\n" for i in range(40)
 )
 SCRIPT = "function f%d(a, b) {\n  // add\n  return a + b;\n}\n"
 
@@ -187,9 +186,7 @@ def measure(scenario, root, workers, prepare=None):
 
     DjangoParser.parse = timed_parse
     start = time.perf_counter()
-    count, _ = Command().handle_inner(
-        verbosity=0, log=io.StringIO(), workers=workers or None
-    )
+    count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), workers=workers or None)
     times["total"] = time.perf_counter() - start
     times["blocks"] = count
     return times
@@ -200,7 +197,7 @@ def run_child(command, root):
     shutil.rmtree(root / "static" / "CACHE", ignore_errors=True)
     env = dict(os.environ)
     env.pop("PYTHONDONTWRITEBYTECODE", None)
-    result = subprocess.run(command, capture_output=True, text=True, env=env)
+    result = subprocess.run(command, capture_output=True, text=True, env=env, check=False)
     if result.returncode:
         sys.exit(result.stderr)
     return json.loads(result.stdout)
@@ -233,11 +230,7 @@ def main():
         for _ in range(options.runs):
             for (name, workers), runs in results.items():
                 child = [name, str(roots[name]), str(workers)]
-                runs.append(
-                    run_child(
-                        [sys.executable, __file__, "--child", *child], roots[name]
-                    )
-                )
+                runs.append(run_child([sys.executable, __file__, "--child", *child], roots[name]))
 
     print(f"{'scenario':<12} {'workers':>7} {'blocks':>6} {'median':>8}", end="")
     print(f" {'min-max':>15} {'parse':>8}")

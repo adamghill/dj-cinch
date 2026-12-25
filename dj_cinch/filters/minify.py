@@ -19,8 +19,7 @@ class CssFilter(FilterBase):
             from rcssmin import cssmin
         except ImportError as exc:
             raise ImproperlyConfigured(
-                "CSS minification requires rcssmin. "
-                "Install with: pip install dj-cinch[minify]"
+                "CSS minification requires rcssmin. Install with: pip install dj-cinch[minify]"
             ) from exc
 
         return cssmin(self.content, keep_bang_comments=True)

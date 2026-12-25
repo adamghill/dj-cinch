@@ -12,17 +12,13 @@ def get_class(class_string, exception=FilterError):
             class_string = str(class_string)
             mod_name, class_name = get_mod_func(class_string)
             if class_name:
-                return getattr(__import__(mod_name, {}, {}, [str("")]), class_name)
+                return getattr(__import__(mod_name, {}, {}, [""]), class_name)
         except AttributeError as e:
-            raise exception(
-                "Failed to import %s. AttributeError is: %s" % (class_string, e)
-            )
+            raise exception(f"Failed to import {class_string}. AttributeError is: {e}") from e
         except ImportError as e:
-            raise exception(
-                "Failed to import %s. ImportError is: %s" % (class_string, e)
-            )
+            raise exception(f"Failed to import {class_string}. ImportError is: {e}") from e
 
-        raise exception("Invalid class path '%s'" % class_string)
+        raise exception(f"Invalid class path '{class_string}'")
 
 
 def get_mod_func(callback):

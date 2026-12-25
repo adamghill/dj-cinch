@@ -1,8 +1,8 @@
 import os
-import re
 import posixpath
+import re
 
-from dj_cinch.cache import get_hashed_mtime, get_hashed_content
+from dj_cinch.cache import get_hashed_content, get_hashed_mtime
 from dj_cinch.conf import settings
 from dj_cinch.filters import FilterBase, FilterError
 
@@ -34,6 +34,7 @@ class CssAbsoluteFilter(FilterBase):
     def input(self, filename=None, basename=None, **kwargs):
         if not filename:
             return self.content
+        assert basename is not None  # a file always has one
         self._converted_urls = {}
         self.path = basename.replace(os.sep, "/")
         self.path = self.path.lstrip("/")
@@ -41,8 +42,8 @@ class CssAbsoluteFilter(FilterBase):
             self.has_scheme = True
             parts = self.url.split("/")
             self.url = "/".join(parts[2:])
-            self.url_path = "/%s" % "/".join(parts[3:])
-            self.protocol = "%s/" % "/".join(parts[:2])
+            self.url_path = "/{}".format("/".join(parts[3:]))
+            self.protocol = "{}/".format("/".join(parts[:2]))
             self.host = parts[2]
         self.directory_name = "/".join((self.url, os.path.dirname(self.path)))
         return SRC_PATTERN.sub(
@@ -84,17 +85,14 @@ class CssAbsoluteFilter(FilterBase):
         else:
             raise FilterError(
                 "DJ_CINCH['CSS_HASHING_METHOD'] is configured "
-                "with an unknown method (%s)." % settings.CSS_HASHING_METHOD
+                f"with an unknown method ({settings.CSS_HASHING_METHOD})."
             )
         fragment = None
         if "#" in url:
             url, fragment = url.rsplit("#", 1)
-        if "?" in url:
-            url = "%s&%s" % (url, suffix)
-        else:
-            url = "%s?%s" % (url, suffix)
+        url = f"{url}&{suffix}" if "?" in url else f"{url}?{suffix}"
         if fragment is not None:
-            url = "%s#%s" % (url, fragment)
+            url = f"{url}#{fragment}"
         return url
 
     def _converter(self, url):
@@ -104,7 +102,7 @@ class CssAbsoluteFilter(FilterBase):
             return self.add_suffix(url)
         full_url = posixpath.normpath("/".join([str(self.directory_name), url]))
         if self.has_scheme:
-            full_url = "%s%s" % (self.protocol, full_url)
+            full_url = f"{self.protocol}{full_url}"
         full_url = self.add_suffix(full_url)
         return self.post_process_url(full_url)
 
@@ -125,12 +123,12 @@ class CssAbsoluteFilter(FilterBase):
     def url_converter(self, matchobj):
         quote = matchobj.group(1)
         converted_url = self._convert_once(matchobj.group(2))
-        return "url(%s%s%s)" % (quote, converted_url, quote)
+        return f"url({quote}{converted_url}{quote})"
 
     def src_converter(self, matchobj):
         quote = matchobj.group(1)
         converted_url = self._convert_once(matchobj.group(2))
-        return "src=%s%s%s" % (quote, converted_url, quote)
+        return f"src={quote}{converted_url}{quote}"
 
 
 class CssRelativeFilter(CssAbsoluteFilter):
@@ -161,11 +159,11 @@ class CssRelativeFilter(CssAbsoluteFilter):
         """
         old_prefix = self.url
         if self.has_scheme:
-            old_prefix = "{}{}".format(self.protocol, old_prefix)
+            old_prefix = f"{self.protocol}{old_prefix}"
         # One level up from 'css' / 'js' folder
         new_prefix = ".."
         # N levels up from ``settings.OUTPUT_DIR``
         new_prefix += "/.." * len(
             list(filter(None, os.path.normpath(settings.OUTPUT_DIR).split(os.sep)))
         )
-        return re.sub("^{}".format(old_prefix), new_prefix, url)
+        return re.sub(f"^{old_prefix}", new_prefix, url)

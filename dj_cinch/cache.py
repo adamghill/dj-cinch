@@ -1,5 +1,5 @@
-import json
 import hashlib
+import json
 import os
 import socket
 import time
@@ -28,11 +28,11 @@ def get_hexdigest(plaintext, length=None):
 
 
 def simple_cachekey(key):
-    return "dj_cinch.%s" % force_str(key)
+    return f"dj_cinch.{force_str(key)}"
 
 
 def socket_cachekey(key):
-    return "dj_cinch.%s.%s" % (socket.gethostname(), force_str(key))
+    return f"dj_cinch.{socket.gethostname()}.{force_str(key)}"
 
 
 def get_cachekey(*args, **kwargs):
@@ -43,14 +43,13 @@ def get_cachekey(*args, **kwargs):
             _cachekey_func = getattr(import_module(mod_name), func_name)
         except (AttributeError, ImportError, TypeError) as e:
             raise ImportError(
-                "Couldn't import cache key function %s: %s"
-                % (settings.CACHE_KEY_FUNCTION, e)
-            )
+                f"Couldn't import cache key function {settings.CACHE_KEY_FUNCTION}: {e}"
+            ) from e
     return _cachekey_func(*args, **kwargs)
 
 
 def get_mtime_cachekey(filename):
-    return get_cachekey("mtime.%s" % get_hexdigest(filename))
+    return get_cachekey(f"mtime.{get_hexdigest(filename)}")
 
 
 def get_offline_hexdigest(render_template_string, kind, mode, name=None):
@@ -96,17 +95,15 @@ def flush_offline_manifest():
 
 def write_offline_manifest(manifest):
     content = json.dumps(manifest, indent=2).encode("utf8")
-    default_offline_manifest_storage.save(
-        settings.OFFLINE_MANIFEST, ContentFile(content)
-    )
+    default_offline_manifest_storage.save(settings.OFFLINE_MANIFEST, ContentFile(content))
     flush_offline_manifest()
 
 
 def get_templatetag_cachekey(compressor, mode, kind, name=None):
-    key = "templatetag.%s.%s.%s" % (compressor.cachekey, mode, kind)
+    key = f"templatetag.{compressor.cachekey}.{mode}.{kind}"
     if name:
         # A name can have characters that aren't allowed in a cache key
-        key = "%s.%s" % (key, get_hexdigest(name, 12))
+        key = f"{key}.{get_hexdigest(name, 12)}"
     return get_cachekey(key)
 
 
@@ -130,9 +127,7 @@ def get_mtimes(filenames):
     keys = {filename: get_mtime_cachekey(filename) for filename in filenames}
     mtimes = cache.get_many(keys.values())
     missing = {
-        key: os.path.getmtime(filename)
-        for filename, key in keys.items()
-        if key not in mtimes
+        key: os.path.getmtime(filename) for filename, key in keys.items() if key not in mtimes
     }
     if missing:
         cache.set_many(missing, settings.MTIME_DELAY)
@@ -190,9 +185,8 @@ def get_hashed_content(filename, length=12):
 
 
 def get_precompiler_cachekey(command, contents):
-    return hashlib.sha1(
-        smart_bytes("precompiler.%s.%s" % (command, contents))
-    ).hexdigest()
+    key = smart_bytes(f"precompiler.{command}.{contents}")
+    return hashlib.sha1(key, usedforsecurity=False).hexdigest()
 
 
 def cache_get(key):

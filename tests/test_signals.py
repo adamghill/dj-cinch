@@ -1,15 +1,13 @@
 from unittest.mock import Mock
 
-from django.test import override_settings, TestCase
+from django.test import TestCase, override_settings
 
 from dj_cinch.css import CssCompressor
 from dj_cinch.js import JsCompressor
 from dj_cinch.signals import post_compress
 
 
-@override_settings(
-    DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"}
-)
+@override_settings(DJ_CINCH={"ENABLED": True, "PRECOMPILERS": (), "DEBUG_TOGGLE": "nocompress"})
 class PostCompressSignalTestCase(TestCase):
     def setUp(self):
         self.css = """\
@@ -33,7 +31,7 @@ class PostCompressSignalTestCase(TestCase):
         callback = Mock(wraps=listener)
         post_compress.connect(callback)
         self.js_node.output()
-        args, kwargs = callback.call_args
+        _args, kwargs = callback.call_args
         self.assertEqual(JsCompressor, kwargs["sender"])
         self.assertEqual("js", kwargs["type"])
         self.assertEqual("file", kwargs["mode"])
@@ -47,7 +45,7 @@ class PostCompressSignalTestCase(TestCase):
         callback = Mock(wraps=listener)
         post_compress.connect(callback)
         self.css_node.output()
-        args, kwargs = callback.call_args
+        _args, kwargs = callback.call_args
         self.assertEqual(CssCompressor, kwargs["sender"])
         self.assertEqual("css", kwargs["type"])
         self.assertEqual("file", kwargs["mode"])

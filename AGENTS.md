@@ -1,5 +1,7 @@
 # Agent Notes for dj-cinch
 
+This library follows `../django-lib-conventions/docs/conventions.md`; `just audit ../dj-cinch` there reports drift.
+
 ## Project Overview
 
 `dj-cinch` is a Django library that combines and minifies linked/inline JavaScript or CSS in a Django template into cacheable static files. It is a fork of `django-compressor` with a pluggable backend architecture and a trimmed, modernized core.
@@ -7,7 +9,7 @@
 - Language: Python (>=3.11)
 - Framework: Django (5.2, 6.0, 6.1)
 - Package manager: `uv`
-- Build backend: setuptools
+- Build backend: hatchling
 - License: MIT
 
 ## Project Structure
@@ -31,27 +33,21 @@
 Use `uv` for dependency management and the `just` recipes in `justfile`:
 
 ```bash
-# Install all dependencies (including test and docs extras)
-just setup                 # uv sync --all-extras
-
-# Run the tests with coverage
-just test                  # uv run pytest --cov=dj_cinch --cov-branch
-
-# Run linting
-just lint                  # uv run ruff check dj_cinch; uv run ruff format --check dj_cinch
-
-# Format code
-just format                # uv run ruff check --fix dj_cinch; uv run ruff format dj_cinch
-
-# Show coverage report
-just coverage              # uv run coverage report
+just sync     # set up .venv and the git hooks
+just test     # tests with coverage
+just matrix   # the CI matrix, with nox
+just lint     # ruff check and ruff format --check
+just fmt      # fix and format
+just type     # ty on dj_cinch
+just check    # lint, type and test: run it before you commit
+just build    # sdist and wheel into dist/
 ```
 
 ### Benchmarks
 
 ```bash
 # Time `manage.py compress` on generated projects (--help for the options)
-uv run python benchmarks/offline.py
+just bench
 
 # Compare with django-compressor, django-pipeline and plain Django static files
 uv run benchmarks/compare.py
@@ -63,9 +59,7 @@ uv run python benchmarks/real_sites.py
 ### Docs
 
 ```bash
-# Install docs extras then build the Sphinx documentation
-uv sync --extra docs
-uv run --no-sync sphinx-build -T -E -b html -d docs/_build/doctrees docs docs/_build/html
+just docs   # Sphinx, into docs/_build/html
 ```
 
 Read the Docs builds are configured in `.readthedocs.yaml`.
@@ -80,9 +74,8 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 ## Code Style and Tooling
 
 - Ruff is used for linting and formatting.
-- `pyproject.toml` configures ruff with `line-length = 88` and selects `E4`, `E7`, `E9`, and `F` rules.
-- `E501` (line too long) is ignored.
-- `known-first-party = ["dj_cinch"]` is configured for import sorting.
+- The ruff rules, line length (100) and ty settings are the shared ones of `../django-lib-conventions`. The
+  tests ignore `PT009` and `PT027`, because they are unittest classes from django-compressor.
 - Prefer existing code style; avoid adding or removing comments unless asked.
 
 ## Key Configuration
@@ -128,14 +121,14 @@ and `dj_cinch.filters.CommandOutputFilter` (final-output command runner).
 ## Decision Records
 
 - Read `docs/adr/README.md` before proposing a design change or a speedup; it lists what was already rejected or deferred, and why.
-- When you choose between alternatives, or reject or defer an idea, add an ADR in `docs/adr/` and a row in its `README.md`. The format follows "Decision records" in `../django-lib-conventions/docs/conventions.md`; of the rest, only the supported versions are adopted so far.
+- When you choose between alternatives, or reject or defer an idea, add an ADR in `docs/adr/` and a row in its `README.md`. The format follows "Decision records" in `../django-lib-conventions/docs/conventions.md`.
 - Don't add plan files to the repo.
 
 ## CI
 
-GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Tests run against a matrix of Python and Django versions. `UV_PRERELEASE: allow` is set to permit Django pre-releases in the matrix.
+`.github/workflows/test.yml` runs the tests on every supported pair of Python and Django, lints, and installs the built wheel.
 
-Versions have no `v` prefix: the tag and the GitHub release are both `X.Y.Z`, the same as `version` in `pyproject.toml`. Publishing a GitHub release starts `.github/workflows/publish.yml`, which uploads to PyPI and fails if the tag doesn't match.
+To release, run `just release X.Y.Z`, then push `main` and the tag. `.github/workflows/release.yml` uploads to PyPI and creates the GitHub release from `CHANGELOG.md`. Versions have no `v` prefix.
 
 ## Useful Documentation
 

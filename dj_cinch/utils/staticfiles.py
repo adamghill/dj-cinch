@@ -3,9 +3,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 from dj_cinch.conf import settings
 
-
 if apps.is_installed("django.contrib.staticfiles"):
-    from django.contrib.staticfiles import finders  # noqa
+    from django.contrib.staticfiles import finders
 
     if "dj_cinch.finders.CompressorFinder" not in settings.STATICFILES_FINDERS:
         raise ImproperlyConfigured(
@@ -14,4 +13,4 @@ if apps.is_installed("django.contrib.staticfiles"):
             "STATICFILES_FINDERS setting."
         )
 else:
-    finders = None  # noqa
+    finders = None

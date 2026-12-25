@@ -254,7 +254,7 @@ print(json.dumps([page, tags_time]))
 
 
 def run(command, **options):
-    result = subprocess.run(command, capture_output=True, text=True, **options)
+    result = subprocess.run(command, capture_output=True, text=True, check=False, **options)
     if result.returncode:
         sys.exit(f"{command[0]} failed\n{result.stdout[-1000:]}{result.stderr[-3000:]}")
     return result.stdout
@@ -331,11 +331,10 @@ def report(name, what, times, unit, scale):
         if not runs:
             continue
         label = f"{library} ({processes} processes)" if processes > 1 else library
-        runs = [value * scale for value in runs]
-        spread = f"{min(runs):.2f}-{max(runs):.2f}"
+        scaled = [value * scale for value in runs]
+        spread = f"{min(scaled):.2f}-{max(scaled):.2f}"
         print(
-            f"{name:<13} {what:<9} {label:<24}"
-            f" {statistics.median(runs):>8.2f} {unit} {spread:>16}"
+            f"{name:<13} {what:<9} {label:<24} {statistics.median(scaled):>8.2f} {unit} {spread:>16}"
         )
 
 

@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from django.conf import settings as django_settings
 from django.core.exceptions import ImproperlyConfigured
@@ -17,7 +18,7 @@ class CinchSettings:
     global settings object, so ``settings.STATIC_URL`` continues to work.
     """
 
-    _defaults = {
+    _defaults: dict[str, Any] = {
         # Main switch
         "ENABLED": lambda: not django_settings.DEBUG,
         # GET variable that disables compressor e.g. "nocompress"
@@ -88,7 +89,7 @@ class CinchSettings:
 
         try:
             configured = django_settings.configured
-        except Exception:
+        except Exception:  # noqa: BLE001 - a broken settings module counts as not configured
             configured = False
 
         if not configured:
@@ -154,7 +155,7 @@ class CinchSettings:
         user_settings = getattr(django_settings, "DJ_CINCH", None)
         if user_settings is None:
             user_settings = {}
-            setattr(django_settings, "DJ_CINCH", user_settings)
+            django_settings.DJ_CINCH = user_settings
         user_settings[name] = value
         self.__dict__.pop(name, None)
 
@@ -221,12 +222,12 @@ class CinchSettings:
             )
         allowed = {"sha256", "sha384", "sha512"}
         normalized = []
-        for algo in value:
-            algo = str(algo).lower()
+        for algo in (str(name).lower() for name in value):
             if algo not in allowed:
                 raise ImproperlyConfigured(
-                    "The DJ_CINCH['SRI_HASHES'] setting only supports %s."
-                    % ", ".join(sorted(allowed))
+                    "The DJ_CINCH['SRI_HASHES'] setting only supports {}.".format(
+                        ", ".join(sorted(allowed))
+                    )
                 )
             normalized.append(algo)
         return tuple(normalized)

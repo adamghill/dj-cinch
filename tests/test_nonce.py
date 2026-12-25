@@ -11,9 +11,7 @@ from tests.test_templatetags import COFFEESCRIPT_PRECOMPILERS, render
 
 class HideNonceTestCase(SimpleTestCase):
     def test_round_trip(self):
-        content = (
-            '<link href="a.css" nonce="Ab+/_-9=="><style nonce="Ab+/_-9==">a{}</style>'
-        )
+        content = '<link href="a.css" nonce="Ab+/_-9=="><style nonce="Ab+/_-9==">a{}</style>'
         hidden, nonce = hide_nonce(content)
         self.assertEqual(nonce, "Ab+/_-9==")
         self.assertEqual(hidden.count(NONCE_PLACEHOLDER), 2)
@@ -69,9 +67,7 @@ class NonceTestCase(TestCase):
 
     def test_script_without_nonce_does_not_get_one(self):
         self.assertEqual(
-            self.compress(
-                '<script nonce="{{ csp_nonce }}">a()</script><script>b()</script>'
-            ),
+            self.compress('<script nonce="{{ csp_nonce }}">a()</script><script>b()</script>'),
             '<script nonce="first">a();</script>\n<script>b();</script>',
         )
 
@@ -95,9 +91,7 @@ class NonceTestCase(TestCase):
     def test_offline_key_is_worked_out_once(self):
         """Neither the nonce nor STATIC_URL is part of it."""
         content = '<script nonce="%s" src="%sa.js"></script>'
-        with mock.patch(
-            "dj_cinch.cache.get_hexdigest", side_effect=["one", "two", "three"]
-        ):
+        with mock.patch("dj_cinch.cache.get_hexdigest", side_effect=["one", "two", "three"]):
             _get_offline_hexdigest.cache_clear()
             self.addCleanup(_get_offline_hexdigest.cache_clear)
             for nonce in ("first", "second"):
@@ -117,9 +111,7 @@ class NonceTestCase(TestCase):
 
         def node(nonce):
             node = CompressorNode(None, "js", "inline")
-            node.get_original_content = lambda context: (
-                f'<script nonce="{nonce}">a()</script>'
-            )
+            node.get_original_content = lambda context: f'<script nonce="{nonce}">a()</script>'
             return node
 
         key = get_offline_hexdigest(node("").get_original_content(None), "js", "inline")

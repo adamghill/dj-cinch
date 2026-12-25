@@ -1,16 +1,15 @@
 from __future__ import annotations
 
-import io
 import logging
 import os
 import shlex
 import signal
 import subprocess
-
+from collections.abc import Callable
 from concurrent.futures import Future
 from importlib import import_module
 from platform import system
-from typing import Any, Callable
+from typing import Any
 
 if system() != "Windows":
     from shlex import quote as shell_quote
@@ -27,12 +26,10 @@ from django.core.files.temp import NamedTemporaryFile
 from django.utils.encoding import smart_str
 
 from dj_cinch.cache import cache, get_precompiler_cachekey
-
 from dj_cinch.conf import settings
 from dj_cinch.exceptions import FilterError
 from dj_cinch.offline.workers import current_workers, waiting
 from dj_cinch.utils import get_mod_func
-
 
 logger = logging.getLogger("dj_cinch.filters")
 
@@ -96,31 +93,27 @@ class CallbackOutputFilter(FilterBase):
         super().__init__(*args, **kwargs)
         if self.callback is None:
             raise ImproperlyConfigured(
-                "The callback filter %s must define a 'callback' attribute."
-                % self.__class__.__name__
+                f"The callback filter {self.__class__.__name__} must define a 'callback' attribute."
             )
         try:
             mod_name, func_name = get_mod_func(self.callback)
             func = getattr(import_module(mod_name), func_name)
-        except (ImportError, TypeError):
+        except (ImportError, TypeError) as e:
             if self.dependencies:
                 if len(self.dependencies) == 1:
-                    warning = "dependency (%s) is" % self.dependencies[0]
+                    warning = f"dependency ({self.dependencies[0]}) is"
                 else:
-                    warning = "dependencies (%s) are" % ", ".join(
-                        [dep for dep in self.dependencies]
-                    )
+                    warning = "dependencies ({}) are".format(", ".join(self.dependencies))
             else:
                 warning = ""
             raise ImproperlyConfigured(
-                "The callback %s couldn't be imported. Make sure the %s "
-                "correctly installed." % (self.callback, warning)
-            )
+                f"The callback {self.callback} couldn't be imported. Make sure the {warning} "
+                "correctly installed."
+            ) from e
         except AttributeError as e:
             raise ImproperlyConfigured(
-                "An error occurred while importing the "
-                "callback filter %s: %s" % (self, e)
-            )
+                f"An error occurred while importing the callback filter {self}: {e}"
+            ) from e
         else:
             self._callback_func: Callable[..., str] = func
 
@@ -168,8 +161,8 @@ class CommandInputFilter(FilterBase):
         self.stdout: int = subprocess.PIPE
         self.stdin: int = subprocess.PIPE
         self.stderr: int = subprocess.PIPE
-        self.infile: NamedTemporaryFile | io.TextIOWrapper | None = None
-        self.outfile: NamedTemporaryFile | None = None
+        self.infile: Any = None
+        self.outfile: Any = None
 
     def _build_argv(self, options: dict[str, Any]) -> list[str]:
         """
@@ -180,22 +173,23 @@ class CommandInputFilter(FilterBase):
         filenames/options from being interpreted.
         """
         posix = system() != "Windows"
+        assert self.command is not None  # __init__ checks it
         tokens = shlex.split(self.command, posix=posix)
         argv: list[str] = []
         for token in tokens:
             replaced = False
             for key, value in options.items():
-                placeholder = "{%s}" % key
+                placeholder = f"{{{key}}}"
                 if token == placeholder:
                     argv.extend(self._get_arguments(key, value))
                     replaced = True
                     break
                 elif placeholder in token:
                     raise FilterError(
-                        "Placeholder '%s' must be a separate argument when "
+                        f"Placeholder '{key}' must be a separate argument when "
                         "shell=False. Either restructure the command so "
-                        "'%s' is its own argument, or set shell=True on the "
-                        "filter class. Command: %s" % (key, placeholder, self.command)
+                        f"'{placeholder}' is its own argument, or set shell=True on the "
+                        f"filter class. Command: {self.command}"
                     )
             if not replaced:
                 argv.append(token)
@@ -216,6 +210,7 @@ class CommandInputFilter(FilterBase):
         proc.communicate()
 
     def _run_command(self, **kwargs: Any) -> str:
+        assert self.command is not None  # __init__ checks it
         encoding = self.default_encoding
         options = dict(self.options)
 
@@ -231,13 +226,13 @@ class CommandInputFilter(FilterBase):
                 # something different than utf8. If that's the case file will
                 # be included with charset="something" html attribute and
                 # charset will be available as filter's charset attribute
-                encoding = self.charset  # or self.default_encoding
-                self.infile = open(self.filename)
+                encoding = self.charset or encoding
+                self.infile = open(self.filename)  # noqa: SIM115 - closed below
                 options["infile"] = self.filename
 
         if "{outfile}" in self.command and "outfile" not in options:
             # create temporary output file if needed
-            ext = self.type and ".%s" % self.type or ""
+            ext = (self.type and f".{self.type}") or ""
             self.outfile = NamedTemporaryFile(mode="r+", suffix=ext)
             options["outfile"] = self.outfile.name
 
@@ -250,7 +245,7 @@ class CommandInputFilter(FilterBase):
                 if "outfile" in shell_options:
                     shell_options["outfile"] = shell_quote(shell_options["outfile"])
                 command = self.command.format(**shell_options)
-                proc = subprocess.Popen(
+                proc = subprocess.Popen(  # noqa: S602 - only if the filter class sets shell
                     command,
                     shell=True,
                     # The shell and its commands are stopped together
@@ -262,7 +257,7 @@ class CommandInputFilter(FilterBase):
                 )
             else:
                 command = self._build_argv(options)
-                proc = subprocess.Popen(
+                proc = subprocess.Popen(  # noqa: S603 - the command comes from the settings
                     command,
                     cwd=self.cwd,
                     stdout=self.stdout,
@@ -275,29 +270,25 @@ class CommandInputFilter(FilterBase):
             try:
                 with waiting():
                     filtered, err = proc.communicate(content, timeout=timeout)
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as e:
                 self._stop(proc)
                 raise FilterError(
-                    "%s (%r) was stopped because it took longer than %s seconds. "
+                    f"{self.__class__.__name__} ({self.command!r}) was stopped because "
+                    f"it took longer than {timeout} seconds. "
                     "DJ_CINCH['COMMAND_TIMEOUT'] sets the limit."
-                    % (self.__class__.__name__, self.command, timeout)
-                )
+                ) from e
             filtered, err = filtered.decode(encoding), err.decode(encoding)
-        except (IOError, OSError) as e:
+        except OSError as e:
             raise FilterError(
-                "Unable to apply %s (%r): %s"
-                % (self.__class__.__name__, self.command, e)
-            )
+                f"Unable to apply {self.__class__.__name__} ({self.command!r}): {e}"
+            ) from e
         else:
             if proc.wait() != 0:
                 # command failed, raise FilterError exception
                 if not err:
-                    err = "Unable to apply %s (%s)" % (
-                        self.__class__.__name__,
-                        self.command,
-                    )
+                    err = f"Unable to apply {self.__class__.__name__} ({self.command})"
                     if filtered:
-                        err += "\n%s" % filtered
+                        err += f"\n{filtered}"
                 raise FilterError(err)
 
             if self.verbose:
@@ -305,7 +296,7 @@ class CommandInputFilter(FilterBase):
 
             outfile_path = options.get("outfile")
             if outfile_path:
-                with io.open(outfile_path, "r", encoding=encoding) as file:
+                with open(outfile_path, encoding=encoding) as file:
                     filtered = file.read()
         finally:
             if self.infile is not None:
