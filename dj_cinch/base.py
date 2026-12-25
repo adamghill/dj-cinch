@@ -18,8 +18,14 @@ from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
 from dj_cinch import __version__
-from dj_cinch.backends.base import BaseCompressorBackend
-from dj_cinch.cache import get_hexdigest, get_mtimes, source_files_cache
+from dj_cinch.backends.base import BaseCompressorBackend, Source
+from dj_cinch.cache import (
+    cache,
+    get_cachekey,
+    get_hexdigest,
+    get_mtimes,
+    source_files_cache,
+)
 from dj_cinch.conf import settings
 from dj_cinch.exceptions import (
     CompressorError,
@@ -103,6 +109,8 @@ class Compressor:
         self._storage = None
         self.log = log
         self.verbosity = verbosity
+        # PROTOTYPE: files that the backend read, shared with the subnodes
+        self.dependencies: set[str] = set()
 
     @cached_property
     def backend(self) -> BaseCompressorBackend:
@@ -118,7 +126,9 @@ class Compressor:
             # filters=self.filters,  # No longer passing filters directly
         )
         keywords.update(kwargs)
-        return self.__class__(self.resource_kind, **keywords)
+        node = self.__class__(self.resource_kind, **keywords)
+        node.dependencies = self.dependencies
+        return node
 
     @cached_property
     def storage(self) -> Any:
@@ -288,7 +298,78 @@ class Compressor:
             value
             for kind, value, basename, elem in self.split_contents()
             if kind == SOURCE_FILE
-        ]
+        ] + self.known_dependencies()
+
+    # PROTOTYPE of ADR 0014, from here to get_block_output()
+
+    @property
+    def takes_blocks(self) -> bool:
+        return getattr(self.backend, "compress_block", None) is not None
+
+    @property
+    def dependencies_key(self) -> str:
+        return get_cachekey(
+            "dependencies.%s"
+            % get_hexdigest(json.dumps([self.content, self.configuration]))
+        )
+
+    def known_dependencies(self) -> list[str]:
+        if not self.takes_blocks:
+            return []
+        found = cache.get(self.dependencies_key) or []
+        return [path for path in found if os.path.exists(path)]
+
+    def remember_dependencies(self) -> bool:
+        """
+        Store what the backend read. Returns True if the cache key changed.
+        """
+        if not self.dependencies:
+            return False
+        cache.set(
+            self.dependencies_key, sorted(self.dependencies), settings.REBUILD_TIMEOUT
+        )
+        source_files_cache.clear()
+        for name in ("mtimes", "cachekey"):
+            self.__dict__.pop(name, None)
+        return True
+
+    def get_block_output(self, mode: str, forced: bool, basename: str | None) -> str:
+        sources = []
+        for kind, value, name, elem in self.split_contents():
+            attrs = self.parser.elem_attribs(elem)
+            charset = attrs.get("charset") or self.charset
+            path = value if kind == SOURCE_FILE else None
+            if path:
+                value = self.get_filecontent(path, charset)
+            sources.append(Source(value, path, name, dict(attrs), charset))
+        output = self.backend.compress_block(sources, resource_kind=self.resource_kind)
+        self.dependencies.update(map(os.path.abspath, output.dependencies))
+        if mode == "inline" and output.files:
+            raise CompressorError("A block with extra files can't be inline")
+        folder = os.path.join(self.output_dir, self.output_prefix)
+        for name, content in output.files.items():
+            self.save_file(os.path.join(folder, name), content, forced)
+        content = output.content
+        if output.source_map and mode != "inline":
+            # The map is named after its own content. Its name is in the comment, so
+            # the name and SRI hash of the output change if only the map does.
+            name = "%s.%s.map" % (
+                get_hexdigest(output.source_map, 12),
+                self.resource_kind,
+            )
+            self.save_file(os.path.join(folder, name), output.source_map, forced)
+            comment = "/*# %s */" if self.resource_kind == "css" else "//# %s"
+            content = "%s\n%s\n" % (
+                content.rstrip(),
+                comment % f"sourceMappingURL={name}",
+            )
+        return self.handle_output(mode, content, forced, basename)
+
+    def save_file(self, name: str, content: str | bytes, forced: bool) -> None:
+        if isinstance(content, str):
+            content = content.encode(self.charset)
+        if forced or not self.storage.exists(name):
+            self.storage.save(name, ContentFile(content))
 
     @cached_property
     def cachekey(self) -> str:
@@ -477,7 +558,7 @@ class Compressor:
         """
         Start the precompilers of every file, so they don't wait for each other.
         """
-        if current_workers() is None:
+        if current_workers() is None or self.takes_blocks:
             return
         for kind, value, basename, elem in self.split_content:
             attribs = self.parser.elem_attribs(elem)
@@ -499,6 +580,8 @@ class Compressor:
         any custom modification. Calls other mode specific methods or simply
         returns the content directly.
         """
+        if self.takes_blocks:
+            return self.get_block_output(mode, forced or not settings.ENABLED, basename)
         output = "\n".join(self.filter_input(forced))
 
         if not output:

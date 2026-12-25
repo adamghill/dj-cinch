@@ -41,6 +41,7 @@ class JsCompressor(Compressor):
         return (
             mimetype.strip().lower() in JAVASCRIPT_MIMETYPES
             or mimetype in self.precompiler_mimetypes
+            or mimetype in getattr(self.backend, "mimetypes", ())
         )
 
     def split_contents(self) -> list[tuple[str, str, str | None, Any]]:
@@ -67,6 +68,8 @@ class JsCompressor(Compressor):
                 extra = ""
             if "nomodule" in attribs:
                 extra += " nomodule"
+            if attribs.get("type") == "module":
+                extra += " type=module"
             nonce = attribs.get("nonce")
             # Append to the previous node if it had the same attributes
             append_to_previous = (
@@ -85,7 +88,12 @@ class JsCompressor(Compressor):
         return self.split_content
 
     def output(self, mode: str = "file", *args: Any, **kwargs: Any) -> str:
-        if settings.ENABLED or settings.PRECOMPILERS or kwargs.get("forced", False):
+        if (
+            settings.ENABLED
+            or settings.PRECOMPILERS
+            or kwargs.get("forced", False)
+            or getattr(self.backend, "run_with_compression_disabled", False)
+        ):
             self.split_contents()
             if hasattr(self, "extra_nodes"):
                 self.start_commands()

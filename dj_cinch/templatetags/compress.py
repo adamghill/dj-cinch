@@ -5,6 +5,7 @@ from django.conf import settings as django_settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.template.base import TextNode
 from django.templatetags.static import StaticNode
+from django.utils.module_loading import import_string
 from django.utils.safestring import SafeString
 
 from dj_cinch.cache import (
@@ -98,6 +99,16 @@ class CompressorMixin:
                 "is the original content:\n\n%s" % (key, original_content)
             )
 
+    def backend_always_runs(self, kind):
+        """PROTOTYPE: bundling can't be skipped, a browser can't run JSX."""
+        conf = settings.BACKENDS.get(kind)
+        return bool(
+            conf
+            and getattr(
+                import_string(conf["BACKEND"]), "run_with_compression_disabled", False
+            )
+        )
+
     def render_cached(self, compressor, kind, mode, name=None):
         """
         If enabled checks the cache for the given compressor's cache key
@@ -117,7 +128,12 @@ class CompressorMixin:
             return self.render_offline(context, kind, mode, name)
 
         # Take a shortcut if we really don't have anything to do
-        if not settings.ENABLED and not settings.PRECOMPILERS and not forced:
+        if (
+            not settings.ENABLED
+            and not settings.PRECOMPILERS
+            and not forced
+            and not self.backend_always_runs(kind)
+        ):
             return self.get_original_content(context)
 
         context["compressed"] = {"name": name}
@@ -143,6 +159,9 @@ class CompressorMixin:
 
         rendered_output = compressor.output(mode, forced=forced, basename=file_basename)
         assert isinstance(rendered_output, str)
+        if cache_key and compressor.remember_dependencies():
+            # PROTOTYPE: the key has the times of the files that the backend read
+            cache_key = get_templatetag_cachekey(compressor, mode, kind, name)
         if cache_key:
             cache_set(cache_key, rendered_output)
         return show_nonce(rendered_output, nonce)
