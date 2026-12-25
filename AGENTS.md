@@ -135,6 +135,8 @@ and `dj_cinch.filters.CommandOutputFilter` (final-output command runner).
 
 GitHub Actions workflows (`.github/workflows/ci.yml`) run lint and test jobs. Tests run against a matrix of Python and Django versions. `UV_PRERELEASE: allow` is set to permit Django pre-releases in the matrix.
 
+Versions have no `v` prefix: the tag and the GitHub release are both `X.Y.Z`, the same as `version` in `pyproject.toml`. Publishing a GitHub release starts `.github/workflows/publish.yml`, which uploads to PyPI and fails if the tag doesn't match.
+
 ## Useful Documentation
 
 - `docs/index.md` — Project overview and contents.

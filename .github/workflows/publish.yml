@@ -22,7 +22,7 @@ jobs:
       - name: Check that the tag matches the package version
         env:
           TAG: ${{ github.event.release.tag_name }}
-        run: test -f "dist/dj_cinch-${TAG#v}-py3-none-any.whl"
+        run: test -f "dist/dj_cinch-${TAG}-py3-none-any.whl"
       - run: uvx twine check --strict dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
