@@ -1,80 +1,98 @@
-# dj-cinch
+<h1 align="center">dj-cinch</h1>
+<p align="center"><em>Your CSS and JavaScript, cinched together.</em></p>
+<p align="center"><a href="https://pypi.org/project/dj-cinch/"><img alt="PyPI" src="https://img.shields.io/pypi/v/dj-cinch"></a></p>
 
-[![PyPI version](https://img.shields.io/pypi/v/dj-cinch.svg)](https://pypi.python.org/pypi/dj-cinch)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/adamghill/dj-cinch/ci.yml?branch=main)](https://github.com/adamghill/dj-cinch/actions?query=workflow%3ACI)
+`dj-cinch` combines the CSS and JavaScript in a Django template into files that browsers can cache forever. Wrap your `<link>`, `<style>` and `<script>` tags in `{% compress %}`: many tags in, few files out.
 
-`dj-cinch` processes and combines linked and inline JavaScript or CSS in a Django template into single cacheable static files. Optional minification is
-available via the `minify` extra.
+It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a modernized core, pluggable backends, and designed for better performance while staying mostly compatible. See [Migrating from django-compressor](#migrating-from-django-compressor) for details.
 
-It is a fork of [django-compressor](https://github.com/django-compressor/django-compressor) with a pluggable backend architecture and a small, modernized core. It aims to be an (almost) drop-in replacement for django-compressor -- see [changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for details.
+Note: this library was made with the help of AI/LLMs, although I wouldn't call it vibe-coded. In any event, if that offends your sensibilities, feel free to not use it. 😎
 
-## How it works
+## Features
 
-In your templates, all HTML code between the tags `{% compress css %}` and
-`{% endcompress %}` is parsed and searched for CSS. Likewise, `{% compress js %}` and
-`{% endcompress %}` is parsed and searched for JavaScript. Once found, the styles and scripts are subsequently processed with optional, configurable backends.
+- **Linked and inline code:** files, `<style>` and inline `<script>` tags are combined in the order they are in the template.
+- **Never stale:** the name of a file depends on its content, so it can have a far-future expiration date.
+- **During a request or ahead of time:** files are made when a page needs them, or by `manage.py compress` when you deploy.
+- **Precompilers:** run Sass, Less, `esbuild` or any other command on your static files first.
+- **Pluggable backends:** use your own code to process CSS or JavaScript.
+- **Safe to leave in:** modules, import maps and JSON scripts stay as they are, and `nonce`, `async`, `defer` and `nomodule` are kept.
+- **Only needs Django:** minification is an optional extra, which installs `rcssmin` and `rjsmin`.
 
-As the final step the template tag outputs a `<script>` or `<link>`
-tag pointing to the optimized file. Alternatively it can also inline the
-resulting content into the original template directly.
-
-Since the file name is dependent on the content, these files can be given a far
-future expiration date without worrying about stale browser caches.
-
-For increased performance, the processing can also be run once manually outside
-of the request/response cycle by using the Django management command
-`manage.py compress`.
-
-## Installation
-
-1. Install `dj-cinch`:
-
-   ```bash
-   pip install dj-cinch
-   ```
-
-2. Add `dj_cinch` (with an underscore) to `INSTALLED_APPS`:
-
-   ```python
-   INSTALLED_APPS = (
-       # other apps
-       "dj_cinch",
-   )
-   ```
-
-3. If you use Django's `staticfiles` app, which new projects do by default, add the
-   `dj-cinch` finder to `STATICFILES_FINDERS`:
-
-   ```python
-   STATICFILES_FINDERS = (
-       "django.contrib.staticfiles.finders.FileSystemFinder",
-       "django.contrib.staticfiles.finders.AppDirectoriesFinder",
-       # other finders
-       "dj_cinch.finders.CompressorFinder",
-   )
-   ```
-
-4. Set `STATIC_ROOT` if you don't have it already. The compressed files are written there,
-   unless you set `DJ_CINCH["ROOT"]` to a different folder:
-
-   ```python
-   STATIC_ROOT = BASE_DIR / "staticfiles"
-   ```
-
-Compression is off while `DEBUG` is `True`. To try it in development, set
-`DJ_CINCH = {"ENABLED": True}`.
-
-### Minification
-
-To enable minification, install the optional `minify` extra:
+## Install
 
 ```bash
-pip install "dj-cinch[minify]"
+uv add dj-cinch
 ```
 
-Then add `CssFilter` and `JsFilter` to `DJ_CINCH["BACKENDS"]`:
+OR
+
+```bash
+pip install dj-cinch
+```
 
 ```python
+# settings.py
+INSTALLED_APPS = [
+    ...,
+    "dj_cinch",
+]
+
+STATICFILES_FINDERS = [
+    "django.contrib.staticfiles.finders.FileSystemFinder",
+    "django.contrib.staticfiles.finders.AppDirectoriesFinder",
+    "dj_cinch.finders.CompressorFinder",
+]
+
+# The combined files are written here
+STATIC_ROOT = BASE_DIR / "staticfiles"
+```
+
+Python 3.11+ and Django 5.2+ are supported.
+
+## Usage
+
+```html+django
+{% load compress static %}
+
+{% compress css %}
+<link rel="stylesheet" href="{% static 'css/one.css' %}">
+<style>p { color: red; }</style>
+{% endcompress %}
+
+{% compress js %}
+<script src="{% static 'js/one.js' %}"></script>
+<script>var foo = "bar";</script>
+{% endcompress %}
+```
+
+Each block becomes one tag:
+
+```html
+<link rel="stylesheet" href="/static/CACHE/css/output.c4ab3ba1e353.css" type="text/css">
+<script src="/static/CACHE/js/output.d7c2803d74bd.js"></script>
+```
+
+Nothing is combined while `DEBUG` is `True`. To try it in development, add `DJ_CINCH = {"ENABLED": True}` to `settings.py`.
+
+`{% compress js inline %}` puts the result in the page instead of in a file. See [Usage](https://github.com/adamghill/dj-cinch/blob/main/docs/usage.md) for all options.
+
+### Compress when you deploy
+
+Set `DJ_CINCH = {"OFFLINE": True}`, and run the command after `collectstatic`:
+
+```bash
+python manage.py collectstatic
+python manage.py compress
+```
+
+### Minify
+
+```bash
+uv add "dj-cinch[minify]"
+```
+
+```python
+# settings.py
 DJ_CINCH = {
     "BACKENDS": {
         "css": {
@@ -84,48 +102,61 @@ DJ_CINCH = {
             ],
         },
         "js": {
-            "FILTERS": [
-                "dj_cinch.filters.minify.JsFilter",
-            ],
+            "FILTERS": ["dj_cinch.filters.minify.JsFilter"],
         },
     },
 }
 ```
 
-## Basic usage
+## Settings
 
-```html+django
-{% load compress static %}
+The most used settings, with their defaults:
 
-{% compress css %}
-<link rel="stylesheet" href="{% static 'css/one.css' %}" type="text/css">
-<style type="text/css">p { color: red; }</style>
-{% endcompress %}
-
-{% compress js %}
-<script src="{% static 'js/one.js' %}"></script>
-<script type="text/javascript">var foo = "bar";</script>
-{% endcompress %}
+```python
+DJ_CINCH = {
+    "ENABLED": not DEBUG,  # False: the tags in a block stay as they are
+    "OFFLINE": False,  # True: only use files made by `manage.py compress`
+    "PRECOMPILERS": [],  # (type, command or filter) pairs, such as ("text/x-scss", "sass {infile} {outfile}")
+    "OUTPUT_DIR": "CACHE",  # the folder for the combined files, inside STATIC_ROOT
+    "COMMAND_TIMEOUT": 60,  # seconds before an external command is stopped
+}
 ```
+
+See [Settings](https://github.com/adamghill/dj-cinch/blob/main/docs/settings.md) for the others.
+
+## Benchmarks
+
+The time to render all `{% compress %}` tags of one page, after its files were made:
+
+| project | django-compressor | dj-cinch |
+|---|---:|---:|
+| [Healthchecks](https://github.com/healthchecks/healthchecks) | 497 µs | 35 µs (14.2x) |
+| [helfertool](https://github.com/helfertool/helfertool) | 116 µs | 25 µs (4.7x) |
+| [byro](https://github.com/byro/byro) | 208 µs | 45 µs (4.6x) |
+| [ephios](https://github.com/ephios-dev/ephios) | 1521 µs | 538 µs (2.8x) |
+| [pretix](https://github.com/pretix/pretix) | 51 µs | 20 µs (2.5x) |
+
+The tags are often a small part of a page, so a whole request gains less: from about nothing to 1.5x. `manage.py compress` is 1.4x faster for two projects, and about equal for three. See [Benchmarks](https://github.com/adamghill/dj-cinch/blob/main/docs/benchmarks.md) for the method and all results.
 
 ## Migrating from django-compressor
 
-`dj-cinch` keeps the same template tag API, but the package and settings have changed:
+Templates don't have to change. The package and the settings do:
 
-1. Install `dj-cinch` and remove `django-compressor`, unless you use plugins for it (see below).
-2. Add `"dj_cinch"` (with an underscore) to `INSTALLED_APPS`.
-3. Move the `COMPRESS_*` settings to the `DJ_CINCH` dictionary, and replace `COMPRESS_FILTERS` with
-   `DJ_CINCH["BACKENDS"]`.
-4. Update imports from `compressor` to `dj_cinch`.
+1. Replace `"compressor"` with `"dj_cinch"` in `INSTALLED_APPS`, and `compressor.finders.CompressorFinder` with `dj_cinch.finders.CompressorFinder` in `STATICFILES_FINDERS`.
+2. Move the `COMPRESS_*` settings to `DJ_CINCH`, without the prefix. The exception is `COMPRESS_FILTERS`: its lists go in `DJ_CINCH["BACKENDS"]`, as the `FILTERS` of `css` and `js`. Minification is off unless you [turn it on](#minify).
+3. Import from `dj_cinch` instead of `compressor`.
+4. Uninstall django-compressor, unless you use plugins that import from it.
 
-See [Changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for the full migration guide.
+Most [django-compressor plugins](https://github.com/adamghill/dj-cinch/blob/main/docs/django-compressor-plugins.md) work without changes. However, Jinja2 templates and django-sekizai aren't supported. See [Changes from django-compressor](https://github.com/adamghill/dj-cinch/blob/main/docs/changes-from-django-compressor.md) for everything that is different.
 
-Most filters and precompilers written for django-compressor work without changes, if django-compressor stays
-installed but isn't in `INSTALLED_APPS`. See
-[django-compressor plugins](https://github.com/adamghill/dj-cinch/blob/main/docs/django-compressor-plugins.md).
+## Documentation
 
-## Configuration
+All documentation is in [`docs`](https://github.com/adamghill/dj-cinch/tree/main/docs).
 
-Assets are processed through backends configured in `DJ_CINCH["BACKENDS"]`. See
-[the settings](https://github.com/adamghill/dj-cinch/blob/main/docs/settings.md) for all options, and
-[the documentation](https://github.com/adamghill/dj-cinch/tree/main/docs) for everything else.
+## Development
+
+See [Contributing](https://github.com/adamghill/dj-cinch/blob/main/docs/contributing.md).
+
+## License
+
+MIT. Includes code from django-compressor and django-compress, see [`LICENSE`](https://github.com/adamghill/dj-cinch/blob/main/LICENSE).
