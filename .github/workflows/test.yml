@@ -34,10 +34,11 @@ jobs:
           - { python: "3.14", django: "django>=6.0,<6.1" }
           - { python: "3.14", django: "django>=6.1,<7.0" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python }}
+          activate-environment: true
       - name: Install package + Django
         run: uv pip install -e . --group dev "${{ matrix.django }}"
       - name: Run tests
@@ -47,8 +48,8 @@ jobs:
     if: github.event_name == 'push' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Lint Python
         run: |
           uvx ruff check dj_cinch tests benchmarks noxfile.py
@@ -57,8 +58,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - name: Build sdist and wheel
         run: uv build
       - name: Install the wheel and import the app
@@ -67,7 +68,7 @@ jobs:
           uv pip install --python /tmp/wheel-check dist/*.whl
           cd /tmp  # or the checkout's dj_cinch/ is imported instead of the wheel
           /tmp/wheel-check/bin/python -c "import django; from django.conf import settings; settings.configure(INSTALLED_APPS=['dj_cinch']); django.setup(); import dj_cinch.templatetags.compress as m; assert 'site-packages' in m.__file__"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
