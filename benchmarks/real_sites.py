@@ -374,20 +374,23 @@ def main():
         compress = {variant: [] for variant in variants}
         pages = {(library, 1): [] for library in libraries}
         tags = {(library, 1): [] for library in libraries}
-        for i in range(options.runs):
+        # The first run reads the files from a cold disk, so it doesn't count
+        for i in range(options.runs + 1):
             # Take turns, so that neither library always goes first
             step = 1 if i % 2 else -1
             for library, processes in variants[::step] if offline else []:
                 shutil.rmtree(output_dir(folder, library), ignore_errors=True)
                 args = ["-c", COMPRESS, str(processes)]
                 output = python(name, folder, library, tree, *args)
-                compress[library, processes].append(float(output.split()[-1]))
+                if i:
+                    compress[library, processes].append(float(output.split()[-1]))
             for library in libraries[::step] if site["page"] else []:
                 args = ["-c", PAGE, site["page"]]
                 output = python(name, folder, library, tree, *args)
                 page, tag = json.loads(output.splitlines()[-1])
-                pages[library, 1].append(page)
-                tags[library, 1].append(tag)
+                if i:
+                    pages[library, 1].append(page)
+                    tags[library, 1].append(tag)
         report(name, "compress", compress, "s ", 1)
         report(name, "page", pages, "ms", 1e3)
         report(name, "tags", tags, "us", 1e6)
