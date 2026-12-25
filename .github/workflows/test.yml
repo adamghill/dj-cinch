@@ -65,7 +65,8 @@ jobs:
         run: |
           uv venv /tmp/wheel-check
           uv pip install --python /tmp/wheel-check dist/*.whl
-          /tmp/wheel-check/bin/python -c "from django.conf import settings; settings.configure(); import dj_cinch.base, dj_cinch.templatetags.compress"
+          cd /tmp  # or the checkout's dj_cinch/ is imported instead of the wheel
+          /tmp/wheel-check/bin/python -c "import django; from django.conf import settings; settings.configure(INSTALLED_APPS=['dj_cinch']); django.setup(); import dj_cinch.templatetags.compress as m; assert 'site-packages' in m.__file__"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
