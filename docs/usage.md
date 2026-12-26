@@ -182,7 +182,8 @@ and update the offline cache.
 
 The command parses all templates that can be found with the template
 loaders (as specified in the [TEMPLATES] setting) and looks for
-`{% compress %}` blocks. It then will use the context as defined in
+`{% compress %}` blocks. If there are several Django engines, it does this for
+each of them. It then will use the context as defined in
 {attr}`django.conf.settings.DJ_CINCH["OFFLINE_CONTEXT"]` to render its
 content. So if you use any variables inside the `{% compress %}` blocks,
 make sure to list all values you require in `DJ_CINCH["OFFLINE_CONTEXT"]`.

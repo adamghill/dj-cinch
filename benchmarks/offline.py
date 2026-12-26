@@ -177,10 +177,10 @@ def measure(scenario, root, workers, prepare=None):
     times = {"parse": 0.0}
     parse = DjangoParser.parse
 
-    def timed_parse(self, name):
+    def timed_parse(self, name, backend):
         start = time.perf_counter()
         try:
-            return parse(self, name)
+            return parse(self, name, backend)
         finally:
             times["parse"] += time.perf_counter() - start
 

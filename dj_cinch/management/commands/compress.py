@@ -114,10 +114,16 @@ class Command(BaseCommand):
         )
 
     def get_loaders(self):
-        template_source_loaders = []
-        for e in engines.all():
-            if hasattr(e, "engine"):
-                template_source_loaders.extend(e.engine.get_template_loaders(e.engine.loaders))
+        loaders = []
+        for backend in self.get_backends():
+            loaders.extend(self.get_backend_loaders(backend))
+        return loaders
+
+    def get_backends(self):
+        # Another kind of engine, such as Jinja2, has no `engine`
+        return [backend for backend in engines.all() if hasattr(backend, "engine")]
+
+    def get_backend_loaders(self, backend):
         loaders = []
         # If template loader is CachedTemplateLoader, return the loaders
         # that it wraps around. So if we have
@@ -131,7 +137,7 @@ class Command(BaseCommand):
         # and django.template.loaders.app_directories.Loader
         # The cached Loader and similar ones include a 'loaders' attribute
         # so we look for that.
-        for loader in template_source_loaders:
+        for loader in backend.engine.get_template_loaders(backend.engine.loaders):
             if hasattr(loader, "loaders"):
                 loaders.extend(loader.loaders)
             else:
@@ -162,18 +168,10 @@ class Command(BaseCommand):
                 "settings or set 'loaders' in your "
                 "TEMPLATES dictionary."
             )
-        templates = set()
-        paths = set()
-        for loader in self.get_loaders():
-            try:
-                module = import_module(loader.__module__)
-                get_template_sources = getattr(module, "get_template_sources", None)
-                if get_template_sources is None:
-                    get_template_sources = loader.get_template_sources
-                paths.update(smart_str(origin) for origin in get_template_sources(""))
-            except (ImportError, AttributeError, TypeError):
-                # Yeah, this didn't work out so well, let's move on
-                pass
+        # Engines can have different templates with the same name, so each engine looks
+        # for the names in its own directories.
+        backend_paths = [(backend, self._get_paths(backend)) for backend in self.get_backends()]
+        paths = set().union(*(paths for _, paths in backend_paths))
 
         if not paths:
             raise OfflineGenerationError(
@@ -187,17 +185,12 @@ class Command(BaseCommand):
         if verbosity >= 2:
             log.write("Considering paths:\n\t" + "\n\t".join(paths) + "\n")
 
-        for path in paths:
-            for root, dirs, files in os.walk(path, followlinks=follow_links):
-                templates.update(
-                    os.path.relpath(os.path.join(root, name), path)
-                    for name in files
-                    if not name.startswith(".")
-                    and any(fnmatch(name, "*%s" % glob) for glob in extensions)
-                )
+        templates = []
+        for index, (backend, paths) in enumerate(backend_paths):
+            names = self._get_template_names(paths, extensions, follow_links)
+            # The order of a set of strings is different in each run
+            templates.extend((index, backend, name) for name in sorted(names))
 
-        # The order of a set of strings is different in each run
-        templates = sorted(templates)
         if not templates:
             raise OfflineGenerationError(
                 "No templates found. Make sure your "
@@ -205,7 +198,8 @@ class Command(BaseCommand):
                 "settings are correct."
             )
         if verbosity >= 2:
-            log.write("Found templates:\n\t" + "\n\t".join(templates) + "\n")
+            names = sorted({name for _, _, name in templates})
+            log.write("Found templates:\n\t" + "\n\t".join(names) + "\n")
 
         contexts = settings.OFFLINE_CONTEXT
         if isinstance(contexts, str):
@@ -249,6 +243,36 @@ class Command(BaseCommand):
                 % (len(offline_manifest), nodes_count, contexts_count)
             )
         return offline_manifest, len(offline_manifest), offline_manifest.values()
+
+    def _get_paths(self, backend):
+        """
+        Return the directories with the templates of an engine.
+        """
+        paths = set()
+        for loader in self.get_backend_loaders(backend):
+            try:
+                module = import_module(loader.__module__)
+                get_template_sources = getattr(module, "get_template_sources", None)
+                if get_template_sources is None:
+                    get_template_sources = loader.get_template_sources
+                paths.update(smart_str(origin) for origin in get_template_sources(""))
+            except (ImportError, AttributeError, TypeError):
+                # Yeah, this didn't work out so well, let's move on
+                pass
+        return paths
+
+    @staticmethod
+    def _get_template_names(paths, extensions, follow_links):
+        names = set()
+        for path in paths:
+            for root, _, files in os.walk(path, followlinks=follow_links):
+                names.update(
+                    os.path.relpath(os.path.join(root, name), path)
+                    for name in files
+                    if not name.startswith(".")
+                    and any(fnmatch(name, "*%s" % glob) for glob in extensions)
+                )
+        return names
 
     def _compress_in_processes(self, templates, contexts, verbosity, log, workers, processes):
         """
@@ -306,7 +330,7 @@ class Command(BaseCommand):
         nodes_count = 0
         offline_manifest = {}
         # Threads finish in any order, so every entry needs its place: the context,
-        # the template and the block.
+        # the engine, the template and the block.
         places = {}
         errors = []
         constant_nodes = set()
@@ -323,13 +347,13 @@ class Command(BaseCommand):
 
             def start(index, jobs):
                 while jobs:
-                    nodes, template = jobs.pop(0)
+                    engine_index, nodes, template = jobs.pop(0)
                     pool.submit(
                         self._compress_in_slot,
                         slots,
                         offline_manifest,
                         places,
-                        index,
+                        (index, engine_index),
                         nodes,
                         parser,
                         template,
@@ -342,9 +366,9 @@ class Command(BaseCommand):
                     parsed = self._parse_templates(parser, templates, verbosity, log)
                 else:
                     parsed = fine_templates
-                for template in parsed:
+                for engine_index, template in parsed:
                     if index == 0:
-                        fine_templates.append(template)
+                        fine_templates.append((engine_index, template))
                     context = Context(parser.get_init_context(context_dict))
 
                     try:
@@ -373,7 +397,7 @@ class Command(BaseCommand):
                         template._log = log
                         template._log_verbosity = verbosity
 
-                        jobs.append((template_nodes, template))
+                        jobs.append((engine_index, template_nodes, template))
                     if has_commands:
                         start(index, jobs)
                 start(index, jobs)
@@ -382,11 +406,11 @@ class Command(BaseCommand):
 
     @staticmethod
     def _parse_templates(parser, templates, verbosity, log):
-        for template_name in templates:
-            if not parser.can_have_blocks(template_name):
+        for engine_index, backend, template_name in templates:
+            if not parser.can_have_blocks(template_name, backend):
                 continue
             try:
-                template = parser.parse(template_name)
+                template = parser.parse(template_name, backend)
                 template.template_name = template_name
             except IOError:  # unreadable file -> ignore
                 if verbosity >= 1:
@@ -406,7 +430,7 @@ class Command(BaseCommand):
                         "UnicodeDecodeError while trying to read template %s\n" % template_name
                     )
                 continue
-            yield template
+            yield engine_index, template
 
     @classmethod
     def _compress_in_slot(cls, slots, *args):
@@ -414,11 +438,9 @@ class Command(BaseCommand):
             cls._compress_template(*args)
 
     @staticmethod
-    def _compress_template(
-        offline_manifest, places, context_index, nodes, parser, template, errors
-    ):
+    def _compress_template(offline_manifest, places, position, nodes, parser, template, errors):
         for node_index, (node, node_contexts) in enumerate(nodes.items()):
-            place = (context_index, template.template_name, node_index)
+            place = (position, template.template_name, node_index)
             for context in node_contexts:
                 key = None
                 try:

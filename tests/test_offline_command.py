@@ -109,6 +109,91 @@ class ManifestKeyTestCase(OfflineProjectTestCase):
         self.assertEqual(count, 1)
 
 
+class MultipleEnginesTestCase(OfflineProjectTestCase):
+    """Engines "a" and "b" have their own templates, and both have the shared templates."""
+
+    def setUp(self):
+        super().setUp()
+        engines = []
+        for name in ("a", "b"):
+            directory = self.templates.parent / name
+            directory.mkdir()
+            engines.append(
+                {
+                    "BACKEND": "django.template.backends.django.DjangoTemplates",
+                    "NAME": name,
+                    "APP_DIRS": True,
+                    "DIRS": [str(directory), str(self.templates)],
+                    "OPTIONS": {"builtins": ["dj_cinch.templatetags.compress"]},
+                }
+            )
+        overrides = self.settings(TEMPLATES=engines)
+        overrides.enable()
+        self.addCleanup(overrides.disable)
+
+    def write_to(self, engine, name, body):
+        (self.templates.parent / engine / name).write_text(body)
+
+    def block(self, content):
+        return "{% compress js inline %}<script>" + content + "()</script>{% endcompress %}"
+
+    def render_with(self, engine, name):
+        return get_template(name, using=engine).template.render(Context())
+
+    def test_templates_with_the_same_name(self):
+        for engine in ("a", "b"):
+            self.write_to(engine, "index.html", self.block(engine))
+        count, _ = self.compress()
+        self.assertEqual(count, 2)
+        for engine in ("a", "b"):
+            self.assertEqual(
+                self.render_with(engine, "index.html"), f"<script>{engine}();</script>"
+            )
+
+    def test_only_the_second_engine_has_a_block(self):
+        self.write_to("a", "index.html", "no block")
+        self.write_to("b", "index.html", self.block("b"))
+        count, _ = self.compress()
+        self.assertEqual(count, 1)
+        self.assertEqual(self.render_with("b", "index.html"), "<script>b();</script>")
+
+    def test_shared_parent_and_include(self):
+        self.write("base.html", self.block("{% block js %}{% endblock %}{% include 'part.html' %}"))
+        for engine in ("a", "b"):
+            self.write_to(engine, "part.html", f"_{engine}")
+            self.write_to(
+                engine, "index.html", "{% extends 'base.html' %}{% block js %}x{% endblock %}"
+            )
+        self.compress()
+        for engine in ("a", "b"):
+            self.assertEqual(
+                self.render_with(engine, "index.html"), f"<script>x_{engine}();</script>"
+            )
+
+    def test_shared_template_has_one_entry(self):
+        self.write("shared.html", self.block("shared"))
+        count, _ = self.compress()
+        self.assertEqual(count, 1)
+
+    def test_manifest_order_is_the_same_each_time(self):
+        for name in ("one", "two", "three"):
+            for engine in ("a", "b"):
+                self.write_to(engine, f"{name}.html", self.block(f"{engine}_{name}"))
+        self.compress()
+        keys = list(get_offline_manifest())
+        self.assertEqual(len(keys), 6)
+        for _ in range(5):
+            flush_offline_manifest()
+            self.compress()
+            self.assertEqual(list(get_offline_manifest()), keys)
+
+    def test_processes(self):
+        for engine in ("a", "b"):
+            self.write_to(engine, "index.html", self.block(engine))
+        count, _ = Command().handle_inner(verbosity=0, log=io.StringIO(), processes=2)
+        self.assertEqual(count, 2)
+
+
 class SharedParentTestCase(OfflineProjectTestCase):
     def test_children_of_a_parent_with_the_block_inside_an_if(self):
         self.write(
