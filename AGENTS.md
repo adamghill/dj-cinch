@@ -67,7 +67,7 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 ## Testing Notes
 
 - Tests are run via pytest using `tests/settings.py`.
-- The test matrix covers Python 3.11–3.14 against Django 5.2, 6.0, and 6.1, with the same pairs as `../django-lib-conventions/templates/noxfile.py`.
+- The test matrix covers Python 3.11–3.15 against Django 5.2, 6.0, and 6.1, with the same pairs as `../django-lib-conventions/templates/noxfile.py`.
 - `dj_cinch.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
 - Coverage is collected with branch coverage, source-limited to `dj_cinch`.
 
