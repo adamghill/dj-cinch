@@ -5,6 +5,8 @@ dj-cinch is a fork of django-compressor. For the versions before the fork, see
 
 ## Unreleased
 
+## 0.2.0
+
 - Remove `dj_cinch.__version__`. Use `importlib.metadata.version("dj-cinch")` instead.
 - Fix a filter that runs a command on a file raising a `TypeError` if it isn't given a charset.
 - Fix HTML that can't be parsed raising an `AttributeError` instead of a `ParserError`.
