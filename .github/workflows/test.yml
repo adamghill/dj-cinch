@@ -45,7 +45,7 @@ jobs:
       - name: Install package + Django
         run: uv pip install -e . --group dev "${{ matrix.django }}"
       - name: Run tests
-        run: python -m pytest --cov=dj_cinch --cov-branch
+        run: python -m pytest
 
   lint:
     if: github.event_name == 'push' || !github.event.pull_request.draft

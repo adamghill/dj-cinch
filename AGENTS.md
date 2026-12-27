@@ -34,7 +34,8 @@ Use `uv` for dependency management and the `just` recipes in `justfile`:
 
 ```bash
 just sync     # set up .venv and the git hooks
-just test     # tests with coverage
+just test     # tests
+just coverage # the lines and branches the tests miss
 just matrix   # the CI matrix, with nox
 just lint     # ruff check and ruff format --check
 just fmt      # fix and format
@@ -69,7 +70,7 @@ Read the Docs builds are configured in `.readthedocs.yaml`.
 - Tests are run via pytest using `tests/settings.py`.
 - The test matrix covers Python 3.11–3.15 against Django 5.2, 6.0, and 6.1, with the same pairs as `../django-lib-conventions/templates/noxfile.py`.
 - `dj_cinch.finders.CompressorFinder` must be present in `STATICFILES_FINDERS` for the test settings to work.
-- Coverage is collected with branch coverage, source-limited to `dj_cinch`.
+- `just coverage` collects branch coverage, source-limited to `dj_cinch`. It finds untested code; it isn't a target.
 
 ## Code Style and Tooling
 

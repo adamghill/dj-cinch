@@ -9,6 +9,7 @@ MANIFEST
 docs/_build/
 .sass-cache
 .coverage
+.coverage.*
 .nox/
 .pytest_cache/
 .ruff_cache/
