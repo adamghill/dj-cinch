@@ -5,6 +5,8 @@ dj-cinch is a fork of django-compressor. For the versions before the fork, see
 
 ## Unreleased
 
+## 0.2.1
+
 - Add support for Python 3.15.
 
 ## 0.2.0
