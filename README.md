@@ -85,7 +85,9 @@ python manage.py collectstatic
 python manage.py compress
 ```
 
-If WhiteNoise serves your files, [one more setting](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise) lets browsers keep them forever.
+### WhiteNoise
+
+If [WhiteNoise](https://whitenoise.readthedocs.io) serves your files, dj-cinch sets `WHITENOISE_IMMUTABLE_FILE_TEST` when Django starts, unless you set it yourself. Otherwise WhiteNoise doesn't recognize the combined files, and browsers only keep them for 60 seconds. `DJ_CINCH = {"WHITENOISE": False}` turns this off. See [WhiteNoise](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise) for what the pattern matches.
 
 ### Minify
 
@@ -121,6 +123,7 @@ DJ_CINCH = {
     "PRECOMPILERS": [],  # (type, command or filter) pairs, such as ("text/x-scss", "sass {infile} {outfile}")
     "OUTPUT_DIR": "CACHE",  # the folder for the combined files, inside STATIC_ROOT
     "COMMAND_TIMEOUT": 60,  # seconds before an external command is stopped
+    "WHITENOISE": True,  # False: don't set WHITENOISE_IMMUTABLE_FILE_TEST
 }
 ```
 

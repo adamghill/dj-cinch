@@ -59,21 +59,29 @@ You will find offline compression beneficial if:
   version of your code. This will ensure that the old code uses old
   compressed output, and the new one appropriately as well.
 
+(whitenoise)=
+
 ## WhiteNoise
 
 [WhiteNoise](https://whitenoise.readthedocs.io) lets browsers keep a file forever if its name has a hash
-that it recognizes. It only knows the names that Django's `ManifestStaticFilesStorage` makes, so it serves
-dj-cinch's files with its normal `max-age`, which is 60 seconds. They work, but browsers ask for them again
-and again. This setting makes it recognize both:
+that it recognizes. By itself it only knows the files in the manifest of Django's
+`ManifestStaticFilesStorage`, so browsers would keep dj-cinch's files for 60 seconds.
+
+**dj-cinch changes a setting of WhiteNoise for this.** When Django starts, it does the same as:
 
 ```python
 WHITENOISE_IMMUTABLE_FILE_TEST = r"[./][0-9a-f]{12}\.\w+$"
 ```
 
-It replaces WhiteNoise's own test. A pattern that only matches the `CACHE` folder would be wrong if you also
-use `ManifestStaticFilesStorage` or WhiteNoise's `CompressedManifestStaticFilesStorage`, because the files
-that Django renamed are then no longer kept forever. Extend the pattern if something else, such as Vite, adds
-a different kind of hash.
+It only does so if `whitenoise.middleware.WhiteNoiseMiddleware` is in `MIDDLEWARE` and your settings don't
+have a `WHITENOISE_IMMUTABLE_FILE_TEST`. {attr}`~django.conf.settings.DJ_CINCH["WHITENOISE"]` turns it off.
+
+The setting replaces WhiteNoise's own test, so the pattern also matches the files that Django renamed. It
+matches any file with 12 hexadecimal characters before its extension. Set your own pattern if:
+
+- something else, such as Vite, adds a different kind of hash
+- you have a file with such a name whose content can change
+- you use a subclass of WhiteNoise's middleware, which dj-cinch doesn't look for
 
 Use {ref}`offline compression <offline_compression>` with WhiteNoise. It looks for files when the server
 starts, so it doesn't find the ones that are made during a request.
