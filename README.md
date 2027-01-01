@@ -85,6 +85,8 @@ python manage.py collectstatic
 python manage.py compress
 ```
 
+If WhiteNoise serves your files, [one more setting](https://github.com/adamghill/dj-cinch/blob/main/docs/scenarios.md#whitenoise) lets browsers keep them forever.
+
 ### Minify
 
 ```bash

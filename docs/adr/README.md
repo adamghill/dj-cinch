@@ -29,3 +29,4 @@ mention of another ADR links to its file, e.g. [0002](0002-backends-own-the-pipe
 | 0017 | [Don't bring back Brotli](0017-no-brotli.md) | Rejected |
 | 0018 | [Keep the `kind` argument of backends and filters](0018-keep-the-kind-argument.md) | Rejected (the rename) |
 | 0019 | [Compress the templates of each engine](0019-compress-templates-of-each-engine.md) | Accepted |
+| 0020 | [Document the WhiteNoise pattern instead of shipping it](0020-document-the-whitenoise-pattern.md) | Accepted |

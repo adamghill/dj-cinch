@@ -59,5 +59,24 @@ You will find offline compression beneficial if:
   version of your code. This will ensure that the old code uses old
   compressed output, and the new one appropriately as well.
 
+## WhiteNoise
+
+[WhiteNoise](https://whitenoise.readthedocs.io) lets browsers keep a file forever if its name has a hash
+that it recognizes. It only knows the names that Django's `ManifestStaticFilesStorage` makes, so it serves
+dj-cinch's files with its normal `max-age`, which is 60 seconds. They work, but browsers ask for them again
+and again. This setting makes it recognize both:
+
+```python
+WHITENOISE_IMMUTABLE_FILE_TEST = r"[./][0-9a-f]{12}\.\w+$"
+```
+
+It replaces WhiteNoise's own test. A pattern that only matches the `CACHE` folder would be wrong if you also
+use `ManifestStaticFilesStorage` or WhiteNoise's `CompressedManifestStaticFilesStorage`, because the files
+that Django renamed are then no longer kept forever. Extend the pattern if something else, such as Vite, adds
+a different kind of hash.
+
+Use {ref}`offline compression <offline_compression>` with WhiteNoise. It looks for files when the server
+starts, so it doesn't find the ones that are made during a request.
+
 Every setup is unique, and your scenario may differ slightly. Choose what
 is the most sane to maintain for your situation.
