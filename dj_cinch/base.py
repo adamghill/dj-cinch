@@ -14,6 +14,7 @@ from urllib.request import url2pathname
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
+from django.template import Context
 from django.template.loader import render_to_string
 from django.utils.functional import Promise, cached_property
 from django.utils.module_loading import import_string
@@ -72,7 +73,7 @@ class Compressor:
         resource_kind: str,
         content: str | None = None,
         output_prefix: str | None = None,
-        context: dict[str, Any] | None = None,
+        context: Context | dict[str, Any] | None = None,
         filters: list[str] | None = None,
         log: Any | None = None,
         verbosity: int = 1,
