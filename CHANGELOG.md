@@ -5,6 +5,8 @@ dj-cinch is a fork of django-compressor. For the versions before the fork, see
 
 ## Unreleased
 
+## 0.3.0
+
 - Add support for WhiteNoise: browsers keep the combined files forever, instead of for 60 seconds. dj-cinch now sets
   `WHITENOISE_IMMUTABLE_FILE_TEST` if WhiteNoise's middleware is installed and the project doesn't set it.
   `DJ_CINCH = {"WHITENOISE": False}` turns this off.

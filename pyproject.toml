@@ -1,6 +1,6 @@
 [project]
 name = "dj-cinch"
-version = "0.2.1"
+version = "0.3.0"
 description = "Compresses linked and inline JavaScript or CSS into single cached files."
 readme = "README.md"
 license = { text = "MIT" }
