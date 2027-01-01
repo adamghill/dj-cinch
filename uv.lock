@@ -341,7 +341,7 @@ provides-extras = ["minify"]
 [package.metadata.requires-dev]
 dev = [
     { name = "nox" },
-    { name = "pytest" },
+    { name = "pytest", specifier = ">=9" },
     { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "pytest-django" },

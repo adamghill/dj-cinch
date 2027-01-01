@@ -46,7 +46,7 @@ dev = [
   "ruff",
   "ty",
   "nox",
-  "pytest",
+  "pytest>=9",
   "pytest-benchmark",
   "pytest-cov",
   "pytest-django",
