@@ -1,6 +1,6 @@
 # 0020. Document the WhiteNoise pattern instead of shipping it
 
-Status: Accepted · 2027-01-01
+Status: Accepted · 2027-01-01 · [#17](https://github.com/adamghill/dj-cinch/pull/17)
 
 ## Context
 WhiteNoise only recognizes the hashed names of Django's manifest storage, so it serves dj-cinch's files with a
