@@ -50,6 +50,7 @@ dev = [
   "pytest-benchmark",
   "pytest-cov",
   "pytest-django",
+  "typeguard>=4",
   "rcssmin>=1.1.0",
   "rjsmin>=1.2.0",
   "whitenoise>=6.12",
@@ -63,9 +64,10 @@ docs = [
 [tool.hatch.build.targets.wheel]
 packages = ["dj_cinch"]
 
-[tool.pytest]
+[tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
 testpaths = ["tests"]
+addopts = "--typeguard-packages=dj_cinch"
 python_files = ["test_*.py"]
 pythonpath = ["."]
 
