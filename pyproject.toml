@@ -52,6 +52,7 @@ dev = [
   "pytest-django",
   "rcssmin>=1.1.0",
   "rjsmin>=1.2.0",
+  "whitenoise>=6.12",
 ]
 docs = [
   "sphinx>=7.0",

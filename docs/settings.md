@@ -530,3 +530,13 @@ formerly named `CompilerFilter`.
     URL is put in when a page is rendered, so the URL can change without running
     ``manage.py compress`` again.
 ```
+
+```{eval-rst}
+.. attribute:: DJ_CINCH["WHITENOISE"]
+
+    :Default: ``True``
+
+    Set WhiteNoise's ``WHITENOISE_IMMUTABLE_FILE_TEST`` when Django starts, so that
+    browsers keep the combined files forever. Nothing happens if WhiteNoise's middleware
+    isn't installed, or if your settings already have it. See :ref:`whitenoise`.
+```

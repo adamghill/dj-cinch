@@ -74,6 +74,8 @@ class CinchSettings:
         # Placeholder used instead of DJ_CINCH["URL"] during offline compression.
         # Affects manifest file contents only.
         "URL_PLACEHOLDER": "/__cinch_url_placeholder__/",
+        # Sets WHITENOISE_IMMUTABLE_FILE_TEST when Django starts, if the project doesn't
+        "WHITENOISE": True,
     }
 
     def __init__(self):
